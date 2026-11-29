@@ -441,7 +441,7 @@ export const MEAL_LIBRARY: MealRecipe[] = [
     ],
     "prepMinutes": 25,
     "macros": {
-      "kcal": 580,
+      "kcal": 535,
       "proteinG": 42,
       "carbsG": 58,
       "fatG": 15
@@ -595,7 +595,7 @@ export const MEAL_LIBRARY: MealRecipe[] = [
     ],
     "prepMinutes": 30,
     "macros": {
-      "kcal": 520,
+      "kcal": 478,
       "proteinG": 40,
       "carbsG": 48,
       "fatG": 14
@@ -634,7 +634,7 @@ export const MEAL_LIBRARY: MealRecipe[] = [
     ],
     "prepMinutes": 35,
     "macros": {
-      "kcal": 610,
+      "kcal": 568,
       "proteinG": 42,
       "carbsG": 64,
       "fatG": 16
@@ -686,11 +686,11 @@ export const MEAL_LIBRARY: MealRecipe[] = [
     "ingredients": [
       {
         "name": "Pasta al pomodoro",
-        "amount": "porzione ristorante"
+        "amount": "circa 90 g pasta cruda (porzione ristorante)"
       },
       {
         "name": "Verdure di stagione",
-        "amount": "contorno"
+        "amount": "150 g contorno"
       },
       {
         "name": "Pane",
@@ -703,7 +703,7 @@ export const MEAL_LIBRARY: MealRecipe[] = [
     ],
     "prepMinutes": 5,
     "macros": {
-      "kcal": 680,
+      "kcal": 630,
       "proteinG": 22,
       "carbsG": 95,
       "fatG": 18
@@ -851,7 +851,7 @@ export const MEAL_LIBRARY: MealRecipe[] = [
     ],
     "prepMinutes": 30,
     "macros": {
-      "kcal": 520,
+      "kcal": 472,
       "proteinG": 40,
       "carbsG": 42,
       "fatG": 16
@@ -925,7 +925,7 @@ export const MEAL_LIBRARY: MealRecipe[] = [
     ],
     "prepMinutes": 25,
     "macros": {
-      "kcal": 500,
+      "kcal": 454,
       "proteinG": 42,
       "carbsG": 40,
       "fatG": 14
@@ -1085,11 +1085,11 @@ export const MEAL_LIBRARY: MealRecipe[] = [
     "ingredients": [
       {
         "name": "Cena proteica leggera",
-        "amount": "come pollo e verdure"
+        "amount": "150 g pollo + 200 g verdure (orientativo)"
       },
       {
         "name": "Gelato artigianale",
-        "amount": "2 palline"
+        "amount": "2 palline (circa 100 g)"
       }
     ],
     "steps": [

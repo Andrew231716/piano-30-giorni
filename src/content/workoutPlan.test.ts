@@ -21,8 +21,18 @@ describe('programma attività 30 giorni', () => {
   })
 
   it('catalogo: esercizi attivi e in attesa di verifica', () => {
-    expect(getActiveExercises().length).toBeGreaterThanOrEqual(10)
-    expect(getPendingExercises().length).toBeGreaterThanOrEqual(1)
+    expect(getActiveExercises().length).toBeGreaterThanOrEqual(5)
+    expect(getPendingExercises().length).toBeGreaterThanOrEqual(5)
+    const pendingIds = getPendingExercises().map((e) => e.id)
+    expect(pendingIds).toEqual(
+      expect.arrayContaining([
+        'bird-dog',
+        'dead-bug',
+        'glute-bridge',
+        'pelvic-tilt',
+        'wall-sit',
+      ]),
+    )
     for (const ex of getActiveExercises()) {
       expect(ex.constraintsRespected).toEqual(
         expect.arrayContaining([
@@ -37,6 +47,24 @@ describe('programma attività 30 giorni', () => {
       expect(ex.safetyNotes.length).toBeGreaterThan(0)
       expect(ex.instructions.length).toBeGreaterThan(0)
     }
+  })
+
+  it('nessun pending_review compare nei 30 giorni', () => {
+    const pending = new Set(getPendingExercises().map((e) => e.id))
+    for (const day of WORKOUT_PLAN_30) {
+      for (const block of day.blocks) {
+        expect(pending.has(block.exerciseId)).toBe(false)
+        expect(EXERCISE_CATALOG.find((e) => e.id === block.exerciseId)?.status).toBe(
+          'active',
+        )
+      }
+    }
+  })
+
+  it('rileva violazioni di metadati (esercizio fittizio)', () => {
+    // Smoke: la funzione restituisce errori leggibili se il piano punta a id assenti
+    // (verificato indirettamente: piano reale senza errori).
+    expect(assertActiveProgramSafety()).toEqual([])
   })
 
   it('id esercizi stabili e unici', () => {

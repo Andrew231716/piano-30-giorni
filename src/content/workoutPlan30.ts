@@ -19,7 +19,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 20
       },
       {
-        "exerciseId": "pelvic-tilt",
+        "exerciseId": "heel-slides",
         "sets": 2,
         "reps": "8",
         "restSeconds": 30
@@ -47,13 +47,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 45
       },
       {
-        "exerciseId": "glute-bridge",
+        "exerciseId": "chair-sit",
         "sets": 2,
         "reps": "8-12",
         "restSeconds": 45
       },
       {
-        "exerciseId": "dead-bug",
+        "exerciseId": "diaphragm-breath",
         "sets": 2,
         "reps": "6 per lato",
         "restSeconds": 40
@@ -75,13 +75,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 40
       },
       {
-        "exerciseId": "bird-dog",
+        "exerciseId": "march-spot",
         "sets": 2,
         "reps": "6 per lato",
         "restSeconds": 45
       },
       {
-        "exerciseId": "wall-sit",
+        "exerciseId": "wall-push",
         "sets": 2,
         "reps": "20-30 secondi",
         "restSeconds": 60
@@ -142,7 +142,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 20
       },
       {
-        "exerciseId": "pelvic-tilt",
+        "exerciseId": "heel-slides",
         "sets": 2,
         "reps": "8",
         "restSeconds": 30
@@ -170,13 +170,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 45
       },
       {
-        "exerciseId": "glute-bridge",
+        "exerciseId": "chair-sit",
         "sets": 2,
         "reps": "8-12",
         "restSeconds": 45
       },
       {
-        "exerciseId": "dead-bug",
+        "exerciseId": "diaphragm-breath",
         "sets": 2,
         "reps": "6 per lato",
         "restSeconds": 40
@@ -198,13 +198,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 40
       },
       {
-        "exerciseId": "bird-dog",
+        "exerciseId": "march-spot",
         "sets": 2,
         "reps": "6 per lato",
         "restSeconds": 45
       },
       {
-        "exerciseId": "wall-sit",
+        "exerciseId": "wall-push",
         "sets": 2,
         "reps": "20-30 secondi",
         "restSeconds": 60
@@ -265,7 +265,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 20
       },
       {
-        "exerciseId": "pelvic-tilt",
+        "exerciseId": "heel-slides",
         "sets": 2,
         "reps": "8",
         "restSeconds": 30
@@ -293,13 +293,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 45
       },
       {
-        "exerciseId": "glute-bridge",
+        "exerciseId": "chair-sit",
         "sets": 2,
         "reps": "8-12",
         "restSeconds": 45
       },
       {
-        "exerciseId": "dead-bug",
+        "exerciseId": "diaphragm-breath",
         "sets": 2,
         "reps": "6 per lato",
         "restSeconds": 40
@@ -321,13 +321,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 40
       },
       {
-        "exerciseId": "bird-dog",
+        "exerciseId": "march-spot",
         "sets": 2,
         "reps": "6 per lato",
         "restSeconds": 45
       },
       {
-        "exerciseId": "wall-sit",
+        "exerciseId": "wall-push",
         "sets": 2,
         "reps": "20-30 secondi",
         "restSeconds": 60
@@ -388,7 +388,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 20
       },
       {
-        "exerciseId": "pelvic-tilt",
+        "exerciseId": "heel-slides",
         "sets": 2,
         "reps": "8",
         "restSeconds": 30
@@ -416,13 +416,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 45
       },
       {
-        "exerciseId": "glute-bridge",
+        "exerciseId": "chair-sit",
         "sets": 2,
         "reps": "8-12",
         "restSeconds": 45
       },
       {
-        "exerciseId": "dead-bug",
+        "exerciseId": "diaphragm-breath",
         "sets": 2,
         "reps": "6 per lato",
         "restSeconds": 40
@@ -444,13 +444,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 40
       },
       {
-        "exerciseId": "bird-dog",
+        "exerciseId": "march-spot",
         "sets": 2,
         "reps": "6 per lato",
         "restSeconds": 45
       },
       {
-        "exerciseId": "wall-sit",
+        "exerciseId": "wall-push",
         "sets": 2,
         "reps": "20-30 secondi",
         "restSeconds": 60
@@ -511,7 +511,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 20
       },
       {
-        "exerciseId": "pelvic-tilt",
+        "exerciseId": "heel-slides",
         "sets": 2,
         "reps": "8",
         "restSeconds": 30
@@ -539,13 +539,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 45
       },
       {
-        "exerciseId": "glute-bridge",
+        "exerciseId": "chair-sit",
         "sets": 2,
         "reps": "8-12",
         "restSeconds": 45
       },
       {
-        "exerciseId": "dead-bug",
+        "exerciseId": "diaphragm-breath",
         "sets": 2,
         "reps": "6 per lato",
         "restSeconds": 40
@@ -567,13 +567,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 40
       },
       {
-        "exerciseId": "bird-dog",
+        "exerciseId": "march-spot",
         "sets": 2,
         "reps": "6 per lato",
         "restSeconds": 45
       },
       {
-        "exerciseId": "wall-sit",
+        "exerciseId": "wall-push",
         "sets": 2,
         "reps": "20-30 secondi",
         "restSeconds": 60
@@ -634,7 +634,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 20
       },
       {
-        "exerciseId": "pelvic-tilt",
+        "exerciseId": "heel-slides",
         "sets": 2,
         "reps": "8",
         "restSeconds": 30
@@ -662,13 +662,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 45
       },
       {
-        "exerciseId": "glute-bridge",
+        "exerciseId": "chair-sit",
         "sets": 2,
         "reps": "8-12",
         "restSeconds": 45
       },
       {
-        "exerciseId": "dead-bug",
+        "exerciseId": "diaphragm-breath",
         "sets": 2,
         "reps": "6 per lato",
         "restSeconds": 40
@@ -690,13 +690,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 40
       },
       {
-        "exerciseId": "bird-dog",
+        "exerciseId": "march-spot",
         "sets": 2,
         "reps": "6 per lato",
         "restSeconds": 45
       },
       {
-        "exerciseId": "wall-sit",
+        "exerciseId": "wall-push",
         "sets": 2,
         "reps": "20-30 secondi",
         "restSeconds": 60
@@ -757,7 +757,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 20
       },
       {
-        "exerciseId": "pelvic-tilt",
+        "exerciseId": "heel-slides",
         "sets": 2,
         "reps": "8",
         "restSeconds": 30
@@ -785,13 +785,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 45
       },
       {
-        "exerciseId": "glute-bridge",
+        "exerciseId": "chair-sit",
         "sets": 2,
         "reps": "8-12",
         "restSeconds": 45
       },
       {
-        "exerciseId": "dead-bug",
+        "exerciseId": "diaphragm-breath",
         "sets": 2,
         "reps": "6 per lato",
         "restSeconds": 40
@@ -813,13 +813,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 40
       },
       {
-        "exerciseId": "bird-dog",
+        "exerciseId": "march-spot",
         "sets": 2,
         "reps": "6 per lato",
         "restSeconds": 45
       },
       {
-        "exerciseId": "wall-sit",
+        "exerciseId": "wall-push",
         "sets": 2,
         "reps": "20-30 secondi",
         "restSeconds": 60
@@ -880,7 +880,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 20
       },
       {
-        "exerciseId": "pelvic-tilt",
+        "exerciseId": "heel-slides",
         "sets": 2,
         "reps": "8",
         "restSeconds": 30

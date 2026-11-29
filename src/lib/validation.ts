@@ -12,6 +12,7 @@ import type {
   WorkoutSession,
 } from '../types'
 import { EMPTY_HABITS, SCHEMA_VERSION, createEmptyProgramState } from '../types'
+import { isValidWellbeingScore, NOTE_MAX_LENGTH } from './wellbeing'
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -284,9 +285,14 @@ function parseWellbeing(raw: unknown): Record<string, WellbeingEntry> {
     if (!isObject(entry)) continue
     out[date] = {
       date: isString(entry.date) ? entry.date : date,
-      energy: isWithin(entry.energy, 1, 5) ? entry.energy : undefined,
-      sleep: isWithin(entry.sleep, 1, 5) ? entry.sleep : undefined,
-      notes: isString(entry.notes) ? entry.notes : undefined,
+      energy: isValidWellbeingScore(entry.energy) ? entry.energy : undefined,
+      sleep: isValidWellbeingScore(entry.sleep) ? entry.sleep : undefined,
+      notes:
+        isString(entry.notes) && entry.notes.length <= NOTE_MAX_LENGTH
+          ? entry.notes
+          : isString(entry.notes)
+            ? entry.notes.slice(0, NOTE_MAX_LENGTH)
+            : undefined,
     }
   }
   return out

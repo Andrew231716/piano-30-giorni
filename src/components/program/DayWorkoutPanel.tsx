@@ -53,6 +53,8 @@ export function DayWorkoutPanel({ date, dayNumber }: Props) {
       <p className="muted tiny" style={{ marginTop: 8 }}>
         Programma orientativo da confrontare con le indicazioni del tuo medico o
         fisioterapista. L’app non dichiara che un esercizio sia clinicamente sicuro.
+        Gli esercizi in attesa di conferma professionale non vengono proposti come
+        attività da eseguire.
       </p>
 
       {!cleared ? (
@@ -148,8 +150,9 @@ export function DayWorkoutPanel({ date, dayNumber }: Props) {
             <label htmlFor="discomfort">Fastidi o difficoltà (facoltativo)</label>
             <input
               id="discomfort"
+              maxLength={1000}
               value={discomfort}
-              onChange={(e) => setDiscomfort(e.target.value)}
+              onChange={(e) => setDiscomfort(e.target.value.slice(0, 1000))}
               placeholder="es. tensione lombare lieve"
             />
           </div>
@@ -157,8 +160,9 @@ export function DayWorkoutPanel({ date, dayNumber }: Props) {
             <label htmlFor="wnotes">Note</label>
             <textarea
               id="wnotes"
+              maxLength={1000}
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={(e) => setNotes(e.target.value.slice(0, 1000))}
             />
           </div>
           <p className="muted tiny">

@@ -288,8 +288,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setState((prev) => {
         const program = prev.program ?? createEmptyProgramState()
         const day = { ...(program.mealOverridesByDate[date] ?? {}) }
-        if (mealId == null) delete day[slot]
-        else day[slot] = mealId
+        if (mealId == null) {
+          delete day[slot]
+        } else if (!mealId.trim()) {
+          return prev
+        } else {
+          // Gli ID ammessi in UI arrivano dalla libreria; l’import rigoroso
+          // verifica il catalogo. Qui si evita solo stringhe vuote.
+          day[slot] = mealId
+        }
         const nextOverrides = { ...program.mealOverridesByDate }
         if (Object.keys(day).length === 0) delete nextOverrides[date]
         else nextOverrides[date] = day
@@ -341,13 +348,52 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setState((prev) => {
       const program = prev.program ?? createEmptyProgramState()
       const current = program.wellbeingByDate[date] ?? { date }
+      const next: WellbeingEntry = { ...current, date }
+
+      if ('energy' in patch) {
+        if (patch.energy === undefined) {
+          delete next.energy
+        } else if (
+          typeof patch.energy === 'number' &&
+          Number.isInteger(patch.energy) &&
+          patch.energy >= 1 &&
+          patch.energy <= 5
+        ) {
+          next.energy = patch.energy
+        } else {
+          return prev
+        }
+      }
+      if ('sleep' in patch) {
+        if (patch.sleep === undefined) {
+          delete next.sleep
+        } else if (
+          typeof patch.sleep === 'number' &&
+          Number.isInteger(patch.sleep) &&
+          patch.sleep >= 1 &&
+          patch.sleep <= 5
+        ) {
+          next.sleep = patch.sleep
+        } else {
+          return prev
+        }
+      }
+      if ('notes' in patch) {
+        if (patch.notes === undefined) delete next.notes
+        else if (typeof patch.notes === 'string') {
+          next.notes = patch.notes.slice(0, 1000)
+        } else {
+          return prev
+        }
+      }
+
       return {
         ...prev,
         program: {
           ...program,
           wellbeingByDate: {
             ...program.wellbeingByDate,
-            [date]: { ...current, ...patch, date },
+            [date]: next,
           },
         },
       }

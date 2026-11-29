@@ -72,9 +72,10 @@ export const EXERCISE_CATALOG: Exercise[] = [
     ],
     "safetyNotes": [
       "Non spingere in apnea.",
-      "Riduci il range se avverti fastidio lombare."
+      "Riduci il range se avverti fastidio lombare.",
+      "In attesa di conferma del medico o fisioterapista: non proposto come esercizio da eseguire."
     ],
-    "status": "active",
+    "status": "pending_review",
     "defaultSets": 2,
     "defaultReps": "8-12",
     "defaultRestSeconds": 45
@@ -98,13 +99,14 @@ export const EXERCISE_CATALOG: Exercise[] = [
       "bodyweight-only"
     ],
     "safetyNotes": [
-      "Se non riesci a mantenere stabilità, resta in alternativa più semplice."
+      "Se non riesci a mantenere stabilità, resta in alternativa più semplice.",
+      "In attesa di conferma del medico o fisioterapista: non proposto come esercizio da eseguire."
     ],
-    "status": "active",
+    "status": "pending_review",
     "defaultSets": 2,
     "defaultReps": "6 per lato",
     "defaultRestSeconds": 45,
-    "alternativeId": "dead-bug"
+    "alternativeId": "heel-slides"
   },
   {
     "id": "dead-bug",
@@ -125,9 +127,10 @@ export const EXERCISE_CATALOG: Exercise[] = [
       "bodyweight-only"
     ],
     "safetyNotes": [
-      "Non alzare la testa né fare crunch."
+      "Non alzare la testa né fare crunch.",
+      "In attesa di conferma del medico o fisioterapista: non proposto come esercizio da eseguire."
     ],
-    "status": "active",
+    "status": "pending_review",
     "defaultSets": 2,
     "defaultReps": "6 per lato",
     "defaultRestSeconds": 40
@@ -202,9 +205,10 @@ export const EXERCISE_CATALOG: Exercise[] = [
       "bodyweight-only"
     ],
     "safetyNotes": [
-      "Fermati subito se aumenta il dolore irradiato."
+      "Fermati subito se aumenta il dolore irradiato.",
+      "In attesa di conferma del medico o fisioterapista: non proposto come esercizio da eseguire."
     ],
-    "status": "active",
+    "status": "pending_review",
     "defaultSets": 2,
     "defaultReps": "20-30 secondi",
     "defaultRestSeconds": 60
@@ -305,9 +309,10 @@ export const EXERCISE_CATALOG: Exercise[] = [
       "bodyweight-only"
     ],
     "safetyNotes": [
-      "Movimento minimo, senza spinte."
+      "Movimento minimo, senza spinte.",
+      "In attesa di conferma del medico o fisioterapista: non proposto come esercizio da eseguire."
     ],
-    "status": "active",
+    "status": "pending_review",
     "defaultSets": 2,
     "defaultReps": "8-10",
     "defaultRestSeconds": 30
