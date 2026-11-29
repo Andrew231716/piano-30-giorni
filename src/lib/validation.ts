@@ -1,5 +1,18 @@
-import type { AppState, CycleArchive, DailyLog, Habits, UserProfile, WaistEntry, WeightEntry } from '../types'
-import { EMPTY_HABITS, SCHEMA_VERSION } from '../types'
+import type {
+  AppState,
+  CycleArchive,
+  DailyLog,
+  Habits,
+  MealSlot,
+  ProgramState,
+  UserProfile,
+  WaistEntry,
+  WeightEntry,
+  WellbeingEntry,
+  WorkoutSession,
+} from '../types'
+import { EMPTY_HABITS, SCHEMA_VERSION, createEmptyProgramState } from '../types'
+import { isValidWellbeingScore, NOTE_MAX_LENGTH } from './wellbeing'
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -200,6 +213,101 @@ function parseDailyLogs(raw: unknown): DailyLog[] {
     .filter((entry) => !validateDate(entry.date))
 }
 
+const MEAL_SLOTS: MealSlot[] = [
+  'breakfast',
+  'morningSnack',
+  'lunch',
+  'afternoonSnack',
+  'dinner',
+]
+
+function parseMealSlotMap(
+  raw: unknown,
+): Record<string, Partial<Record<MealSlot, string>>> {
+  if (!isObject(raw)) return {}
+  const out: Record<string, Partial<Record<MealSlot, string>>> = {}
+  for (const [date, slots] of Object.entries(raw)) {
+    if (!isObject(slots)) continue
+    const mapped: Partial<Record<MealSlot, string>> = {}
+    for (const slot of MEAL_SLOTS) {
+      if (isString(slots[slot]) && slots[slot].length > 0) mapped[slot] = slots[slot]
+    }
+    out[date] = mapped
+  }
+  return out
+}
+
+function parseMealChecks(
+  raw: unknown,
+): Record<string, Partial<Record<MealSlot, boolean>>> {
+  if (!isObject(raw)) return {}
+  const out: Record<string, Partial<Record<MealSlot, boolean>>> = {}
+  for (const [date, slots] of Object.entries(raw)) {
+    if (!isObject(slots)) continue
+    const mapped: Partial<Record<MealSlot, boolean>> = {}
+    for (const slot of MEAL_SLOTS) {
+      if (typeof slots[slot] === 'boolean') mapped[slot] = slots[slot]
+    }
+    out[date] = mapped
+  }
+  return out
+}
+
+function parseWorkoutSessions(raw: unknown): WorkoutSession[] {
+  if (!Array.isArray(raw)) return []
+  return raw.filter(isObject).flatMap((item) => {
+    if (!isString(item.id) || !isString(item.date) || validateDate(item.date)) return []
+    if (!isWithin(item.dayNumber, 1, 30)) return []
+    if (
+      item.status !== 'completed' &&
+      item.status !== 'interrupted' &&
+      item.status !== 'skipped'
+    ) {
+      return []
+    }
+    if (!isString(item.completedAt)) return []
+    return [{
+      id: item.id,
+      date: item.date,
+      dayNumber: item.dayNumber,
+      status: item.status,
+      completedAt: item.completedAt,
+      discomfort: isString(item.discomfort) ? item.discomfort : undefined,
+      notes: isString(item.notes) ? item.notes : undefined,
+    }]
+  })
+}
+
+function parseWellbeing(raw: unknown): Record<string, WellbeingEntry> {
+  if (!isObject(raw)) return {}
+  const out: Record<string, WellbeingEntry> = {}
+  for (const [date, entry] of Object.entries(raw)) {
+    if (!isObject(entry)) continue
+    out[date] = {
+      date: isString(entry.date) ? entry.date : date,
+      energy: isValidWellbeingScore(entry.energy) ? entry.energy : undefined,
+      sleep: isValidWellbeingScore(entry.sleep) ? entry.sleep : undefined,
+      notes:
+        isString(entry.notes) && entry.notes.length <= NOTE_MAX_LENGTH
+          ? entry.notes
+          : isString(entry.notes)
+            ? entry.notes.slice(0, NOTE_MAX_LENGTH)
+            : undefined,
+    }
+  }
+  return out
+}
+
+export function parseProgramState(raw: unknown): ProgramState {
+  if (!isObject(raw)) return createEmptyProgramState()
+  return {
+    mealOverridesByDate: parseMealSlotMap(raw.mealOverridesByDate),
+    mealsCompletedByDate: parseMealChecks(raw.mealsCompletedByDate),
+    workoutSessions: parseWorkoutSessions(raw.workoutSessions),
+    wellbeingByDate: parseWellbeing(raw.wellbeingByDate),
+  }
+}
+
 function parseCycleArchives(raw: unknown, fallback: UserProfile): CycleArchive[] {
   if (!Array.isArray(raw)) return []
   return raw.filter(isObject).flatMap((item) => {
@@ -217,6 +325,7 @@ function parseCycleArchives(raw: unknown, fallback: UserProfile): CycleArchive[]
       weightEntries: parseWeightEntries(item.weightEntries),
       waistEntries: parseWaistEntries(item.waistEntries),
       dailyLogs: parseDailyLogs(item.dailyLogs),
+      program: item.program === undefined ? undefined : parseProgramState(item.program),
     }]
   })
 }
@@ -226,12 +335,14 @@ export function parseAppState(raw: unknown, fallback: AppState): AppState | null
   try {
     const profile = parseProfile(raw.profile, fallback.profile)
     return {
-      profile,
+      profile: { ...profile, schemaVersion: SCHEMA_VERSION },
       weightEntries: parseWeightEntries(raw.weightEntries),
       waistEntries: parseWaistEntries(raw.waistEntries),
       dailyLogs: parseDailyLogs(raw.dailyLogs),
       // Legacy V1 backups have no archive collection; their data remains intact.
       cycleArchives: parseCycleArchives(raw.cycleArchives, fallback.profile),
+      // V1/V2 senza program → stato vuoto (migrazione esplicita a schema 3).
+      program: parseProgramState(raw.program),
     }
   } catch {
     return null

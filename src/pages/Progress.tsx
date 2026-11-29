@@ -3,6 +3,7 @@ import { Modal } from '../components/Modal'
 import { NewCycleConfirmButton } from '../components/NewCycleConfirmButton'
 import { PageLoading } from '../components/PageLoading'
 import { useAppState } from '../context/AppStateContext'
+import { WORKOUT_PLAN_30 } from '../content/workoutPlan30'
 import {
   adherenceSummary,
   getProgramDay,
@@ -203,6 +204,16 @@ export function Progress() {
           <p style={{ marginBottom: 12 }}>{COPY.endOfPlan}</p>
           <div className="metric-row">
             <div className="metric">
+              <div className="label">Avanzamento 30 giorni</div>
+              <div className="value" style={{ fontSize: '1.1rem' }}>
+                {program.kind === 'active'
+                  ? `Giorno ${program.dayNumber}`
+                  : program.kind === 'after'
+                    ? 'Completato'
+                    : 'Non iniziato'}
+              </div>
+            </div>
+            <div className="metric">
               <div className="label">Peso inizio → recente</div>
               <div className="value" style={{ fontSize: '1.1rem' }}>
                 {state.profile.startWeightKg} → {weight ? weight.weightKg : '—'} kg
@@ -224,6 +235,47 @@ export function Progress() {
                   : `Δ ${waistDelta > 0 ? '+' : ''}${waistDelta} cm`}
               </p>
             </div>
+          </div>
+          <div style={{ marginTop: 14 }}>
+            <h3 style={{ fontSize: '1rem' }}>Programma e costanza</h3>
+            <p className="muted tiny" style={{ marginBottom: 8 }}>
+              Nessuna classifica: solo ciò che hai registrato.
+            </p>
+            <ul className="list-plain">
+              <li>
+                Giorni con almeno un pasto segnato:{' '}
+                {
+                  Object.values(state.program?.mealsCompletedByDate ?? {}).filter(
+                    (day) => Object.values(day).some(Boolean),
+                  ).length
+                }
+              </li>
+              <li>
+                Sessioni attività completate:{' '}
+                {
+                  (state.program?.workoutSessions ?? []).filter(
+                    (s) => s.status === 'completed',
+                  ).length
+                }
+              </li>
+              <li>
+                Sessioni interrotte o saltate:{' '}
+                {
+                  (state.program?.workoutSessions ?? []).filter(
+                    (s) => s.status === 'interrupted' || s.status === 'skipped',
+                  ).length
+                }
+              </li>
+              <li>
+                Giorni di recupero nel piano:{' '}
+                {WORKOUT_PLAN_30.filter((d) => d.kind === 'recovery').length}{' '}
+                (integrati nel calendario di 30 giorni)
+              </li>
+              <li>
+                Note di benessere:{' '}
+                {Object.keys(state.program?.wellbeingByDate ?? {}).length}
+              </li>
+            </ul>
           </div>
           <div style={{ marginTop: 14 }}>
             <h3 style={{ fontSize: '1rem' }}>Aderenza alle abitudini</h3>

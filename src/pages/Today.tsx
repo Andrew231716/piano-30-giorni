@@ -1,12 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Ruler, Scale } from 'lucide-react'
 import { Checklist } from '../components/Checklist'
 import { Modal } from '../components/Modal'
 import { NewCycleConfirmButton } from '../components/NewCycleConfirmButton'
-import { SafetyBanner } from '../components/SafetyBanner'
+import { DayMealsPanel } from '../components/program/DayMealsPanel'
+import { DayWorkoutPanel } from '../components/program/DayWorkoutPanel'
+import { WellbeingPanel } from '../components/program/WellbeingPanel'
 import { useAppState } from '../context/AppStateContext'
+import { getMealPlanDay } from '../content/mealPlan30'
+import { getWorkoutDay } from '../content/workoutPlan30'
+import { MEAL_SLOTS } from '../content/programTypes'
 import {
-  canShowPrescribedActivity,
   getProgramDay,
   habitCompletionCount,
   latestWaist,
@@ -22,7 +26,6 @@ export function Today() {
     state,
     getLogForDate,
     toggleHabit,
-    upsertLog,
     addWeight,
     addWaist,
     setTab,
@@ -33,20 +36,50 @@ export function Today() {
   const weight = latestWeight(state.weightEntries)
   const waist = latestWaist(state.waistEntries)
   const delta = weightDelta(state.profile.startWeightKg, weight?.weightKg ?? null)
-  const encouragement = useMemo(() => {
-    const day = Number(today.slice(-2))
-    return ENCOURAGEMENTS[day % ENCOURAGEMENTS.length]
-  }, [today])
+  const dayOfMonth = Number(today.slice(-2))
+  const encouragement = ENCOURAGEMENTS[dayOfMonth % ENCOURAGEMENTS.length]
 
   const [weightOpen, setWeightOpen] = useState(false)
   const [waistOpen, setWaistOpen] = useState(false)
-  const [weightValue, setWeightValue] = useState(String(weight?.weightKg ?? state.profile.startWeightKg))
+  const [weightValue, setWeightValue] = useState(
+    String(weight?.weightKg ?? state.profile.startWeightKg),
+  )
   const [waistValue, setWaistValue] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
 
   const done = habitCompletionCount(log.habits)
   const progress =
-    program.kind === 'active' ? Math.round((program.dayNumber / 30) * 100) : program.kind === 'after' ? 100 : 0
+    program.kind === 'active'
+      ? Math.round((program.dayNumber / 30) * 100)
+      : program.kind === 'after'
+        ? 100
+        : 0
+
+  const dayNumber = program.kind === 'active' ? program.dayNumber : null
+  const mealPlan = dayNumber != null ? getMealPlanDay(dayNumber) : undefined
+  const workoutPlan = dayNumber != null ? getWorkoutDay(dayNumber) : undefined
+  const mealsDone =
+    dayNumber != null
+      ? MEAL_SLOTS.filter(
+          (slot) =>
+            mealPlan?.meals[slot] &&
+            state.program?.mealsCompletedByDate[today]?.[slot] === true,
+        ).length
+      : 0
+  const mealsTotal =
+    dayNumber != null
+      ? MEAL_SLOTS.filter((slot) => Boolean(mealPlan?.meals[slot])).length
+      : 0
+  const workoutSession = (state.program?.workoutSessions ?? []).find(
+    (s) => s.date === today,
+  )
+
+  const dayStatusLabel =
+    log.dayStatus === 'completed'
+      ? 'Completata'
+      : log.dayStatus === 'partial'
+        ? 'Parziale'
+        : 'Da fare'
 
   const focusText =
     program.kind === 'active'
@@ -91,6 +124,14 @@ export function Today() {
             <span className="phase-chip" style={{ marginTop: 10 }}>
               {program.phase.label} · {program.phase.range}
             </span>
+            <p className="muted tiny" style={{ marginTop: 8 }}>
+              Stato giornata: {dayStatusLabel}
+              {workoutPlan
+                ? ` · Attività: ${workoutPlan.kind === 'recovery' ? 'recupero' : 'prevista'}`
+                : ''}
+              {mealsTotal > 0 ? ` · Pasti: ${mealsDone}/${mealsTotal}` : ''}
+              {workoutSession ? ` · Sessione: ${workoutSession.status}` : ''}
+            </p>
           </>
         )}
         {program.kind === 'before' && (
@@ -112,7 +153,11 @@ export function Today() {
         <p className="lede">{focusText}</p>
         {program.kind === 'after' && (
           <div className="btn-row">
-            <button type="button" className="btn btn-primary" onClick={() => setTab('progressi')}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setTab('progressi')}
+            >
               Vedi report
             </button>
             <NewCycleConfirmButton>Nuovo ciclo</NewCycleConfirmButton>
@@ -140,113 +185,49 @@ export function Today() {
       </section>
 
       <section className="btn-row">
-        <button type="button" className="btn btn-secondary" onClick={() => setWeightOpen(true)}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => setWeightOpen(true)}
+        >
           <Scale size={16} aria-hidden="true" /> Registra peso
         </button>
-        <button type="button" className="btn btn-secondary" onClick={() => setWaistOpen(true)}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => setWaistOpen(true)}
+        >
           <Ruler size={16} aria-hidden="true" /> Registra girovita
         </button>
       </section>
 
-      {program.kind === 'active' && (
-        <section className="panel">
-          <div className="section-title">
-            <h2>Checklist</h2>
-            <span className={`status-pill ${log.dayStatus}`}>
-              {done}/6 ·{' '}
-              {log.dayStatus === 'completed'
-                ? 'Completata'
-                : log.dayStatus === 'partial'
-                  ? 'Parziale'
-                  : 'Da fare'}
-            </span>
-          </div>
-          <Checklist
-            habits={log.habits}
-            onToggle={(key) => toggleHabit(today, key)}
-          />
-          <div className="field" style={{ marginTop: 14 }}>
-            <label htmlFor="notes">Note del giorno</label>
-            <textarea
-              id="notes"
-              value={log.notes ?? ''}
-              onChange={(e) => upsertLog(today, { notes: e.target.value })}
-              placeholder="Cosa ha funzionato oggi?"
-            />
-          </div>
-          <p className="muted tiny">{COPY.endOfDay}</p>
-        </section>
-      )}
+      {program.kind === 'active' && dayNumber != null && (
+        <>
+          <DayMealsPanel date={today} dayNumber={dayNumber} />
+          <DayWorkoutPanel date={today} dayNumber={dayNumber} />
+          <WellbeingPanel date={today} />
 
-      <section className="panel">
-        <h2>Attività</h2>
-        <SafetyBanner health={state.profile.health} />
-        {canShowPrescribedActivity(state.profile.health.clinicianClearedActivity) ? (
-          <div style={{ marginTop: 12 }}>
-            <div className="field">
-              <label htmlFor="activityType">Attività autorizzata svolta</label>
-              <input
-                id="activityType"
-                value={log.activity?.type ?? ''}
-                onChange={(e) =>
-                  upsertLog(today, {
-                    activity: {
-                      type: e.target.value,
-                      durationMinutes: log.activity?.durationMinutes,
-                      symptomsDuringOrAfter: log.activity?.symptomsDuringOrAfter,
-                    },
-                  })
-                }
-                list="allowed-activities"
-              />
-              <datalist id="allowed-activities">
-                {state.profile.health.allowedActivities.map((a) => (
-                  <option key={a} value={a} />
-                ))}
-              </datalist>
+          <section className="panel">
+            <div className="section-title">
+              <h2>Checklist abitudini</h2>
+              <span className={`status-pill ${log.dayStatus}`}>
+                {done}/6 · {dayStatusLabel}
+              </span>
             </div>
-            <div className="field">
-              <label htmlFor="duration">Durata (minuti)</label>
-              <input
-                id="duration"
-                type="number"
-                value={log.activity?.durationMinutes ?? ''}
-                onChange={(e) =>
-                  upsertLog(today, {
-                    activity: {
-                      type: log.activity?.type ?? '',
-                      durationMinutes: e.target.value
-                        ? Number(e.target.value)
-                        : undefined,
-                      symptomsDuringOrAfter: log.activity?.symptomsDuringOrAfter,
-                    },
-                  })
-                }
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="symptoms">Sintomi durante/dopo (se presenti)</label>
-              <input
-                id="symptoms"
-                value={log.activity?.symptomsDuringOrAfter ?? ''}
-                onChange={(e) =>
-                  upsertLog(today, {
-                    activity: {
-                      type: log.activity?.type ?? '',
-                      durationMinutes: log.activity?.durationMinutes,
-                      symptomsDuringOrAfter: e.target.value,
-                    },
-                  })
-                }
-              />
-            </div>
-          </div>
-        ) : (
-          <p className="muted tiny" style={{ marginTop: 10 }}>
-            Puoi solo annotare movimento spontaneo nelle note, senza obiettivi prescrittivi.
-          </p>
-        )}
-      </section>
+            <p className="muted tiny" style={{ marginBottom: 10 }}>
+              Completa pasti, attività e abitudini senza pressione: una giornata
+              incompleta non obbliga a recuperare.
+            </p>
+            <Checklist
+              habits={log.habits}
+              onToggle={(key) => toggleHabit(today, key)}
+            />
+            <p className="muted tiny" style={{ marginTop: 12 }}>
+              {COPY.endOfDay}
+            </p>
+          </section>
+        </>
+      )}
 
       <Modal
         open={weightOpen}

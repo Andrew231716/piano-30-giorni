@@ -1,5 +1,5 @@
 import type { AppState, CycleArchive, UserProfile } from '../types'
-import { SCHEMA_VERSION } from '../types'
+import { SCHEMA_VERSION, createEmptyProgramState } from '../types'
 import { todayIso } from './dates'
 
 function cloneJson<T>(value: T): T {
@@ -11,7 +11,10 @@ function cloneJson<T>(value: T): T {
 
 /** Snapshot indipendente del ciclo corrente. */
 export function buildCycleArchive(
-  state: Pick<AppState, 'profile' | 'weightEntries' | 'waistEntries' | 'dailyLogs'>,
+  state: Pick<
+    AppState,
+    'profile' | 'weightEntries' | 'waistEntries' | 'dailyLogs' | 'program'
+  >,
   archivedAt: string = todayIso(),
 ): CycleArchive {
   return {
@@ -21,6 +24,7 @@ export function buildCycleArchive(
     weightEntries: cloneJson(state.weightEntries),
     waistEntries: cloneJson(state.waistEntries),
     dailyLogs: cloneJson(state.dailyLogs),
+    program: cloneJson(state.program ?? createEmptyProgramState()),
   }
 }
 
@@ -107,5 +111,6 @@ export function startNewCycleState(
     waistEntries: [],
     dailyLogs: [],
     cycleArchives: [...archives, archive],
+    program: createEmptyProgramState(),
   }
 }
