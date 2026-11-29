@@ -1,28 +1,42 @@
 import { useState } from 'react'
+import { DayMealsPanel } from '../components/program/DayMealsPanel'
 import { useAppState } from '../context/AppStateContext'
+import { MEAL_BY_ID } from '../content/mealLibrary'
+import { MEAL_PLAN_30, getMealPlanDay } from '../content/mealPlan30'
+import { dayMacroTotals } from '../content/programNutrition'
+import { MEAL_SLOTS, MEAL_SLOT_LABELS } from '../content/programTypes'
 import {
   calcBmr,
   calcSedentaryTdee,
+  getProgramDay,
 } from '../lib/calculations'
-import {
-  COPY,
-  LUNCH_ROTATION,
-  MEAL_EXAMPLES,
-  SHOPPING_LIST,
-} from '../lib/content'
+import { COPY, SHOPPING_LIST } from '../lib/content'
+import { addDays, todayIso } from '../lib/dates'
 
-const TABS = [
-  'Target',
-  'Esempio giornata',
-  'Pranzi',
-  'Weekend e dolci',
-  'Spesa',
-] as const
+const TABS = ['Programma 30 giorni', 'Target', 'Weekend e dolci', 'Spesa'] as const
 
 export function Nutrition() {
   const { state, updateProfile } = useAppState()
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Target')
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Programma 30 giorni')
   const { profile } = state
+  const today = todayIso()
+  const program = getProgramDay(profile.startDate, today)
+  const currentDay =
+    program.kind === 'active'
+      ? program.dayNumber
+      : program.kind === 'after'
+        ? 30
+        : 1
+  const [browseDay, setBrowseDay] = useState(currentDay)
+  const browseDate =
+    program.kind === 'before'
+      ? today
+      : addDays(profile.startDate, browseDay - 1)
+  const plan = getMealPlanDay(browseDay)
+  const totals = dayMacroTotals(
+    browseDay,
+    state.program?.mealOverridesByDate[browseDate],
+  )
   const bmr = calcBmr(
     profile.startWeightKg,
     profile.heightCm,
@@ -35,7 +49,10 @@ export function Nutrition() {
     <div className="stack">
       <header className="panel">
         <h1 style={{ fontSize: '1.7rem' }}>Alimentazione</h1>
-        <p className="lede">{COPY.calorieTarget}</p>
+        <p className="lede">
+          30 giornate diverse, ricette semplici e sostituzioni salvate sul
+          dispositivo. {COPY.calorieTarget}
+        </p>
       </header>
 
       <div className="tabs-inline" role="tablist">
@@ -50,6 +67,93 @@ export function Nutrition() {
           </button>
         ))}
       </div>
+
+      {tab === 'Programma 30 giorni' && (
+        <>
+          <section className="panel fade-in">
+            <div className="section-title">
+              <h2>Giorno {browseDay} di 30</h2>
+              <span className="muted tiny">{plan?.title}</span>
+            </div>
+            <div className="btn-row" style={{ marginBottom: 12 }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={browseDay <= 1}
+                onClick={() => setBrowseDay((d) => Math.max(1, d - 1))}
+              >
+                Giorno precedente
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={browseDay >= 30}
+                onClick={() => setBrowseDay((d) => Math.min(30, d + 1))}
+              >
+                Giorno successivo
+              </button>
+            </div>
+            <label className="field" htmlFor="day-select">
+              Vai al giorno
+              <input
+                id="day-select"
+                type="number"
+                min={1}
+                max={30}
+                value={browseDay}
+                onChange={(e) => {
+                  const n = Number(e.target.value)
+                  if (Number.isFinite(n)) {
+                    setBrowseDay(Math.min(30, Math.max(1, Math.round(n))))
+                  }
+                }}
+              />
+            </label>
+            <p className="muted tiny">
+              Totale stimato: {totals.kcal} kcal · P {totals.proteinG}g · C{' '}
+              {totals.carbsG}g · G {totals.fatG}g
+            </p>
+            <div
+              className="btn-row"
+              style={{ marginTop: 10, flexWrap: 'wrap', gap: 6 }}
+            >
+              {MEAL_PLAN_30.map((d) => (
+                <button
+                  key={d.dayNumber}
+                  type="button"
+                  className={`btn ${browseDay === d.dayNumber ? 'btn-primary' : 'btn-ghost'}`}
+                  style={{ minWidth: 40, padding: '6px 8px' }}
+                  onClick={() => setBrowseDay(d.dayNumber)}
+                  aria-label={`Giorno ${d.dayNumber}`}
+                >
+                  {d.dayNumber}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <DayMealsPanel date={browseDate} dayNumber={browseDay} />
+
+          {plan && (
+            <section className="panel fade-in">
+              <h2>Anteprima pasti</h2>
+              <ul className="list-plain">
+                {MEAL_SLOTS.map((slot) => {
+                  const id = plan.meals[slot]
+                  if (!id) return null
+                  const meal = MEAL_BY_ID[id]
+                  if (!meal) return null
+                  return (
+                    <li key={slot}>
+                      <strong>{MEAL_SLOT_LABELS[slot]}</strong>: {meal.name}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
 
       {tab === 'Target' && (
         <section className="panel fade-in">
@@ -123,45 +227,6 @@ export function Nutrition() {
             restrizione e rivolgiti a un professionista. Non saltare pasti per
             compensare.
           </div>
-        </section>
-      )}
-
-      {tab === 'Esempio giornata' && (
-        <section className="panel fade-in">
-          <h2>Esempio di giornata</h2>
-          <p className="lede">
-            Porzioni esemplificative da personalizzare. Non sono un piano clinico
-            individuale.
-          </p>
-          <ul className="list-plain">
-            {MEAL_EXAMPLES.map((meal) => (
-              <li key={meal.title}>
-                <strong>{meal.title}</strong>
-                <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
-                  {meal.items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {tab === 'Pranzi' && (
-        <section className="panel fade-in">
-          <h2>Idee pranzo meal-prep</h2>
-          <p className="lede">
-            Rotazione suggerita per 5 giorni. Puoi cambiarla liberamente.
-          </p>
-          <ul className="list-plain">
-            {LUNCH_ROTATION.map((item) => (
-              <li key={item.day}>
-                <strong>{item.day}</strong>
-                <div className="muted">{item.meal}</div>
-              </li>
-            ))}
-          </ul>
         </section>
       )}
 

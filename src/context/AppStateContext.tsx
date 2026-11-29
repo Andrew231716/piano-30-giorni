@@ -28,12 +28,16 @@ import type {
   AppState,
   DailyLog,
   Habits,
+  MealSlot,
   TabId,
   UserProfile,
   WaistEntry,
   WeightEntry,
+  WellbeingEntry,
+  WorkoutSession,
+  WorkoutSessionStatus,
 } from '../types'
-import { EMPTY_HABITS } from '../types'
+import { EMPTY_HABITS, createEmptyProgramState } from '../types'
 
 type AppContextValue = {
   state: AppState
@@ -60,6 +64,16 @@ type AppContextValue = {
   applyImportedState: (next: AppState) => void
   resetAll: () => void
   startNewCycle: () => void
+  setMealCompleted: (date: string, slot: MealSlot, done: boolean) => void
+  setMealOverride: (date: string, slot: MealSlot, mealId: string | null) => void
+  recordWorkoutSession: (input: {
+    date: string
+    dayNumber: number
+    status: WorkoutSessionStatus
+    discomfort?: string
+    notes?: string
+  }) => void
+  setWellbeing: (date: string, patch: Partial<WellbeingEntry>) => void
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -248,6 +262,98 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setSelectedPlanDay(null)
   }, [])
 
+  const setMealCompleted = useCallback(
+    (date: string, slot: MealSlot, done: boolean) => {
+      setState((prev) => {
+        const program = prev.program ?? createEmptyProgramState()
+        const day = { ...(program.mealsCompletedByDate[date] ?? {}) }
+        day[slot] = done
+        return {
+          ...prev,
+          program: {
+            ...program,
+            mealsCompletedByDate: {
+              ...program.mealsCompletedByDate,
+              [date]: day,
+            },
+          },
+        }
+      })
+    },
+    [],
+  )
+
+  const setMealOverride = useCallback(
+    (date: string, slot: MealSlot, mealId: string | null) => {
+      setState((prev) => {
+        const program = prev.program ?? createEmptyProgramState()
+        const day = { ...(program.mealOverridesByDate[date] ?? {}) }
+        if (mealId == null) delete day[slot]
+        else day[slot] = mealId
+        const nextOverrides = { ...program.mealOverridesByDate }
+        if (Object.keys(day).length === 0) delete nextOverrides[date]
+        else nextOverrides[date] = day
+        return {
+          ...prev,
+          program: {
+            ...program,
+            mealOverridesByDate: nextOverrides,
+          },
+        }
+      })
+    },
+    [],
+  )
+
+  const recordWorkoutSession = useCallback(
+    (input: {
+      date: string
+      dayNumber: number
+      status: WorkoutSessionStatus
+      discomfort?: string
+      notes?: string
+    }) => {
+      setState((prev) => {
+        const program = prev.program ?? createEmptyProgramState()
+        const session: WorkoutSession = {
+          id: crypto.randomUUID(),
+          date: input.date,
+          dayNumber: input.dayNumber,
+          status: input.status,
+          completedAt: new Date().toISOString(),
+          discomfort: input.discomfort,
+          notes: input.notes,
+        }
+        const others = program.workoutSessions.filter((s) => s.date !== input.date)
+        return {
+          ...prev,
+          program: {
+            ...program,
+            workoutSessions: [...others, session],
+          },
+        }
+      })
+    },
+    [],
+  )
+
+  const setWellbeing = useCallback((date: string, patch: Partial<WellbeingEntry>) => {
+    setState((prev) => {
+      const program = prev.program ?? createEmptyProgramState()
+      const current = program.wellbeingByDate[date] ?? { date }
+      return {
+        ...prev,
+        program: {
+          ...program,
+          wellbeingByDate: {
+            ...program.wellbeingByDate,
+            [date]: { ...current, ...patch, date },
+          },
+        },
+      }
+    })
+  }, [])
+
   const value = useMemo<AppContextValue>(
     () => ({
       state,
@@ -272,6 +378,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       applyImportedState,
       resetAll,
       startNewCycle,
+      setMealCompleted,
+      setMealOverride,
+      recordWorkoutSession,
+      setWellbeing,
     }),
     [
       state,
@@ -294,6 +404,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       applyImportedState,
       resetAll,
       startNewCycle,
+      setMealCompleted,
+      setMealOverride,
+      recordWorkoutSession,
+      setWellbeing,
     ],
   )
 

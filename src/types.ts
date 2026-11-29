@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 export const STORAGE_KEY = 'piano30.state.v1'
 
 export type SexForFormula = 'male' | 'female' | 'unspecified'
@@ -82,6 +82,44 @@ export type CycleArchive = {
   weightEntries: WeightEntry[]
   waistEntries: WaistEntry[]
   dailyLogs: DailyLog[]
+  /** Presente dagli archivi creati con schema ≥ 3. */
+  program?: ProgramState
+}
+
+export type MealSlot =
+  | 'breakfast'
+  | 'morningSnack'
+  | 'lunch'
+  | 'afternoonSnack'
+  | 'dinner'
+
+export type WorkoutSessionStatus = 'completed' | 'interrupted' | 'skipped'
+
+export type WorkoutSession = {
+  id: string
+  date: string
+  dayNumber: number
+  status: WorkoutSessionStatus
+  completedAt: string
+  discomfort?: string
+  notes?: string
+}
+
+export type WellbeingEntry = {
+  date: string
+  energy?: number
+  sleep?: number
+  notes?: string
+}
+
+/** Stato personale del programma (sostituzioni, check pasti, sessioni). */
+export type ProgramState = {
+  /** date → slot → mealId sostitutivo */
+  mealOverridesByDate: Record<string, Partial<Record<MealSlot, string>>>
+  /** date → slot → completato */
+  mealsCompletedByDate: Record<string, Partial<Record<MealSlot, boolean>>>
+  workoutSessions: WorkoutSession[]
+  wellbeingByDate: Record<string, WellbeingEntry>
 }
 
 export type AppState = {
@@ -90,6 +128,7 @@ export type AppState = {
   waistEntries: WaistEntry[]
   dailyLogs: DailyLog[]
   cycleArchives: CycleArchive[]
+  program: ProgramState
 }
 
 export type ProgramDayInfo =
@@ -120,4 +159,13 @@ export const EMPTY_HABITS: Habits = {
   sweetsManaged: false,
   hydration: false,
   restAndAllowedActivity: false,
+}
+
+export function createEmptyProgramState(): ProgramState {
+  return {
+    mealOverridesByDate: {},
+    mealsCompletedByDate: {},
+    workoutSessions: [],
+    wellbeingByDate: {},
+  }
 }

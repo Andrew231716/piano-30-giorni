@@ -1,5 +1,5 @@
 import type { AppState, UserProfile } from '../types'
-import { SCHEMA_VERSION, STORAGE_KEY } from '../types'
+import { SCHEMA_VERSION, STORAGE_KEY, createEmptyProgramState } from '../types'
 import { importBackupJson } from './backupImport'
 import { todayIso } from './dates'
 import { parseAppState } from './validation'
@@ -64,6 +64,7 @@ export function createDefaultState(): AppState {
     waistEntries: [],
     dailyLogs: [],
     cycleArchives: [],
+    program: createEmptyProgramState(),
   }
 }
 

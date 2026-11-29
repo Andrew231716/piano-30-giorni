@@ -289,7 +289,7 @@ describe('cycle archive storage compatibility', () => {
 
   it('mantiene la chiave localStorage V1 e schema 2 dopo nuovo ciclo', () => {
     expect(STORAGE_KEY).toBe('piano30.state.v1')
-    expect(SCHEMA_VERSION).toBe(2)
+    expect(SCHEMA_VERSION).toBe(3)
     const archived = startNewCycleState(withCycleData(), '2026-11-01')
     saveState(archived)
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)!) as {

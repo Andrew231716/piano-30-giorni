@@ -8,8 +8,8 @@ import type {
   WaistEntry,
   WeightEntry,
 } from '../types'
-import { SCHEMA_VERSION } from '../types'
-import { validateDate } from './validation'
+import { SCHEMA_VERSION, createEmptyProgramState } from '../types'
+import { parseProgramState, validateDate } from './validation'
 
 export type ImportResult =
   | { ok: true; state: AppState }
@@ -393,10 +393,11 @@ function parseStrictCycleArchives(raw: unknown): CycleArchive[] | string {
 function detectSchemaKind(
   raw: Record<string, unknown>,
   profile: Record<string, unknown>,
-): 'v1' | 'v2' | 'unknown' {
+): 'v1' | 'v2' | 'v3' | 'unknown' {
   const version = profile.schemaVersion
   if (version === 1) return 'v1'
   if (version === 2) return 'v2'
+  if (version === 3) return 'v3'
   if (version === undefined || version === null) {
     return 'cycleArchives' in raw ? 'v2' : 'v1'
   }
@@ -444,7 +445,7 @@ export function parseBackupStrict(raw: unknown): ImportResult {
 
   let cycleArchives: CycleArchive[]
   if (kind === 'v1') {
-    // Migrazione esplicita V1 → V2: nessun archivio.
+    // Migrazione esplicita V1 → schema corrente: nessun archivio.
     cycleArchives = []
   } else {
     if (!('cycleArchives' in raw) || raw.cycleArchives === undefined) {
@@ -455,6 +456,20 @@ export function parseBackupStrict(raw: unknown): ImportResult {
     cycleArchives = archives
   }
 
+  // V1/V2 senza program → vuoto. V3: se presente deve essere oggetto; altrimenti vuoto.
+  let program = createEmptyProgramState()
+  if (kind === 'v3') {
+    if (raw.program !== undefined && raw.program !== null && !isObject(raw.program)) {
+      return fail('Il backup contiene dati del programma non validi.')
+    }
+    program = parseProgramState(raw.program)
+  } else if (raw.program !== undefined) {
+    if (!isObject(raw.program)) {
+      return fail('Il backup contiene dati del programma non validi.')
+    }
+    program = parseProgramState(raw.program)
+  }
+
   return {
     ok: true,
     state: {
@@ -463,6 +478,7 @@ export function parseBackupStrict(raw: unknown): ImportResult {
       waistEntries,
       dailyLogs,
       cycleArchives,
+      program,
     },
   }
 }
