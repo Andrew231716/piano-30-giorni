@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { DayMealsPanel } from '../components/program/DayMealsPanel'
 import { useAppState } from '../context/AppStateContext'
 import { MEAL_BY_ID } from '../content/mealLibrary'
@@ -13,11 +13,35 @@ import {
 import { COPY, SHOPPING_LIST } from '../lib/content'
 import { addDays, todayIso } from '../lib/dates'
 
-const TABS = ['Programma 30 giorni', 'Target', 'Weekend e dolci', 'Spesa'] as const
+const TAB_DEFS = [
+  {
+    label: 'Programma 30 giorni',
+    id: 'nutrition-tab-programma',
+    panelId: 'nutrition-panel-programma',
+  },
+  {
+    label: 'Target',
+    id: 'nutrition-tab-target',
+    panelId: 'nutrition-panel-target',
+  },
+  {
+    label: 'Weekend e dolci',
+    id: 'nutrition-tab-weekend',
+    panelId: 'nutrition-panel-weekend',
+  },
+  {
+    label: 'Spesa',
+    id: 'nutrition-tab-spesa',
+    panelId: 'nutrition-panel-spesa',
+  },
+] as const
+
+type NutritionTab = (typeof TAB_DEFS)[number]['label']
 
 export function Nutrition() {
   const { state, updateProfile } = useAppState()
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Programma 30 giorni')
+  const [tab, setTab] = useState<NutritionTab>('Programma 30 giorni')
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const { profile } = state
   const today = todayIso()
   const program = getProgramDay(profile.startDate, today)
@@ -45,6 +69,37 @@ export function Nutrition() {
   )
   const tdee = calcSedentaryTdee(bmr)
 
+  function selectTab(index: number, focus = false) {
+    const next = TAB_DEFS[index]
+    if (!next) return
+    setTab(next.label)
+    if (focus) {
+      tabRefs.current[index]?.focus()
+    }
+  }
+
+  function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number | null = null
+    switch (event.key) {
+      case 'ArrowRight':
+        nextIndex = (index + 1) % TAB_DEFS.length
+        break
+      case 'ArrowLeft':
+        nextIndex = (index - 1 + TAB_DEFS.length) % TAB_DEFS.length
+        break
+      case 'Home':
+        nextIndex = 0
+        break
+      case 'End':
+        nextIndex = TAB_DEFS.length - 1
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+    selectTab(nextIndex, true)
+  }
+
   return (
     <div className="stack">
       <header className="panel">
@@ -55,23 +110,43 @@ export function Nutrition() {
         </p>
       </header>
 
-      <div className="tabs-inline" role="tablist" aria-label="Sezioni alimentazione">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={tab === t}
-            className={tab === t ? 'active' : ''}
-            onClick={() => setTab(t)}
-          >
-            {t}
-          </button>
-        ))}
+      <div
+        className="tabs-inline"
+        role="tablist"
+        aria-label="Sezioni alimentazione"
+        aria-orientation="horizontal"
+      >
+        {TAB_DEFS.map((t, index) => {
+          const selected = tab === t.label
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={t.id}
+              aria-controls={t.panelId}
+              aria-selected={selected}
+              tabIndex={selected ? 0 : -1}
+              className={selected ? 'active' : ''}
+              ref={(el) => {
+                tabRefs.current[index] = el
+              }}
+              onClick={() => selectTab(index)}
+              onKeyDown={(e) => onTabKeyDown(e, index)}
+            >
+              {t.label}
+            </button>
+          )
+        })}
       </div>
 
       {tab === 'Programma 30 giorni' && (
-        <>
+        <div
+          role="tabpanel"
+          id={TAB_DEFS[0].panelId}
+          aria-labelledby={TAB_DEFS[0].id}
+          className="stack"
+        >
           <section className="panel fade-in">
             <div className="section-title">
               <h2>Giorno {browseDay} di 30</h2>
@@ -155,11 +230,16 @@ export function Nutrition() {
               </ul>
             </section>
           )}
-        </>
+        </div>
       )}
 
       {tab === 'Target' && (
-        <section className="panel fade-in">
+        <section
+          className="panel fade-in"
+          role="tabpanel"
+          id={TAB_DEFS[1].panelId}
+          aria-labelledby={TAB_DEFS[1].id}
+        >
           <h2>Target giornaliero stimato</h2>
           <div className="metric-row" style={{ marginBottom: 14 }}>
             <div className="metric">
@@ -234,7 +314,12 @@ export function Nutrition() {
       )}
 
       {tab === 'Weekend e dolci' && (
-        <section className="panel fade-in">
+        <section
+          className="panel fade-in"
+          role="tabpanel"
+          id={TAB_DEFS[2].panelId}
+          aria-labelledby={TAB_DEFS[2].id}
+        >
           <h2>Weekend e dolci</h2>
           <p className="lede">{COPY.mealsOut}</p>
           <p style={{ marginBottom: 12 }}>{COPY.sweets}</p>
@@ -266,7 +351,12 @@ export function Nutrition() {
       )}
 
       {tab === 'Spesa' && (
-        <section className="panel fade-in">
+        <section
+          className="panel fade-in"
+          role="tabpanel"
+          id={TAB_DEFS[3].panelId}
+          aria-labelledby={TAB_DEFS[3].id}
+        >
           <h2>Lista della spesa</h2>
           <p className="lede">Suggerimenti facoltativi per la settimana.</p>
           <ul className="list-plain">
