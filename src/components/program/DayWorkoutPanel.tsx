@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { EXERCISE_BY_ID } from '../../content/exerciseCatalog'
+import { formatWorkoutBlockDose } from '../../content/workoutDose'
 import { getWorkoutDay } from '../../content/workoutPlan30'
 import { useAppState } from '../../context/AppStateContext'
 import { canShowPrescribedActivity } from '../../lib/calculations'
@@ -78,9 +79,7 @@ export function DayWorkoutPanel({ date, dayNumber }: Props) {
                     <span>
                       <strong>{ex.name}</strong>
                       <span className="muted tiny" style={{ display: 'block' }}>
-                        {block.durationMinutes
-                          ? `${block.durationMinutes} min`
-                          : `${block.sets ?? ex.defaultSets ?? 1}× ${block.reps ?? ex.defaultReps ?? ''}`}
+                        {formatWorkoutBlockDose(block, ex)}
                       </span>
                     </span>
                   </button>

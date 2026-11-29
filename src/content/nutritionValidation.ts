@@ -16,6 +16,104 @@ export function atwaterEstimatedKcal(meal: Pick<MealRecipe, 'macros'>): number {
   return proteinG * 4 + carbsG * 4 + fatG * 9
 }
 
+const KNOWN_UNITS =
+  /^(g|kg|mg|ml|l|cl|pz|pezzo|pezzi|uova?|cucchiaino|cucchiaini|cucchiaio|cucchiai|fett[ae]|fetta|palline?|bustina|bustine)$/i
+
+/** q.b. / a piacere: ammessi esplicitamente senza quantità numerica. */
+const QUALITATIVE_AMOUNT =
+  /^(q\.?\s*b\.?|qb|a piacere|qb\.|quanto basta)$/i
+
+const MAX_PLAUSIBLE_BY_UNIT: Record<string, number> = {
+  g: 5000,
+  mg: 500_000,
+  kg: 5,
+  ml: 5000,
+  cl: 500,
+  l: 5,
+  pz: 50,
+  pezzo: 50,
+  pezzi: 50,
+  uovo: 12,
+  uova: 12,
+  cucchiaino: 20,
+  cucchiaini: 20,
+  cucchiaio: 20,
+  cucchiai: 20,
+  fetta: 20,
+  fette: 20,
+  pallina: 10,
+  palline: 10,
+  bustina: 10,
+  bustine: 10,
+}
+
+export type AmountParseResult =
+  | { ok: true; kind: 'qualitative' }
+  | { ok: true; kind: 'numeric'; value: number; unit: string | null }
+  | { ok: false; reason: string }
+
+/**
+ * Interpreta una quantità ingrediente.
+ * - q.b. / a piacere → qualitative ok
+ * - numeri con unità note → positive e entro limiti
+ * - "2" (solo pezzi) → ok se 0 < n ≤ 50
+ * - testo con cifre ma non interpretabile come quantità primaria → reject se zero/negativo/enorme
+ */
+export function parseIngredientAmount(amount: string): AmountParseResult {
+  const trimmed = amount.trim()
+  if (!trimmed) return { ok: false, reason: 'vuota' }
+  if (trimmed.length > 80) return { ok: false, reason: 'troppo lunga' }
+
+  if (QUALITATIVE_AMOUNT.test(trimmed)) {
+    return { ok: true, kind: 'qualitative' }
+  }
+
+  // Estrae il primo numero (anche decimale) e l’unità successiva se presente.
+  const m = trimmed.match(
+    /(-?\d+(?:[.,]\d+)?)\s*(g|kg|mg|ml|l|cl|pz|pezzi?|uova?|cucchiaini?|cucchiai[oi]?|fett[ae]|palline?|bustine?)?\b/i,
+  )
+  if (!m) {
+    // Testo descrittivo con almeno una cifra (es. "circa 90 g pasta…") già catturato sopra;
+    // senza numero → non valido per ingredienti che richiedono quantità.
+    return { ok: false, reason: 'non interpretabile' }
+  }
+
+  const rawNum = m[1].replace(',', '.')
+  const value = Number(rawNum)
+  if (!Number.isFinite(value)) return { ok: false, reason: 'non numerica' }
+  if (value <= 0) return { ok: false, reason: 'non positiva' }
+
+  const unit = m[2] ? m[2].toLowerCase() : null
+  if (unit) {
+    const canon = unit.replace(/cucchiaio$/, 'cucchiaio').replace(/cucchiaino$/, 'cucchiaino')
+    const key = Object.keys(MAX_PLAUSIBLE_BY_UNIT).find(
+      (k) => k === canon || k === unit,
+    )
+    const max = key ? MAX_PLAUSIBLE_BY_UNIT[key] : undefined
+    if (max != null && value > max) {
+      return { ok: false, reason: 'implausibile' }
+    }
+    if (!KNOWN_UNITS.test(unit) && max == null) {
+      // unità non in lista ma presente: se il numero è enorme, reject
+      if (value > 100_000) return { ok: false, reason: 'implausibile' }
+    }
+  } else {
+    // solo numero (es. "2" uova indicate nel nome): limiti pezzi
+    if (value > 50) return { ok: false, reason: 'implausibile' }
+  }
+
+  // kg molto grandi già coperti; 99999 kg → unit kg max 5
+  if (/kg/i.test(trimmed) && value > 5) {
+    return { ok: false, reason: 'implausibile' }
+  }
+
+  return { ok: true, kind: 'numeric', value, unit }
+}
+
+export function hasPlausibleAmount(amount: string): boolean {
+  return parseIngredientAmount(amount).ok
+}
+
 export function validateMealRecipe(meal: MealRecipe): string[] {
   const errors: string[] = []
   if (!meal.id?.trim()) errors.push('id mancante')
@@ -26,9 +124,15 @@ export function validateMealRecipe(meal: MealRecipe): string[] {
   } else {
     for (const ing of meal.ingredients) {
       if (!ing.name?.trim()) errors.push(`${meal.id}: ingrediente senza nome`)
-      if (!ing.amount?.trim()) errors.push(`${meal.id}: quantità mancante (${ing.name})`)
-      else if (!hasPlausibleAmount(ing.amount)) {
-        errors.push(`${meal.id}: quantità non plausibile (${ing.name}: ${ing.amount})`)
+      if (!ing.amount?.trim()) {
+        errors.push(`${meal.id}: quantità mancante (${ing.name})`)
+      } else {
+        const parsed = parseIngredientAmount(ing.amount)
+        if (!parsed.ok) {
+          errors.push(
+            `${meal.id}: quantità non plausibile (${ing.name}: ${ing.amount}) [${parsed.reason}]`,
+          )
+        }
       }
     }
   }
@@ -59,11 +163,6 @@ export function validateMealRecipe(meal: MealRecipe): string[] {
     )
   }
   return errors
-}
-
-function hasPlausibleAmount(amount: string): boolean {
-  // Accetta "200 g", "2", "1 cucchiaio", "30-45 secondi" non serve qui; per ingredienti:
-  return /\d/.test(amount) && amount.trim().length > 0 && amount.length <= 80
 }
 
 export function validateMealLibrary(): string[] {

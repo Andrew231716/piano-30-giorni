@@ -4,6 +4,7 @@ import { MEAL_LIBRARY } from './mealLibrary'
 import {
   atwaterEstimatedKcal,
   atwaterToleranceKcal,
+  parseIngredientAmount,
   validateMealLibrary,
   validateMealPlan30,
   validateMealRecipe,
@@ -30,6 +31,19 @@ describe('validazione nutrizionale', () => {
       const diff = Math.abs(est - meal.macros.kcal)
       expect(diff).toBeLessThanOrEqual(atwaterToleranceKcal(meal.macros.kcal))
     }
+  })
+
+  it('quantità: casi validi e non validi', () => {
+    expect(parseIngredientAmount('100 g').ok).toBe(true)
+    expect(parseIngredientAmount('200 ml').ok).toBe(true)
+    expect(parseIngredientAmount('2').ok).toBe(true)
+    expect(parseIngredientAmount('q.b.').ok).toBe(true)
+    expect(parseIngredientAmount('a piacere').ok).toBe(true)
+
+    expect(parseIngredientAmount('0 g').ok).toBe(false)
+    expect(parseIngredientAmount('-10 g').ok).toBe(false)
+    expect(parseIngredientAmount('99999 kg').ok).toBe(false)
+    expect(parseIngredientAmount('').ok).toBe(false)
   })
 
   it('rileva ricetta incompleta e macro negativi', () => {

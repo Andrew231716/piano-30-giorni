@@ -21,7 +21,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "heel-slides",
         "sets": 2,
-        "reps": "8",
+        "reps": "8 per lato",
         "restSeconds": 30
       }
     ],
@@ -54,9 +54,9 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       },
       {
         "exerciseId": "diaphragm-breath",
-        "sets": 2,
-        "reps": "6 per lato",
-        "restSeconds": 40
+        "sets": 1,
+        "reps": "8 respiri",
+        "restSeconds": 0
       }
     ],
     "cooldownNote": "Annota eventuali fastidi: non è un fallimento interrompere."
@@ -77,13 +77,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "march-spot",
         "sets": 2,
-        "reps": "6 per lato",
+        "reps": "30-45 secondi",
         "restSeconds": 45
       },
       {
         "exerciseId": "wall-push",
         "sets": 2,
-        "reps": "20-30 secondi",
+        "reps": "8-10",
         "restSeconds": 60
       },
       {
@@ -103,7 +103,8 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
-        "reps": "8 respiri"
+        "reps": "8 respiri",
+        "restSeconds": 0
       },
       {
         "exerciseId": "shoulder-rolls",
@@ -144,7 +145,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "heel-slides",
         "sets": 2,
-        "reps": "8",
+        "reps": "8 per lato",
         "restSeconds": 30
       }
     ],
@@ -177,9 +178,9 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       },
       {
         "exerciseId": "diaphragm-breath",
-        "sets": 2,
-        "reps": "6 per lato",
-        "restSeconds": 40
+        "sets": 1,
+        "reps": "8 respiri",
+        "restSeconds": 0
       }
     ],
     "cooldownNote": "Annota eventuali fastidi: non è un fallimento interrompere."
@@ -200,13 +201,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "march-spot",
         "sets": 2,
-        "reps": "6 per lato",
+        "reps": "30-45 secondi",
         "restSeconds": 45
       },
       {
         "exerciseId": "wall-push",
         "sets": 2,
-        "reps": "20-30 secondi",
+        "reps": "8-10",
         "restSeconds": 60
       },
       {
@@ -226,7 +227,8 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
-        "reps": "8 respiri"
+        "reps": "8 respiri",
+        "restSeconds": 0
       },
       {
         "exerciseId": "shoulder-rolls",
@@ -267,7 +269,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "heel-slides",
         "sets": 2,
-        "reps": "8",
+        "reps": "8 per lato",
         "restSeconds": 30
       }
     ],
@@ -300,9 +302,9 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       },
       {
         "exerciseId": "diaphragm-breath",
-        "sets": 2,
-        "reps": "6 per lato",
-        "restSeconds": 40
+        "sets": 1,
+        "reps": "8 respiri",
+        "restSeconds": 0
       }
     ],
     "cooldownNote": "Annota eventuali fastidi: non è un fallimento interrompere."
@@ -323,13 +325,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "march-spot",
         "sets": 2,
-        "reps": "6 per lato",
+        "reps": "30-45 secondi",
         "restSeconds": 45
       },
       {
         "exerciseId": "wall-push",
         "sets": 2,
-        "reps": "20-30 secondi",
+        "reps": "8-10",
         "restSeconds": 60
       },
       {
@@ -349,7 +351,8 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
-        "reps": "8 respiri"
+        "reps": "8 respiri",
+        "restSeconds": 0
       },
       {
         "exerciseId": "shoulder-rolls",
@@ -390,7 +393,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "heel-slides",
         "sets": 2,
-        "reps": "8",
+        "reps": "8 per lato",
         "restSeconds": 30
       }
     ],
@@ -423,9 +426,9 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       },
       {
         "exerciseId": "diaphragm-breath",
-        "sets": 2,
-        "reps": "6 per lato",
-        "restSeconds": 40
+        "sets": 1,
+        "reps": "8 respiri",
+        "restSeconds": 0
       }
     ],
     "cooldownNote": "Annota eventuali fastidi: non è un fallimento interrompere."
@@ -446,13 +449,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "march-spot",
         "sets": 2,
-        "reps": "6 per lato",
+        "reps": "30-45 secondi",
         "restSeconds": 45
       },
       {
         "exerciseId": "wall-push",
         "sets": 2,
-        "reps": "20-30 secondi",
+        "reps": "8-10",
         "restSeconds": 60
       },
       {
@@ -472,7 +475,8 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
-        "reps": "8 respiri"
+        "reps": "8 respiri",
+        "restSeconds": 0
       },
       {
         "exerciseId": "shoulder-rolls",
@@ -513,7 +517,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "heel-slides",
         "sets": 2,
-        "reps": "8",
+        "reps": "8 per lato",
         "restSeconds": 30
       }
     ],
@@ -546,9 +550,9 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       },
       {
         "exerciseId": "diaphragm-breath",
-        "sets": 2,
-        "reps": "6 per lato",
-        "restSeconds": 40
+        "sets": 1,
+        "reps": "8 respiri",
+        "restSeconds": 0
       }
     ],
     "cooldownNote": "Annota eventuali fastidi: non è un fallimento interrompere."
@@ -569,13 +573,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "march-spot",
         "sets": 2,
-        "reps": "6 per lato",
+        "reps": "30-45 secondi",
         "restSeconds": 45
       },
       {
         "exerciseId": "wall-push",
         "sets": 2,
-        "reps": "20-30 secondi",
+        "reps": "8-10",
         "restSeconds": 60
       },
       {
@@ -595,7 +599,8 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
-        "reps": "8 respiri"
+        "reps": "8 respiri",
+        "restSeconds": 0
       },
       {
         "exerciseId": "shoulder-rolls",
@@ -636,7 +641,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "heel-slides",
         "sets": 2,
-        "reps": "8",
+        "reps": "8 per lato",
         "restSeconds": 30
       }
     ],
@@ -669,9 +674,9 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       },
       {
         "exerciseId": "diaphragm-breath",
-        "sets": 2,
-        "reps": "6 per lato",
-        "restSeconds": 40
+        "sets": 1,
+        "reps": "8 respiri",
+        "restSeconds": 0
       }
     ],
     "cooldownNote": "Annota eventuali fastidi: non è un fallimento interrompere."
@@ -692,13 +697,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "march-spot",
         "sets": 2,
-        "reps": "6 per lato",
+        "reps": "30-45 secondi",
         "restSeconds": 45
       },
       {
         "exerciseId": "wall-push",
         "sets": 2,
-        "reps": "20-30 secondi",
+        "reps": "8-10",
         "restSeconds": 60
       },
       {
@@ -718,7 +723,8 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
-        "reps": "8 respiri"
+        "reps": "8 respiri",
+        "restSeconds": 0
       },
       {
         "exerciseId": "shoulder-rolls",
@@ -759,7 +765,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "heel-slides",
         "sets": 2,
-        "reps": "8",
+        "reps": "8 per lato",
         "restSeconds": 30
       }
     ],
@@ -792,9 +798,9 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       },
       {
         "exerciseId": "diaphragm-breath",
-        "sets": 2,
-        "reps": "6 per lato",
-        "restSeconds": 40
+        "sets": 1,
+        "reps": "8 respiri",
+        "restSeconds": 0
       }
     ],
     "cooldownNote": "Annota eventuali fastidi: non è un fallimento interrompere."
@@ -815,13 +821,13 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "march-spot",
         "sets": 2,
-        "reps": "6 per lato",
+        "reps": "30-45 secondi",
         "restSeconds": 45
       },
       {
         "exerciseId": "wall-push",
         "sets": 2,
-        "reps": "20-30 secondi",
+        "reps": "8-10",
         "restSeconds": 60
       },
       {
@@ -841,7 +847,8 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
-        "reps": "8 respiri"
+        "reps": "8 respiri",
+        "restSeconds": 0
       },
       {
         "exerciseId": "shoulder-rolls",
@@ -882,7 +889,7 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "heel-slides",
         "sets": 2,
-        "reps": "8",
+        "reps": "8 per lato",
         "restSeconds": 30
       }
     ],
@@ -898,7 +905,8 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
       {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
-        "reps": "8 respiri"
+        "reps": "8 respiri",
+        "restSeconds": 0
       },
       {
         "exerciseId": "shoulder-rolls",

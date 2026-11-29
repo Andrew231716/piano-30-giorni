@@ -1,6 +1,7 @@
 import { EXERCISE_CATALOG, EXERCISE_BY_ID } from './exerciseCatalog'
-import type { Exercise, ExerciseConstraint } from './programTypes'
+import type { DayWorkoutPlan, Exercise, ExerciseConstraint } from './programTypes'
 import { WORKOUT_PLAN_30 } from './workoutPlan30'
+import { validateWorkoutBlockDose } from './workoutDose'
 
 const REQUIRED_CONSTRAINTS: ExerciseConstraint[] = [
   'no-jump',
@@ -56,13 +57,22 @@ function isExclusionPhrase(text: string): boolean {
 function textLooksForbidden(text: string): boolean {
   if (isExclusionPhrase(text)) return false
   if (FORBIDDEN_PRESCRIPTION_PATTERNS.some((pat) => pat.test(text))) return true
-  if (TWIST_PRESCRIPTION.test(text) && !/senza\s+torcere|non\s+torcere|senza\s+rotazioni/i.test(text)) {
+  if (
+    TWIST_PRESCRIPTION.test(text) &&
+    !/senza\s+torcere|non\s+torcere|senza\s+rotazioni/i.test(text)
+  ) {
     return true
   }
   return false
 }
 
-function validateExerciseMetadata(ex: Exercise): string[] {
+export type SafetyCatalogIndex = Record<string, Exercise>
+
+/** Validazione metadati di un singolo esercizio (esportata per test). */
+export function validateExerciseMetadata(
+  ex: Exercise,
+  catalogById: SafetyCatalogIndex = EXERCISE_BY_ID,
+): string[] {
   const errors: string[] = []
   if (!ex.id?.trim()) errors.push('Esercizio senza id')
   if (!ex.name?.trim()) errors.push(`${ex.id}: nome mancante`)
@@ -87,38 +97,54 @@ function validateExerciseMetadata(ex: Exercise): string[] {
   for (const pat of FORBIDDEN_NAME_PATTERNS) {
     if (pat.test(ex.name)) errors.push(`${ex.id}: nome incompatibile con i vincoli`)
   }
-  const texts = [ex.description, ...ex.instructions, ...ex.safetyNotes]
+  const texts = [ex.description, ...(ex.instructions ?? []), ...(ex.safetyNotes ?? [])]
   for (const t of texts) {
     if (textLooksForbidden(t)) {
-      errors.push(`${ex.id}: testo operativo incompatibile con i vincoli («${t.slice(0, 60)}»)`)
+      errors.push(
+        `${ex.id}: testo operativo incompatibile con i vincoli («${String(t).slice(0, 60)}»)`,
+      )
       break
     }
   }
-  // Contraddizione: vincolo no-twist ma istruzione che richiede torsione del busto
   if (
-    ex.constraintsRespected.includes('no-twist') &&
+    ex.constraintsRespected?.includes('no-twist') &&
     texts.some((t) => TWIST_PRESCRIPTION.test(t) && !isExclusionPhrase(t))
   ) {
     errors.push(`${ex.id}: contraddizione no-twist vs istruzioni`)
   }
-  if (ex.alternativeId && !EXERCISE_BY_ID[ex.alternativeId]) {
+  if (ex.alternativeId && !catalogById[ex.alternativeId]) {
     errors.push(`${ex.id}: alternativeId sconosciuto ${ex.alternativeId}`)
   }
   return errors
 }
 
-/**
- * Verifica strutturale del programma attivo rispetto ai vincoli dichiarati.
- * Non è una validazione clinica e non sostituisce il parere del professionista.
- */
-export function assertActiveProgramSafety(): string[] {
-  const errors: string[] = []
+export type ProgramSafetyInput = {
+  catalog: Exercise[]
+  plan: DayWorkoutPlan[]
+}
 
-  for (const ex of EXERCISE_CATALOG) {
-    errors.push(...validateExerciseMetadata(ex))
+/**
+ * Verifica strutturale del programma rispetto ai vincoli dichiarati.
+ * Accetta catalogo/piano iniettabili per i test.
+ * Non è una validazione clinica.
+ */
+export function evaluateProgramSafety(input: ProgramSafetyInput): string[] {
+  const errors: string[] = []
+  const byId: SafetyCatalogIndex = Object.fromEntries(
+    input.catalog.map((e) => [e.id, e]),
+  )
+
+  for (const ex of input.catalog) {
+    errors.push(...validateExerciseMetadata(ex, byId))
   }
 
-  for (const day of WORKOUT_PLAN_30) {
+  const dayNumbers = input.plan.map((d) => d.dayNumber)
+  const uniqueDays = new Set(dayNumbers)
+  if (uniqueDays.size !== dayNumbers.length) {
+    errors.push('Calendario attività: dayNumber duplicati')
+  }
+
+  for (const day of input.plan) {
     if (day.dayNumber < 1 || day.dayNumber > 30) {
       errors.push(`Giorno con dayNumber non valido: ${day.dayNumber}`)
     }
@@ -131,7 +157,7 @@ export function assertActiveProgramSafety(): string[] {
       continue
     }
     for (const block of day.blocks) {
-      const ex = EXERCISE_BY_ID[block.exerciseId]
+      const ex = byId[block.exerciseId]
       if (!ex) {
         errors.push(
           `Giorno ${day.dayNumber}: esercizio inesistente «${block.exerciseId}»`,
@@ -143,14 +169,39 @@ export function assertActiveProgramSafety(): string[] {
           `Giorno ${day.dayNumber}: esercizio non attivo nel piano («${ex.id}», status=${ex.status})`,
         )
       }
+      for (const doseErr of validateWorkoutBlockDose(block)) {
+        errors.push(`Giorno ${day.dayNumber}: ${doseErr}`)
+      }
     }
   }
 
-  if (WORKOUT_PLAN_30.length !== 30) {
-    errors.push(`Calendario attività: attesi 30 giorni, trovati ${WORKOUT_PLAN_30.length}`)
+  if (input.plan.length !== 30) {
+    errors.push(
+      `Calendario attività: attesi 30 giorni, trovati ${input.plan.length}`,
+    )
+  }
+
+  // Giorni 1..30 tutti presenti quando length è 30
+  if (input.plan.length === 30) {
+    for (let n = 1; n <= 30; n++) {
+      if (!uniqueDays.has(n)) {
+        errors.push(`Calendario attività: manca il giorno ${n}`)
+      }
+    }
   }
 
   return [...new Set(errors)]
+}
+
+/**
+ * Wrapper sui dati reali del prodotto.
+ * Non è una validazione clinica e non sostituisce il parere del professionista.
+ */
+export function assertActiveProgramSafety(): string[] {
+  return evaluateProgramSafety({
+    catalog: EXERCISE_CATALOG,
+    plan: WORKOUT_PLAN_30,
+  })
 }
 
 /** Elenco esercizi in attesa di conferma professionale (non eseguibili). */

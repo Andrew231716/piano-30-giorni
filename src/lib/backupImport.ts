@@ -390,12 +390,19 @@ function parseStrictCycleArchive(raw: unknown): CycleArchive | string {
     return 'Il backup contiene archivi cicli non validi.'
   }
   let program: ProgramState | undefined
-  if (raw.program !== undefined) {
-    const parsed = parseStrictProgramState(raw.program, profile.startDate)
-    if (typeof parsed === 'string') {
+  // Archivi storici senza proprietà program → ok.
+  // program: null (campo presente ma nullo) → rifiuto.
+  if ('program' in raw) {
+    if (raw.program === null) {
       return 'Il backup contiene archivi cicli non validi.'
     }
-    program = parsed
+    if (raw.program !== undefined) {
+      const parsed = parseStrictProgramState(raw.program, profile.startDate)
+      if (typeof parsed === 'string') {
+        return 'Il backup contiene archivi cicli non validi.'
+      }
+      program = parsed
+    }
   }
   return {
     id: raw.id,
@@ -416,7 +423,11 @@ export function parseStrictProgramState(
   raw: unknown,
   programStartDate: string,
 ): ProgramState | string {
-  if (raw === undefined || raw === null) {
+  // null è un valore presente ma invalido: non equivale all’assenza del campo.
+  if (raw === null) {
+    return 'Il backup contiene dati del programma non validi.'
+  }
+  if (raw === undefined) {
     return createEmptyProgramState()
   }
   if (!isObject(raw)) {
@@ -598,8 +609,14 @@ function parseStrictWellbeingMap(
     if (!isObject(entry)) {
       return 'Il backup contiene dati di benessere non validi.'
     }
-    if (entry.date !== undefined && (!isString(entry.date) || validateDate(entry.date))) {
+    if (!('date' in entry) || entry.date === undefined) {
+      return 'Il backup contiene dati di benessere incompleti (manca la data interna).'
+    }
+    if (!isString(entry.date) || validateDate(entry.date)) {
       return 'Il backup contiene date non valide nei dati di benessere.'
+    }
+    if (entry.date !== date) {
+      return 'Il backup contiene date di benessere incoerenti rispetto alla chiave.'
     }
     if (entry.energy !== undefined && !isValidWellbeingScore(entry.energy)) {
       return 'Il backup contiene un valore di energia non valido (ammessi interi da 1 a 5).'
@@ -613,7 +630,7 @@ function parseStrictWellbeingMap(
       }
     }
     out[date] = {
-      date: isString(entry.date) ? entry.date : date,
+      date: entry.date,
       energy: entry.energy as number | undefined,
       sleep: entry.sleep as number | undefined,
       notes: isString(entry.notes) ? entry.notes : undefined,
@@ -702,18 +719,28 @@ export function parseBackupStrict(raw: unknown): ImportResult {
   }
 
   // V1/V2 senza program → vuoto (migrazione esplicita).
-  // V3: program assente → vuoto; presente → validazione integrale rigorosa (niente filtri silenziosi).
+  // V3: proprietà assente → vuoto; program: null → REJECT; presente → rigoroso.
   let program = createEmptyProgramState()
   if (kind === 'v3') {
-    if (raw.program !== undefined && raw.program !== null) {
+    if ('program' in raw) {
+      if (raw.program === null) {
+        return fail('Il backup contiene dati del programma non validi.')
+      }
+      if (raw.program !== undefined) {
+        const parsed = parseStrictProgramState(raw.program, profile.startDate)
+        if (typeof parsed === 'string') return fail(parsed)
+        program = parsed
+      }
+    }
+  } else if ('program' in raw) {
+    if (raw.program === null) {
+      return fail('Il backup contiene dati del programma non validi.')
+    }
+    if (raw.program !== undefined) {
       const parsed = parseStrictProgramState(raw.program, profile.startDate)
       if (typeof parsed === 'string') return fail(parsed)
       program = parsed
     }
-  } else if (raw.program !== undefined) {
-    const parsed = parseStrictProgramState(raw.program, profile.startDate)
-    if (typeof parsed === 'string') return fail(parsed)
-    program = parsed
   }
 
   return {
