@@ -33,17 +33,32 @@ describe('validazione nutrizionale', () => {
     }
   })
 
-  it('quantità: casi validi e non validi', () => {
+  it('quantità: casi validi e non validi (stringa intera)', () => {
     expect(parseIngredientAmount('100 g').ok).toBe(true)
     expect(parseIngredientAmount('200 ml').ok).toBe(true)
     expect(parseIngredientAmount('2').ok).toBe(true)
     expect(parseIngredientAmount('q.b.').ok).toBe(true)
     expect(parseIngredientAmount('a piacere').ok).toBe(true)
+    expect(parseIngredientAmount('150 g pollo + 200 g verdure (orientativo)').ok).toBe(
+      true,
+    )
+    expect(parseIngredientAmount('2 palline (circa 100 g)').ok).toBe(true)
 
+    expect(parseIngredientAmount('').ok).toBe(false)
     expect(parseIngredientAmount('0 g').ok).toBe(false)
     expect(parseIngredientAmount('-10 g').ok).toBe(false)
     expect(parseIngredientAmount('99999 kg').ok).toBe(false)
-    expect(parseIngredientAmount('').ok).toBe(false)
+    expect(parseIngredientAmount('100 g + 99999 kg').ok).toBe(false)
+    expect(parseIngredientAmount('100 g testo non riconosciuto').ok).toBe(false)
+    expect(parseIngredientAmount('100 xyz').ok).toBe(false)
+    expect(parseIngredientAmount('50 bogon').ok).toBe(false)
+  })
+
+  it('ogni quantità reale del catalogo è accettata', () => {
+    const amounts = new Set(MEAL_LIBRARY.flatMap((m) => m.ingredients.map((i) => i.amount)))
+    for (const amount of amounts) {
+      expect(parseIngredientAmount(amount).ok, amount).toBe(true)
+    }
   })
 
   it('rileva ricetta incompleta e macro negativi', () => {

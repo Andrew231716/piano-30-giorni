@@ -87,6 +87,16 @@ describe('programma attività 30 giorni', () => {
     expect(errors).toEqual([])
   })
 
+  it('nessuna duplicazione non autorizzata dello stesso esercizio nel giorno', () => {
+    // Duplicati involontari da remap (march-spot, chair-sit) non ammessi.
+    for (const day of WORKOUT_PLAN_30) {
+      const ids = day.blocks.map((b) => b.exerciseId)
+      expect(new Set(ids).size, `Giorno ${day.dayNumber}: ${ids.join(',')}`).toBe(
+        ids.length,
+      )
+    }
+  })
+
   it('formatWorkoutBlockDose produce etichette leggibili', () => {
     expect(
       formatWorkoutBlockDose({

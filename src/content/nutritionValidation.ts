@@ -16,12 +16,28 @@ export function atwaterEstimatedKcal(meal: Pick<MealRecipe, 'macros'>): number {
   return proteinG * 4 + carbsG * 4 + fatG * 9
 }
 
-const KNOWN_UNITS =
-  /^(g|kg|mg|ml|l|cl|pz|pezzo|pezzi|uova?|cucchiaino|cucchiaini|cucchiaio|cucchiai|fett[ae]|fetta|palline?|bustina|bustine)$/i
+/**
+ * Unità riconosciute nel catalogo reale + equivalenti comuni.
+ * Grammatica basata sulle 37 quantità uniche delle 32 ricette.
+ */
+const UNIT_TOKEN =
+  'g|kg|mg|ml|l|cl|pz|pezzo|pezzi|uovo|uova|cucchiaino|cucchiaini|cucchiaio|cucchiai|fetta|fette|pallina|palline|bustina|bustine|porzione'
 
-/** q.b. / a piacere: ammessi esplicitamente senza quantità numerica. */
+const KNOWN_UNITS = new RegExp(`^(?:${UNIT_TOKEN})$`, 'i')
+
+/** q.b. / a piacere: ammessi esplicitamente senza quantità numerica (stringa intera). */
 const QUALITATIVE_AMOUNT =
   /^(q\.?\s*b\.?|qb|a piacere|qb\.|quanto basta)$/i
+
+/** Prefissi ammessi prima del numero (catalogo: circa, facoltativo). */
+const OPTIONAL_PREFIX = /^(?:circa|facoltativo)\s+/i
+
+/**
+ * Descrittori ammessi DOPO numero[+unità], allineati al catalogo esistente.
+ * Non sono unità: non introducono una seconda quantità.
+ */
+const ALLOWED_TRAILING =
+  /^(?:contorno|lessati|a\s+crudo|pasta\s+cruda|pollo|verdure|media|orientativo|porzione\s+ristorante)(?:\s+(?:contorno|lessati|a\s+crudo|pasta\s+cruda|pollo|verdure|media|orientativo|porzione\s+ristorante))*$/i
 
 const MAX_PLAUSIBLE_BY_UNIT: Record<string, number> = {
   g: 5000,
@@ -45,69 +61,144 @@ const MAX_PLAUSIBLE_BY_UNIT: Record<string, number> = {
   palline: 10,
   bustina: 10,
   bustine: 10,
+  porzione: 5,
 }
 
 export type AmountParseResult =
   | { ok: true; kind: 'qualitative' }
   | { ok: true; kind: 'numeric'; value: number; unit: string | null }
+  | { ok: true; kind: 'compound'; parts: number }
   | { ok: false; reason: string }
 
+function checkNumericBounds(value: number, unit: string | null): string | null {
+  if (!Number.isFinite(value)) return 'non numerica'
+  if (value <= 0) return 'non positiva'
+  if (unit) {
+    const key = unit.toLowerCase()
+    if (!KNOWN_UNITS.test(key)) return 'unità sconosciuta'
+    const max = MAX_PLAUSIBLE_BY_UNIT[key]
+    if (max != null && value > max) return 'implausibile'
+  } else if (value > 50) {
+    return 'implausibile'
+  }
+  return null
+}
+
 /**
- * Interpreta una quantità ingrediente.
- * - q.b. / a piacere → qualitative ok
- * - numeri con unità note → positive e entro limiti
- * - "2" (solo pezzi) → ok se 0 < n ≤ 50
- * - testo con cifre ma non interpretabile come quantità primaria → reject se zero/negativo/enorme
+ * Parsing di UN segmento quantità (senza `+`).
+ * Deve consumare l’intera stringa: nessun residuo non riconosciuto.
+ *
+ * Forma ammessa:
+ *   [circa|facoltativo] NUMERO [UNITÀ] [descrittori catalogo] [(chiarimento)]
+ * dove il chiarimento tra parentesi, se contiene un numero, deve essere a sua
+ * volta una quantità valida (es. "2 palline (circa 100 g)").
+ */
+function parseSingleAmountSegment(raw: string): AmountParseResult {
+  let s = raw.trim().replace(/\s+/g, ' ')
+  if (!s) return { ok: false, reason: 'vuota' }
+
+  if (QUALITATIVE_AMOUNT.test(s)) {
+    return { ok: true, kind: 'qualitative' }
+  }
+
+  // Parentisi finali opzionali: devono essere descrittive o una quantità valida.
+  let paren: string | null = null
+  const parenMatch = s.match(/^(.*?)\s*\(([^()]*)\)\s*$/)
+  if (parenMatch) {
+    s = parenMatch[1].trim()
+    paren = parenMatch[2].trim()
+    if (!s) return { ok: false, reason: 'non interpretabile' }
+  }
+
+  s = s.replace(OPTIONAL_PREFIX, '')
+
+  // NUMERO obbligatorio a inizio segmento (dopo prefisso).
+  const core = s.match(
+    new RegExp(
+      `^(-?\\d+(?:[.,]\\d+)?)(?:\\s+(${UNIT_TOKEN}))?(?:\\s+(.+))?$`,
+      'i',
+    ),
+  )
+  if (!core) {
+    return { ok: false, reason: 'non interpretabile' }
+  }
+
+  const value = Number(core[1].replace(',', '.'))
+  const unit = core[2] ? core[2].toLowerCase() : null
+  const trailing = core[3]?.trim() ?? ''
+
+  const boundErr = checkNumericBounds(value, unit)
+  if (boundErr) return { ok: false, reason: boundErr }
+
+  if (trailing) {
+    if (/^-?\d/.test(trailing)) {
+      return { ok: false, reason: 'residuo non riconosciuto' }
+    }
+    // Singola parola non in descrittori né unità note → unità inventata / residuo
+    if (/^\S+$/i.test(trailing) && !ALLOWED_TRAILING.test(trailing)) {
+      if (!KNOWN_UNITS.test(trailing)) {
+        return { ok: false, reason: 'unità sconosciuta' }
+      }
+    }
+    if (!ALLOWED_TRAILING.test(trailing) && !/^porzione(?:\s+media)?$/i.test(trailing)) {
+      return { ok: false, reason: 'residuo non riconosciuto' }
+    }
+  }
+
+  if (paren) {
+    // Chiarimento: o solo testo senza cifre, o quantità valida completa.
+    if (/\d/.test(paren)) {
+      const inner = parseSingleAmountSegment(paren)
+      if (!inner.ok) return { ok: false, reason: 'residuo non riconosciuto' }
+    } else if (!ALLOWED_TRAILING.test(paren) && !/^porzione\s+ristorante$/i.test(paren)) {
+      return { ok: false, reason: 'residuo non riconosciuto' }
+    }
+  }
+
+  return { ok: true, kind: 'numeric', value, unit }
+}
+
+/**
+ * Interpreta una quantità ingrediente analizzando l’intera stringa.
+ * - q.b. / a piacere → qualitative
+ * - segmenti separati da `+` → ciascuno deve essere valido (es. "150 g pollo + 200 g verdure")
+ * - "100 g + 99999 kg" → reject (secondo segmento implausibile)
+ * - residui / unità inventate → reject
  */
 export function parseIngredientAmount(amount: string): AmountParseResult {
   const trimmed = amount.trim()
   if (!trimmed) return { ok: false, reason: 'vuota' }
-  if (trimmed.length > 80) return { ok: false, reason: 'troppo lunga' }
+  if (trimmed.length > 120) return { ok: false, reason: 'troppo lunga' }
 
   if (QUALITATIVE_AMOUNT.test(trimmed)) {
     return { ok: true, kind: 'qualitative' }
   }
 
-  // Estrae il primo numero (anche decimale) e l’unità successiva se presente.
-  const m = trimmed.match(
-    /(-?\d+(?:[.,]\d+)?)\s*(g|kg|mg|ml|l|cl|pz|pezzi?|uova?|cucchiaini?|cucchiai[oi]?|fett[ae]|palline?|bustine?)?\b/i,
-  )
-  if (!m) {
-    // Testo descrittivo con almeno una cifra (es. "circa 90 g pasta…") già catturato sopra;
-    // senza numero → non valido per ingredienti che richiedono quantità.
-    return { ok: false, reason: 'non interpretabile' }
-  }
-
-  const rawNum = m[1].replace(',', '.')
-  const value = Number(rawNum)
-  if (!Number.isFinite(value)) return { ok: false, reason: 'non numerica' }
-  if (value <= 0) return { ok: false, reason: 'non positiva' }
-
-  const unit = m[2] ? m[2].toLowerCase() : null
-  if (unit) {
-    const canon = unit.replace(/cucchiaio$/, 'cucchiaio').replace(/cucchiaino$/, 'cucchiaino')
-    const key = Object.keys(MAX_PLAUSIBLE_BY_UNIT).find(
-      (k) => k === canon || k === unit,
-    )
-    const max = key ? MAX_PLAUSIBLE_BY_UNIT[key] : undefined
-    if (max != null && value > max) {
-      return { ok: false, reason: 'implausibile' }
+  // Compound: split su `+` non dentro parentesi.
+  const parts: string[] = []
+  let buf = ''
+  let depth = 0
+  for (const ch of trimmed) {
+    if (ch === '(') depth++
+    if (ch === ')') depth = Math.max(0, depth - 1)
+    if (ch === '+' && depth === 0) {
+      parts.push(buf)
+      buf = ''
+      continue
     }
-    if (!KNOWN_UNITS.test(unit) && max == null) {
-      // unità non in lista ma presente: se il numero è enorme, reject
-      if (value > 100_000) return { ok: false, reason: 'implausibile' }
+    buf += ch
+  }
+  parts.push(buf)
+
+  if (parts.length > 1) {
+    for (const part of parts) {
+      const parsed = parseSingleAmountSegment(part)
+      if (!parsed.ok) return parsed
     }
-  } else {
-    // solo numero (es. "2" uova indicate nel nome): limiti pezzi
-    if (value > 50) return { ok: false, reason: 'implausibile' }
+    return { ok: true, kind: 'compound', parts: parts.length }
   }
 
-  // kg molto grandi già coperti; 99999 kg → unit kg max 5
-  if (/kg/i.test(trimmed) && value > 5) {
-    return { ok: false, reason: 'implausibile' }
-  }
-
-  return { ok: true, kind: 'numeric', value, unit }
+  return parseSingleAmountSegment(trimmed)
 }
 
 export function hasPlausibleAmount(amount: string): boolean {

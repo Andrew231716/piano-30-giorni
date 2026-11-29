@@ -47,12 +47,6 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 45
       },
       {
-        "exerciseId": "chair-sit",
-        "sets": 2,
-        "reps": "8-12",
-        "restSeconds": 45
-      },
-      {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
         "reps": "8 respiri",
@@ -73,12 +67,6 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "sets": 2,
         "reps": "40 secondi",
         "restSeconds": 40
-      },
-      {
-        "exerciseId": "march-spot",
-        "sets": 2,
-        "reps": "30-45 secondi",
-        "restSeconds": 45
       },
       {
         "exerciseId": "wall-push",
@@ -171,12 +159,6 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 45
       },
       {
-        "exerciseId": "chair-sit",
-        "sets": 2,
-        "reps": "8-12",
-        "restSeconds": 45
-      },
-      {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
         "reps": "8 respiri",
@@ -197,12 +179,6 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "sets": 2,
         "reps": "40 secondi",
         "restSeconds": 40
-      },
-      {
-        "exerciseId": "march-spot",
-        "sets": 2,
-        "reps": "30-45 secondi",
-        "restSeconds": 45
       },
       {
         "exerciseId": "wall-push",
@@ -295,12 +271,6 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 45
       },
       {
-        "exerciseId": "chair-sit",
-        "sets": 2,
-        "reps": "8-12",
-        "restSeconds": 45
-      },
-      {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
         "reps": "8 respiri",
@@ -321,12 +291,6 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "sets": 2,
         "reps": "40 secondi",
         "restSeconds": 40
-      },
-      {
-        "exerciseId": "march-spot",
-        "sets": 2,
-        "reps": "30-45 secondi",
-        "restSeconds": 45
       },
       {
         "exerciseId": "wall-push",
@@ -419,12 +383,6 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 45
       },
       {
-        "exerciseId": "chair-sit",
-        "sets": 2,
-        "reps": "8-12",
-        "restSeconds": 45
-      },
-      {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
         "reps": "8 respiri",
@@ -445,12 +403,6 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "sets": 2,
         "reps": "40 secondi",
         "restSeconds": 40
-      },
-      {
-        "exerciseId": "march-spot",
-        "sets": 2,
-        "reps": "30-45 secondi",
-        "restSeconds": 45
       },
       {
         "exerciseId": "wall-push",
@@ -543,12 +495,6 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 45
       },
       {
-        "exerciseId": "chair-sit",
-        "sets": 2,
-        "reps": "8-12",
-        "restSeconds": 45
-      },
-      {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
         "reps": "8 respiri",
@@ -569,12 +515,6 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "sets": 2,
         "reps": "40 secondi",
         "restSeconds": 40
-      },
-      {
-        "exerciseId": "march-spot",
-        "sets": 2,
-        "reps": "30-45 secondi",
-        "restSeconds": 45
       },
       {
         "exerciseId": "wall-push",
@@ -667,12 +607,6 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 45
       },
       {
-        "exerciseId": "chair-sit",
-        "sets": 2,
-        "reps": "8-12",
-        "restSeconds": 45
-      },
-      {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
         "reps": "8 respiri",
@@ -693,12 +627,6 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "sets": 2,
         "reps": "40 secondi",
         "restSeconds": 40
-      },
-      {
-        "exerciseId": "march-spot",
-        "sets": 2,
-        "reps": "30-45 secondi",
-        "restSeconds": 45
       },
       {
         "exerciseId": "wall-push",
@@ -791,12 +719,6 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "restSeconds": 45
       },
       {
-        "exerciseId": "chair-sit",
-        "sets": 2,
-        "reps": "8-12",
-        "restSeconds": 45
-      },
-      {
         "exerciseId": "diaphragm-breath",
         "sets": 1,
         "reps": "8 respiri",
@@ -817,12 +739,6 @@ export const WORKOUT_PLAN_30: DayWorkoutPlan[] = [
         "sets": 2,
         "reps": "40 secondi",
         "restSeconds": 40
-      },
-      {
-        "exerciseId": "march-spot",
-        "sets": 2,
-        "reps": "30-45 secondi",
-        "restSeconds": 45
       },
       {
         "exerciseId": "wall-push",
