@@ -87,7 +87,9 @@ p {
 .app-shell {
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .app-shell.with-nav {
@@ -103,6 +105,8 @@ p {
 
 .main-panel {
   width: min(720px, 100%);
+  max-width: 100%;
+  min-width: 0;
   margin: 0 auto;
   padding: 20px 16px 28px;
 }
@@ -219,6 +223,8 @@ p {
   border-radius: var(--radius);
   padding: 16px;
   box-shadow: var(--shadow);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .panel + .panel,
@@ -231,18 +237,34 @@ p {
   margin-bottom: 8px;
 }
 
-.panel .lede {
+.panel .lede,
+.lede {
   color: var(--ink-soft);
   font-size: 0.95rem;
   margin-bottom: 12px;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  hyphens: auto;
 }
 
 .section-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   margin-bottom: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.section-title h1,
+.section-title h2,
+.section-title > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .muted {
@@ -359,6 +381,76 @@ p {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.nutrition-day-nav {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+
+@media (min-width: 380px) {
+  .nutrition-day-nav {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.nutrition-day-nav .btn {
+  width: 100%;
+  min-width: 0;
+}
+
+.day-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 359px) {
+  .day-picker-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 600px) {
+  .day-picker-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .day-picker-grid {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+
+.day-picker-cell {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--surface-solid);
+  border-radius: 12px;
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+  padding: 8px 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.day-picker-cell.active {
+  background: var(--teal);
+  color: #f4fffb;
+  border-color: var(--teal);
 }
 
 .btn {
@@ -553,8 +645,10 @@ p {
 
 .tabs-inline {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
   padding-bottom: 4px;
 }
 
@@ -564,15 +658,33 @@ p {
   background: var(--surface-solid);
   border-radius: 999px;
   padding: 10px 14px;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
   min-height: 42px;
+  min-width: 0;
+  flex: 1 1 auto;
   font-weight: 500;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .tabs-inline button.active {
   background: var(--teal);
   color: white;
   border-color: var(--teal);
+}
+
+@media (min-width: 700px) {
+  .tabs-inline {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tabs-inline button {
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
 }
 
 .table {

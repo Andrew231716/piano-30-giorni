@@ -55,11 +55,13 @@ export function Nutrition() {
         </p>
       </header>
 
-      <div className="tabs-inline" role="tablist">
+      <div className="tabs-inline" role="tablist" aria-label="Sezioni alimentazione">
         {TABS.map((t) => (
           <button
             key={t}
             type="button"
+            role="tab"
+            aria-selected={tab === t}
             className={tab === t ? 'active' : ''}
             onClick={() => setTab(t)}
           >
@@ -75,7 +77,7 @@ export function Nutrition() {
               <h2>Giorno {browseDay} di 30</h2>
               <span className="muted tiny">{plan?.title}</span>
             </div>
-            <div className="btn-row" style={{ marginBottom: 12 }}>
+            <div className="nutrition-day-nav">
               <button
                 type="button"
                 className="btn btn-secondary"
@@ -114,17 +116,18 @@ export function Nutrition() {
               {totals.carbsG}g · G {totals.fatG}g
             </p>
             <div
-              className="btn-row"
-              style={{ marginTop: 10, flexWrap: 'wrap', gap: 6 }}
+              className="day-picker-grid"
+              role="group"
+              aria-label="Seleziona il giorno del programma"
             >
               {MEAL_PLAN_30.map((d) => (
                 <button
                   key={d.dayNumber}
                   type="button"
-                  className={`btn ${browseDay === d.dayNumber ? 'btn-primary' : 'btn-ghost'}`}
-                  style={{ minWidth: 40, padding: '6px 8px' }}
+                  className={`day-picker-cell${browseDay === d.dayNumber ? ' active' : ''}`}
                   onClick={() => setBrowseDay(d.dayNumber)}
                   aria-label={`Giorno ${d.dayNumber}`}
+                  aria-current={browseDay === d.dayNumber ? 'true' : undefined}
                 >
                   {d.dayNumber}
                 </button>
