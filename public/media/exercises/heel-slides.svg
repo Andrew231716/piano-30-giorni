@@ -1,40 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="Scivolamenti del tallone">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" role="img" aria-label="Scivolamenti del tallone">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="gbg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#E8F0EA"/>
-      <stop offset="55%" stop-color="#F6F3EC"/>
-      <stop offset="100%" stop-color="#DCE8DF"/>
+      <stop offset="45%" stop-color="#F6F3EC"/>
+      <stop offset="100%" stop-color="#E3EEE6"/>
     </linearGradient>
-    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#74A892" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#74A892" stop-opacity="0"/>
-    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#1B4332" flood-opacity="0.12"/>
+    </filter>
   </defs>
-  <rect width="320" height="320" rx="28" fill="url(#bg)"/>
-  <ellipse cx="160" cy="278" rx="118" ry="22" fill="url(#floor)"/>
-  <g opacity="0.55">
-    <path d="M42 68 C52 48 72 42 78 58 C70 54 58 62 52 78 C48 68 44 70 42 68Z" fill="#A8C5B5"/>
-    <path d="M268 54 C278 40 296 44 292 62 C284 54 276 66 274 82 C270 68 266 62 268 54Z" fill="#74A892" opacity="0.45"/>
-    <circle cx="56" cy="250" r="4" fill="#74A892" opacity="0.35"/>
-    <circle cx="270" cy="246" r="3.5" fill="#A8C5B5" opacity="0.5"/>
-  </g>
-  <ellipse cx="160" cy="210" rx="110" ry="14" fill="#74A892" opacity="0.15"/>
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <!-- head -->
-    <circle cx="78" cy="148" r="18" fill="#E2C4AE" stroke="#1B4332" stroke-width="2.2"/>
-    <!-- torso lying -->
-    <path d="M94 152 C120 148 150 150 176 156" fill="none" stroke="#1B4332" stroke-width="11"/>
-    <!-- bent near leg -->
-    <path d="M176 156 C190 140 204 148 210 168 C214 186 206 198 192 200" fill="none" stroke="#1B4332" stroke-width="8"/>
-    <!-- sliding leg extended -->
-    <path d="M176 158 C210 162 246 168 278 172" fill="none" stroke="#1B4332" stroke-width="8"/>
-    <circle cx="282" cy="172" r="7" fill="#E2C4AE" stroke="#1B4332" stroke-width="1.8"/>
-    <!-- arms relaxed -->
-    <path d="M120 154 C118 174 116 190 114 206" fill="none" stroke="#1B4332" stroke-width="6"/>
-    <path d="M140 154 C150 170 158 184 164 198" fill="none" stroke="#1B4332" stroke-width="6"/>
-    <path d="M100 150 C130 146 160 150 176 156" fill="#74A892" opacity="0.28"/>
-    <!-- motion dashed -->
-    <path d="M230 186 C250 186 268 186 286 186" fill="none" stroke="#74A892" stroke-width="2.5" stroke-dasharray="4 5" opacity="0.7"/>
+  <rect width="360" height="360" rx="32" fill="url(#gbg)"/>
+  <rect width="360" height="360" rx="32" fill="url(#glow)"/>
+  <path d="M28 78 C48 40 86 36 96 70 C82 58 62 74 52 104 C42 84 32 86 28 78Z" fill="#B7CFC0" opacity="0.55"/>
+  <path d="M300 56 C322 30 350 42 342 74 C328 58 316 78 312 104 C304 78 298 66 300 56Z" fill="#74A892" opacity="0.35"/>
+  <ellipse cx="180" cy="312" rx="118" ry="18" fill="#74A892" opacity="0.18"/>
+
+  <g filter="url(#soft)">
+    <circle cx="86" cy="156" r="24" fill="#E8C9B0"/>
+    <path d="M108 160 C148 150 196 154 230 164" fill="none" stroke="#5F8F7D" stroke-width="28" stroke-linecap="round"/>
+    <!-- bent leg -->
+    <path d="M224 164 C246 142 268 156 274 184 C278 206 262 220 242 220" fill="none" stroke="#1B4332" stroke-width="16" stroke-linecap="round"/>
+    <!-- sliding leg -->
+    <path d="M224 168 C262 174 298 180 326 184" fill="none" stroke="#1B4332" stroke-width="16" stroke-linecap="round"/>
+    <ellipse cx="330" cy="184" rx="12" ry="9" fill="#E8C9B0"/>
+    <path d="M140 168 C136 196 132 220 128 240" fill="none" stroke="#8FB5A4" stroke-width="12" stroke-linecap="round"/>
+    <path d="M176 166 C188 190 196 214 200 236" fill="none" stroke="#8FB5A4" stroke-width="12" stroke-linecap="round"/>
+    <path d="M250 236 H320" stroke="#74A892" stroke-width="3" stroke-dasharray="6 7" opacity="0.7" stroke-linecap="round"/>
   </g>
 
 </svg>

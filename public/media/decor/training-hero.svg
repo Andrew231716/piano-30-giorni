@@ -1,23 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" role="img" aria-label="Allenamento Premium Wellness">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" role="img" aria-label="Allenamento Premium Wellness">
   <defs>
-    <linearGradient id="hbg" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="hb" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#E8F0EA"/>
       <stop offset="50%" stop-color="#F6F3EC"/>
-      <stop offset="100%" stop-color="#DCE8DF"/>
+      <stop offset="100%" stop-color="#E3EEE6"/>
     </linearGradient>
+    <filter id="hs" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#1B4332" flood-opacity="0.12"/>
+    </filter>
   </defs>
-  <rect width="360" height="280" rx="24" fill="url(#hbg)"/>
-  <path d="M0 180 C60 150 100 210 160 190 C220 170 260 120 360 140 L360 280 L0 280 Z" fill="#74A892" opacity="0.16"/>
-  <path d="M280 40 C300 20 330 28 324 56 C312 44 300 58 296 80 C290 58 284 48 280 40Z" fill="#A8C5B5" opacity="0.7"/>
-  <path d="M40 50 C56 28 84 34 78 60 C68 50 56 64 50 84 C46 66 42 56 40 50Z" fill="#74A892" opacity="0.45"/>
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="168" cy="78" r="20" fill="#E2C4AE" stroke="#1B4332" stroke-width="2"/>
-    <path d="M168 98 C156 112 150 140 154 170" fill="none" stroke="#1B4332" stroke-width="10"/>
-    <path d="M154 170 C148 206 144 230 140 252" fill="none" stroke="#1B4332" stroke-width="8"/>
-    <path d="M154 170 C170 200 186 226 198 250" fill="none" stroke="#1B4332" stroke-width="8"/>
-    <path d="M158 118 C136 128 120 148 112 168" fill="none" stroke="#1B4332" stroke-width="6"/>
-    <path d="M164 118 C186 126 204 140 218 158" fill="none" stroke="#1B4332" stroke-width="6"/>
+  <rect width="420" height="300" rx="28" fill="url(#hb)"/>
+  <path d="M0 188 C70 150 120 220 180 196 C250 168 300 120 420 148 L420 300 L0 300 Z" fill="#74A892" opacity="0.14"/>
+  <path d="M330 36 C354 12 386 24 378 58 C362 40 348 58 344 86 C336 58 328 44 330 36Z" fill="#B7CFC0" opacity="0.7"/>
+  <path d="M36 48 C58 18 94 28 86 64 C72 48 58 66 50 92 C44 68 38 56 36 48Z" fill="#74A892" opacity="0.4"/>
+  <g filter="url(#hs)">
+    <circle cx="188" cy="78" r="26" fill="#E8C9B0"/>
+    <path d="M188 104 C174 124 170 158 178 190" fill="none" stroke="#5F8F7D" stroke-width="26" stroke-linecap="round"/>
+    <path d="M178 190 C170 224 164 248 158 272" fill="none" stroke="#1B4332" stroke-width="16" stroke-linecap="round"/>
+    <path d="M178 190 C196 220 214 244 228 268" fill="none" stroke="#1B4332" stroke-width="16" stroke-linecap="round"/>
+    <path d="M180 128 C154 138 136 156 126 176" fill="none" stroke="#8FB5A4" stroke-width="13" stroke-linecap="round"/>
+    <path d="M190 128 C216 136 236 152 248 172" fill="none" stroke="#8FB5A4" stroke-width="13" stroke-linecap="round"/>
   </g>
-  <circle cx="300" cy="200" r="28" fill="none" stroke="#457060" stroke-width="2" opacity="0.35"/>
-  <circle cx="300" cy="200" r="16" fill="#74A892" opacity="0.25"/>
+  <circle cx="336" cy="196" r="34" fill="none" stroke="#457060" stroke-width="2" opacity="0.3"/>
+  <circle cx="336" cy="196" r="18" fill="#74A892" opacity="0.22"/>
 </svg>
