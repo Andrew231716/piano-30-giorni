@@ -27,42 +27,39 @@ export function mediaPath(ref: MediaRef): string {
 }
 
 /**
- * Registry: solo asset realmente presenti in public/media.
- * Sprint 2: 32 ricette WebP locali.
+ * Registry: solo asset realmente presenti in public/media/recipes.
+ * Sprint 2.1: 29/32 dopo audit visivo (mancanti → fallback MediaImage).
  */
 export const MEDIA_REGISTRY: Partial<Record<`${MediaKind}:${string}`, string>> = {
-  'recipe:bf-yogurt-avena': '/media/recipes/bf-yogurt-avena.webp',
-  'recipe:bf-uova-pane': '/media/recipes/bf-uova-pane.webp',
+  'recipe:as-frutta-noci': '/media/recipes/as-frutta-noci.webp',
+  'recipe:as-hummus-carote': '/media/recipes/as-hummus-carote.webp',
+  'recipe:as-skyr': '/media/recipes/as-skyr.webp',
   'recipe:bf-fiocchi-latte': '/media/recipes/bf-fiocchi-latte.webp',
   'recipe:bf-ricotta-fichi': '/media/recipes/bf-ricotta-fichi.webp',
-  'recipe:bf-toast-avocado': '/media/recipes/bf-toast-avocado.webp',
   'recipe:bf-skyr-frutta': '/media/recipes/bf-skyr-frutta.webp',
-  'recipe:ms-frutto-yogurt': '/media/recipes/ms-frutto-yogurt.webp',
-  'recipe:ms-crackers-feta': '/media/recipes/ms-crackers-feta.webp',
-  'recipe:ms-smoothie': '/media/recipes/ms-smoothie.webp',
-  'recipe:ms-pane-marmellata': '/media/recipes/ms-pane-marmellata.webp',
-  'recipe:lu-riso-pollo': '/media/recipes/lu-riso-pollo.webp',
-  'recipe:lu-pasta-tonno': '/media/recipes/lu-pasta-tonno.webp',
-  'recipe:lu-couscous-tacchino': '/media/recipes/lu-couscous-tacchino.webp',
-  'recipe:lu-riso-salmone': '/media/recipes/lu-riso-salmone.webp',
-  'recipe:lu-pasta-legumi': '/media/recipes/lu-pasta-legumi.webp',
-  'recipe:lu-insalata-ceci': '/media/recipes/lu-insalata-ceci.webp',
-  'recipe:lu-patate-merluzzo': '/media/recipes/lu-patate-merluzzo.webp',
-  'recipe:lu-farro-pollo': '/media/recipes/lu-farro-pollo.webp',
-  'recipe:lu-weekend-pizza': '/media/recipes/lu-weekend-pizza.webp',
-  'recipe:lu-weekend-pasta': '/media/recipes/lu-weekend-pasta.webp',
-  'recipe:as-skyr': '/media/recipes/as-skyr.webp',
-  'recipe:as-frutta-noci': '/media/recipes/as-frutta-noci.webp',
-  'recipe:as-cioccolato-yogurt': '/media/recipes/as-cioccolato-yogurt.webp',
-  'recipe:as-hummus-carote': '/media/recipes/as-hummus-carote.webp',
-  'recipe:dn-pesce-patate': '/media/recipes/dn-pesce-patate.webp',
+  'recipe:bf-toast-avocado': '/media/recipes/bf-toast-avocado.webp',
+  'recipe:bf-uova-pane': '/media/recipes/bf-uova-pane.webp',
+  'recipe:bf-yogurt-avena': '/media/recipes/bf-yogurt-avena.webp',
   'recipe:dn-omelette-insalata': '/media/recipes/dn-omelette-insalata.webp',
-  'recipe:dn-tacchino-quinoa': '/media/recipes/dn-tacchino-quinoa.webp',
-  'recipe:dn-zuppa-ceci': '/media/recipes/dn-zuppa-ceci.webp',
+  'recipe:dn-pesce-patate': '/media/recipes/dn-pesce-patate.webp',
   'recipe:dn-pollo-insalata': '/media/recipes/dn-pollo-insalata.webp',
-  'recipe:dn-uova-verdure': '/media/recipes/dn-uova-verdure.webp',
   'recipe:dn-salmone-insalata': '/media/recipes/dn-salmone-insalata.webp',
+  'recipe:dn-uova-verdure': '/media/recipes/dn-uova-verdure.webp',
   'recipe:dn-weekend-gelato': '/media/recipes/dn-weekend-gelato.webp',
+  'recipe:dn-zuppa-ceci': '/media/recipes/dn-zuppa-ceci.webp',
+  'recipe:lu-couscous-tacchino': '/media/recipes/lu-couscous-tacchino.webp',
+  'recipe:lu-insalata-ceci': '/media/recipes/lu-insalata-ceci.webp',
+  'recipe:lu-pasta-legumi': '/media/recipes/lu-pasta-legumi.webp',
+  'recipe:lu-pasta-tonno': '/media/recipes/lu-pasta-tonno.webp',
+  'recipe:lu-patate-merluzzo': '/media/recipes/lu-patate-merluzzo.webp',
+  'recipe:lu-riso-pollo': '/media/recipes/lu-riso-pollo.webp',
+  'recipe:lu-riso-salmone': '/media/recipes/lu-riso-salmone.webp',
+  'recipe:lu-weekend-pasta': '/media/recipes/lu-weekend-pasta.webp',
+  'recipe:lu-weekend-pizza': '/media/recipes/lu-weekend-pizza.webp',
+  'recipe:ms-crackers-feta': '/media/recipes/ms-crackers-feta.webp',
+  'recipe:ms-frutto-yogurt': '/media/recipes/ms-frutto-yogurt.webp',
+  'recipe:ms-pane-marmellata': '/media/recipes/ms-pane-marmellata.webp',
+  'recipe:ms-smoothie': '/media/recipes/ms-smoothie.webp',
 }
 
 export function resolveMediaSrc(ref: MediaRef): string | null {

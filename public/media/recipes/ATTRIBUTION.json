@@ -1,18 +1,44 @@
 {
-  "generatedAt": "2026-11-30T19:30:21.395Z",
-  "note": "Kept only attributions whose title contains a primary dish keyword.",
+  "generatedAt": "2026-11-30T19:57:33.965428+00:00",
+  "note": "Sprint 2.1: audit visivo. Foto fuorvianti sostituite o rimosse. Preferito fallback a foto sbagliata.",
   "attributions": [
     {
-      "id": "bf-uova-pane",
-      "recipeName": "Uova strapazzate e pane",
-      "title": "Scrambled eggs on toast with bacon at Speakeasy",
-      "creator": "ultrakml",
-      "license": "by 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/34948727@N00/6850327577",
-      "provider": "flickr",
-      "query": "scrambled eggs on toast",
-      "matchScore": 3
+      "id": "as-frutta-noci",
+      "recipeName": "Frutta e noci",
+      "title": "Liat Portal for Foodie Disorder - Healthy snack plate with fruit and nuts.jpg",
+      "creator": "HaJunkiyada",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File%3ALiat_Portal_for_Foodie_Disorder_-_Healthy_snack_plate_with_fruit_and_nuts.jpg",
+      "provider": "wikimedia-commons",
+      "query": "File:Liat Portal for Foodie Disorder - Healthy snack plate with fruit and nuts.jpg",
+      "sprint": "2.1",
+      "reason": "Prima: solo mandorle macro; ora frutta + noci"
+    },
+    {
+      "id": "as-hummus-carote",
+      "recipeName": "Hummus e carote",
+      "title": "A close-up view of multiple small bowls filled with hummus and a colorful arrangement of sliced vegetables. The bowls contain vibrant strips of yellow, red, and green bell peppers, along with orange carrot sticks and green cucumber slices, all artfully arranged and sprinkled with a dusting of paprika.",
+      "creator": "Nilo Velez",
+      "license": "cc0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://wordpress.org/photos/photo/53685c112c/",
+      "provider": "wordpress",
+      "query": "hummus with carrot sticks",
+      "matchScore": 2
+    },
+    {
+      "id": "as-skyr",
+      "recipeName": "Skyr semplice",
+      "title": "Greek yoghurt with honey",
+      "creator": "ProjectManhattan",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Greek_yoghurt_with_honey.jpg",
+      "provider": "wikimedia-commons",
+      "query": "Greek yoghurt with honey.jpg",
+      "sprint": "2.1",
+      "reason": "Yogurt greco semplice (simile allo skyr), senza brand packaging"
     },
     {
       "id": "bf-fiocchi-latte",
@@ -29,98 +55,156 @@
     {
       "id": "bf-ricotta-fichi",
       "recipeName": "Ricotta, fichi e noci",
-      "title": "Flying Fig - 12 Wines of Winter Course #4",
-      "creator": "Edsel L",
-      "license": "by-sa 2.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "source_url": "https://www.flickr.com/photos/27119975@N00/8270556062",
-      "provider": "flickr",
-      "query": "ricotta figs walnuts",
-      "matchScore": 1
-    },
-    {
-      "id": "bf-toast-avocado",
-      "recipeName": "Toast avocado e uovo",
-      "title": "Avocado Toast with Egg on top",
-      "creator": "daveynin",
+      "title": "five leaves ricotta with thyme and figs",
+      "creator": "goodiesfirst",
       "license": "by 2.0",
       "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/44124370018@N01/47990010556",
+      "source_url": "https://www.flickr.com/photos/49215102@N00/2901037502",
       "provider": "flickr",
-      "query": "avocado toast with egg",
-      "matchScore": 3
+      "query": "figs with ricotta honey",
+      "matchScore": 3,
+      "sprint": "2.1"
     },
     {
       "id": "bf-skyr-frutta",
       "recipeName": "Skyr e frutta mista",
-      "title": "Frozen Yogurt Cups (Sunshine Cups)",
-      "creator": "nikoretro",
-      "license": "by-sa 2.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "source_url": "https://www.flickr.com/photos/22768390@N00/4728228721",
+      "title": "Yogurt fruit bowl",
+      "creator": "Jumbocombo0811",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Yogurt_fruit_bowl.jpg",
+      "provider": "wikimedia-commons",
+      "query": "Yogurt fruit bowl.jpg",
+      "sprint": "2.1",
+      "reason": "Yogurt con frutta fresca in bowl"
+    },
+    {
+      "id": "bf-toast-avocado",
+      "recipeName": "Toast avocado e uovo",
+      "title": "Fresh Avocado Toast with Egg",
+      "creator": "Asramsey",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Fresh_Avocado_Toast_with_Egg.jpg",
+      "provider": "wikimedia-commons",
+      "query": "Fresh Avocado Toast with Egg.jpg",
+      "sprint": "2.1",
+      "reason": "Upgrade qualità: avocado toast con uovo"
+    },
+    {
+      "id": "bf-uova-pane",
+      "recipeName": "Uova strapazzate e pane",
+      "title": "Scrambled eggs on toast - Joe's Cafe 2024-04-14",
+      "creator": "Andy Li",
+      "license": "CC0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Scrambled_eggs_on_toast_-_Joe's_Cafe_2024-04-14.jpg",
+      "provider": "wikimedia-commons",
+      "query": "Scrambled eggs on toast - Joe's Cafe 2024-04-14.jpg",
+      "sprint": "2.1",
+      "reason": "Uova strapazzate su toast senza bacon evidente nel titolo/file"
+    },
+    {
+      "id": "bf-yogurt-avena",
+      "recipeName": "Yogurt greco e avena",
+      "title": "Blueberry Almond Yogurt Bowl",
+      "creator": "Sannidhishetty",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Blueberry_Almond_Yogurt_Bowl.jpg",
+      "provider": "wikimedia-commons",
+      "query": "Blueberry Almond Yogurt Bowl.jpg",
+      "sprint": "2.1",
+      "reason": "Yogurt bowl con topping (a/granola-almond), non packaging"
+    },
+    {
+      "id": "dn-omelette-insalata",
+      "recipeName": "Omelette e insalata",
+      "title": "Flickr - cyclonebill - Omelet med svampe og grøn salat.jpg",
+      "creator": "cyclonebill",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File%3AFlickr_-_cyclonebill_-_Omelet_med_svampe_og_gr%C3%B8n_salat.jpg",
+      "provider": "wikimedia-commons",
+      "query": "File:Flickr - cyclonebill - Omelet med svampe og grøn salat.jpg",
+      "sprint": "2.1",
+      "reason": "Omelette e insalata senza contesto alcolico (mimosa)"
+    },
+    {
+      "id": "dn-pesce-patate",
+      "recipeName": "Pesce, patate e verdure",
+      "title": "Monkfish on a Bed of Black Olives, Sun-Dried Tomatoes and Rosemary-baked Potatoes",
+      "creator": "perhapstoopink",
+      "license": "by 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "source_url": "https://www.flickr.com/photos/59739404@N00/332621753",
       "provider": "flickr",
-      "query": "yogurt mixed berries bowl",
+      "query": "baked fish with potatoes vegetables",
+      "matchScore": 4,
+      "sprint": "2.1"
+    },
+    {
+      "id": "dn-pollo-insalata",
+      "recipeName": "Pollo grigliato e contorno",
+      "title": "Georgia Peach Salad with Grilled Chicken at Coastal Kitchen",
+      "creator": "ralph and jenny",
+      "license": "by 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "source_url": "https://www.flickr.com/photos/92269745@N00/3802430198",
+      "provider": "flickr",
+      "query": "grilled chicken salad plate",
       "matchScore": 3
     },
     {
-      "id": "ms-frutto-yogurt",
-      "recipeName": "Frutto e yogurt",
-      "title": "Frozen Yogurt Cups (Sunshine Cups)",
-      "creator": "nikoretro",
-      "license": "by-sa 2.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "source_url": "https://www.flickr.com/photos/22768390@N00/4728233379",
+      "id": "dn-salmone-insalata",
+      "recipeName": "Salmone e verdure al vapore",
+      "title": "Dinner. Salmon rice bowl with steamed broccoli, asparagus served with matchstick carrots and sliced tomatoes not etc. #Yum",
+      "creator": "mariojas1",
+      "license": "by 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "source_url": "https://www.flickr.com/photos/25284959@N04/12183827505",
       "provider": "flickr",
-      "query": "fruit yogurt snack cup",
+      "query": "salmon with steamed broccoli",
+      "matchScore": 4,
+      "sprint": "2.1"
+    },
+    {
+      "id": "dn-uova-verdure",
+      "recipeName": "Uova al tegamino e verdure",
+      "title": "Eggs and vegetables.jpg",
+      "creator": "Tiia Monto",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File%3AEggs_and_vegetables.jpg",
+      "provider": "wikimedia-commons",
+      "query": "File:Eggs and vegetables.jpg",
+      "sprint": "2.1",
+      "reason": "Rimossa foto con pesce fritto; uova e verdure riconoscibili"
+    },
+    {
+      "id": "dn-weekend-gelato",
+      "recipeName": "Cena normale + gelato artigianale",
+      "title": "Cup of gelato, Milano",
+      "creator": "John Seb Barber",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Cup_of_gelato%2C_Milano.jpg",
+      "provider": "wikimedia-commons",
+      "query": "Cup of gelato, Milano.jpg",
+      "sprint": "2.1",
+      "reason": "Coppa di gelato artigianale a Milano, senza contesto alcolico"
+    },
+    {
+      "id": "dn-zuppa-ceci",
+      "recipeName": "Zuppa di ceci e pane",
+      "title": "Day 140 - Made up soup",
+      "creator": "Phil and Pam",
+      "license": "by 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "source_url": "https://www.flickr.com/photos/33987777@N00/2243200124",
+      "provider": "flickr",
+      "query": "chickpea soup bread",
       "matchScore": 2
-    },
-    {
-      "id": "ms-crackers-feta",
-      "recipeName": "Crackers e feta",
-      "title": "happy cheese death cracker",
-      "creator": "Helga's Lobster Stew",
-      "license": "by 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/49062413@N00/210369682",
-      "provider": "flickr",
-      "query": "feta cheese crackers",
-      "matchScore": 3
-    },
-    {
-      "id": "ms-smoothie",
-      "recipeName": "Smoothie banana e latte",
-      "title": "Green Smoothie",
-      "creator": "Robert Gourley",
-      "license": "by 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/47646723@N00/14445526975",
-      "provider": "flickr",
-      "query": "banana milk smoothie glass",
-      "matchScore": 2
-    },
-    {
-      "id": "ms-pane-marmellata",
-      "recipeName": "Pane e marmellata",
-      "title": "Toast with Jam",
-      "creator": "moriza",
-      "license": "by 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/44373968@N00/2390513602",
-      "provider": "flickr",
-      "query": "toast with jam",
-      "matchScore": 3
-    },
-    {
-      "id": "lu-pasta-tonno",
-      "recipeName": "Pasta integrale, tonno e pomodorini",
-      "title": "Pasta summer salad recipe",
-      "creator": "moonjazz",
-      "license": "pdm 1.0",
-      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "source_url": "https://www.flickr.com/photos/8398907@N02/7809748008",
-      "provider": "flickr",
-      "query": "tuna pasta tomatoes",
-      "matchScore": 3
     },
     {
       "id": "lu-couscous-tacchino",
@@ -147,6 +231,31 @@
       "matchScore": 3
     },
     {
+      "id": "lu-pasta-legumi",
+      "recipeName": "Pasta e legumi con verdure",
+      "title": "Pasta e fagioli cannellini",
+      "creator": "Spinoziano",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Pasta_e_fagioli_cannellini.jpg",
+      "provider": "wikimedia-commons",
+      "query": "Pasta e fagioli cannellini.jpg",
+      "sprint": "2.1",
+      "reason": "Pasta e fagioli preparata (non ingredienti sfusi)"
+    },
+    {
+      "id": "lu-pasta-tonno",
+      "recipeName": "Pasta integrale, tonno e pomodorini",
+      "title": "Pasta summer salad recipe",
+      "creator": "moonjazz",
+      "license": "pdm 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "source_url": "https://www.flickr.com/photos/8398907@N02/7809748008",
+      "provider": "flickr",
+      "query": "tuna pasta tomatoes",
+      "matchScore": 3
+    },
+    {
       "id": "lu-patate-merluzzo",
       "recipeName": "Patate, merluzzo e fagiolini",
       "title": "Ling Cod with Baked Potato",
@@ -157,138 +266,6 @@
       "provider": "flickr",
       "query": "baked cod potatoes vegetables",
       "matchScore": 3
-    },
-    {
-      "id": "lu-weekend-pizza",
-      "recipeName": "Pizza margherita e insalata",
-      "title": "Margherita Pizza",
-      "creator": "joyosity",
-      "license": "by 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/33993074@N00/8107500946",
-      "provider": "flickr",
-      "query": "margherita pizza",
-      "matchScore": 2
-    },
-    {
-      "id": "lu-weekend-pasta",
-      "recipeName": "Pasta al pomodoro e contorno",
-      "title": "Pasta al pomodoro crudo",
-      "creator": "Lablascovegmenu",
-      "license": "by 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/35022955@N06/5184624902",
-      "provider": "flickr",
-      "query": "pasta al pomodoro",
-      "matchScore": 3
-    },
-    {
-      "id": "as-skyr",
-      "recipeName": "Skyr semplice",
-      "title": "Yogurt",
-      "creator": "jess2284",
-      "license": "by-sa 2.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "source_url": "https://www.flickr.com/photos/49744078@N00/274772850",
-      "provider": "flickr",
-      "query": "plain yogurt cup",
-      "matchScore": 1
-    },
-    {
-      "id": "as-frutta-noci",
-      "recipeName": "Frutta e noci",
-      "title": "Marcona Almonds Close Up",
-      "creator": "PincasPhoto",
-      "license": "by 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/43243154@N07/6332260836",
-      "provider": "flickr",
-      "query": "fruit and nuts snack",
-      "matchScore": 4
-    },
-    {
-      "id": "as-cioccolato-yogurt",
-      "recipeName": "Yogurt e cioccolato fondente",
-      "title": "Golden Spoon Frozen Yogurt",
-      "creator": "Fillmore Photography",
-      "license": "by 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/74321854@N00/464468267",
-      "provider": "flickr",
-      "query": "yogurt dark chocolate",
-      "matchScore": 2
-    },
-    {
-      "id": "as-hummus-carote",
-      "recipeName": "Hummus e carote",
-      "title": "A close-up view of multiple small bowls filled with hummus and a colorful arrangement of sliced vegetables. The bowls contain vibrant strips of yellow, red, and green bell peppers, along with orange carrot sticks and green cucumber slices, all artfully arranged and sprinkled with a dusting of paprika.",
-      "creator": "Nilo Velez",
-      "license": "cc0 1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source_url": "https://wordpress.org/photos/photo/53685c112c/",
-      "provider": "wordpress",
-      "query": "hummus with carrot sticks",
-      "matchScore": 2
-    },
-    {
-      "id": "dn-omelette-insalata",
-      "recipeName": "Omelette e insalata",
-      "title": "[food, alcohol] Omelette And Mimosa",
-      "creator": "David Jackmanson",
-      "license": "by 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/58301516@N00/54070904786",
-      "provider": "flickr",
-      "query": "omelette with green salad",
-      "matchScore": 2
-    },
-    {
-      "id": "dn-zuppa-ceci",
-      "recipeName": "Zuppa di ceci e pane",
-      "title": "Day 140 - Made up soup",
-      "creator": "Phil and Pam",
-      "license": "by 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/33987777@N00/2243200124",
-      "provider": "flickr",
-      "query": "chickpea soup bread",
-      "matchScore": 2
-    },
-    {
-      "id": "dn-pollo-insalata",
-      "recipeName": "Pollo grigliato e contorno",
-      "title": "Georgia Peach Salad with Grilled Chicken at Coastal Kitchen",
-      "creator": "ralph and jenny",
-      "license": "by 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/92269745@N00/3802430198",
-      "provider": "flickr",
-      "query": "grilled chicken salad plate",
-      "matchScore": 3
-    },
-    {
-      "id": "dn-uova-verdure",
-      "recipeName": "Uova al tegamino e verdure",
-      "title": "Fish, fried egg with vegetables",
-      "creator": "daSupremo",
-      "license": "by-sa 4.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "source_url": "https://commons.wikimedia.org/w/index.php?curid=97481825",
-      "provider": "wikimedia",
-      "query": "fried eggs with vegetables",
-      "matchScore": 3
-    },
-    {
-      "id": "bf-yogurt-avena",
-      "recipeName": "Yogurt greco e avena",
-      "title": "Greek Yogurt 'Honey Bunches of Oats' Breakfast Cereal",
-      "creator": "JeepersMedia",
-      "license": "by 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/39160147@N03/13988092508",
-      "provider": "flickr",
-      "query": "Greek yogurt with oats",
-      "matchScore": 1
     },
     {
       "id": "lu-riso-pollo",
@@ -305,89 +282,109 @@
     {
       "id": "lu-riso-salmone",
       "recipeName": "Riso basmati, salmone e broccoli",
-      "title": "salmon teriyaki bento",
-      "creator": "gamene",
+      "title": "Grilled Salmon with steamed Broccoli and veggie fried rice",
+      "creator": "debbietingzon",
       "license": "by 2.0",
       "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/12670507@N02/4020528838",
+      "source_url": "https://www.flickr.com/photos/32031278@N03/13162500483",
       "provider": "flickr",
-      "query": "salmon with broccoli rice",
-      "matchScore": 1
+      "query": "grilled salmon rice vegetables",
+      "matchScore": 4,
+      "sprint": "2.1"
     },
     {
-      "id": "lu-pasta-legumi",
-      "recipeName": "Pasta e legumi con verdure",
-      "title": "Pasta and Beans, Ethiopia",
-      "creator": "Rod Waddington",
-      "license": "by-sa 2.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "source_url": "https://www.flickr.com/photos/64607715@N05/9872138115",
-      "provider": "flickr",
-      "query": "pasta with beans",
-      "matchScore": 1
-    },
-    {
-      "id": "lu-farro-pollo",
-      "recipeName": "Farro, pollo e melanzane",
-      "title": "Chicken on Salad in Bowl with Fork and Paper Napkins",
-      "creator": "Image Catalog",
-      "license": "cc0 1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source_url": "https://www.flickr.com/photos/132795455@N08/18065696241",
-      "provider": "flickr",
-      "query": "chicken grain bowl",
-      "matchScore": 1
-    },
-    {
-      "id": "dn-pesce-patate",
-      "recipeName": "Pesce, patate e verdure",
-      "title": "Simple fish pie - Flickr - conall..",
-      "creator": "Conall from Downpatrick, Northern Ireland",
+      "id": "lu-weekend-pasta",
+      "recipeName": "Pasta al pomodoro e contorno",
+      "title": "Pasta al pomodoro crudo",
+      "creator": "Lablascovegmenu",
       "license": "by 2.0",
       "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://commons.wikimedia.org/w/index.php?curid=120101658",
-      "provider": "wikimedia",
-      "query": "baked white fish potatoes",
-      "matchScore": 1
+      "source_url": "https://www.flickr.com/photos/35022955@N06/5184624902",
+      "provider": "flickr",
+      "query": "pasta al pomodoro",
+      "matchScore": 3
+    },
+    {
+      "id": "lu-weekend-pizza",
+      "recipeName": "Pizza margherita e insalata",
+      "title": "Pizza Margherita",
+      "creator": "Nicholas Gemini",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Pizza_Margherita.jpg",
+      "provider": "wikimedia-commons",
+      "query": "Pizza Margherita.jpg",
+      "sprint": "2.1",
+      "reason": "Pizza margherita classica"
+    },
+    {
+      "id": "ms-crackers-feta",
+      "recipeName": "Crackers e feta",
+      "title": "happy cheese death cracker",
+      "creator": "Helga's Lobster Stew",
+      "license": "by 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "source_url": "https://www.flickr.com/photos/49062413@N00/210369682",
+      "provider": "flickr",
+      "query": "feta cheese crackers",
+      "matchScore": 3
+    },
+    {
+      "id": "ms-frutto-yogurt",
+      "recipeName": "Frutto e yogurt",
+      "title": "Berry Frozen Yogurt (4723048814)",
+      "creator": "Katie Munoz from New York City, United States of America",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Berry_Frozen_Yogurt_(4723048814).jpg",
+      "provider": "wikimedia-commons",
+      "query": "Berry Frozen Yogurt (4723048814).jpg",
+      "sprint": "2.1",
+      "reason": "Yogurt/frutti di bosco — distinta da bf-skyr-frutta"
+    },
+    {
+      "id": "ms-pane-marmellata",
+      "recipeName": "Pane e marmellata",
+      "title": "Toast with Jam",
+      "creator": "moriza",
+      "license": "by 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "source_url": "https://www.flickr.com/photos/44373968@N00/2390513602",
+      "provider": "flickr",
+      "query": "toast with jam",
+      "matchScore": 3
+    },
+    {
+      "id": "ms-smoothie",
+      "recipeName": "Smoothie banana e latte",
+      "title": "Banana Smoothie",
+      "creator": "Ourlibrary",
+      "license": "CC0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Banana_Smoothie.jpg",
+      "provider": "wikimedia-commons",
+      "query": "Banana Smoothie.jpg",
+      "sprint": "2.1",
+      "reason": "Smoothie alla banana"
+    }
+  ],
+  "missing": [
+    {
+      "id": "as-cioccolato-yogurt",
+      "recipeName": "Yogurt e cioccolato fondente",
+      "reason": "Nessuna fotografia CC affidabile del piatto (packaging Golden Spoon / WIP cacao); fallback MediaImage"
     },
     {
       "id": "dn-tacchino-quinoa",
       "recipeName": "Tacchino e quinoa",
-      "title": "Confetti quinoa",
-      "creator": "SaucyGlo",
-      "license": "by 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/67238971@N04/7846458390",
-      "provider": "flickr",
-      "query": "quinoa bowl vegetables",
-      "matchScore": 1
+      "reason": "Nessuna fotografia CC affidabile e non fuorviante trovata dopo audit visivo Sprint 2.1; fallback MediaImage"
     },
     {
-      "id": "dn-salmone-insalata",
-      "recipeName": "Salmone e verdure al vapore",
-      "title": "Grilled Salmon, Tomato Salsa, Avocado",
-      "creator": "avlxyz",
-      "license": "by-sa 2.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "source_url": "https://www.flickr.com/photos/10559879@N00/4176072824",
-      "provider": "flickr",
-      "query": "grilled salmon greens",
-      "matchScore": 1
-    },
-    {
-      "id": "dn-weekend-gelato",
-      "recipeName": "Cena normale + gelato artigianale",
-      "title": "Gelato World Cup 2012",
-      "creator": "ppacificvancouver",
-      "license": "by 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/46246687@N05/6926458035",
-      "provider": "flickr",
-      "query": "gelato cup italy",
-      "matchScore": 1
+      "id": "lu-farro-pollo",
+      "recipeName": "Farro, pollo e melanzane",
+      "reason": "Nessuna fotografia CC affidabile e non fuorviante trovata dopo audit visivo Sprint 2.1; fallback MediaImage"
     }
   ],
-  "missing": [],
   "rejected": [
     {
       "id": "bf-yogurt-avena",
@@ -420,5 +417,231 @@
       "source_url": "https://www.flickr.com/photos/22198928@N00/3523324839"
     }
   ],
-  "coverage": "32/32"
+  "coverage": "29/32",
+  "audit": {
+    "replaced": [
+      {
+        "id": "bf-yogurt-avena",
+        "title": "Overhead flatlay of four full English-style breakfast plates with toast, sausages, eggs, vegetables, soup, and fruits, along with granola yogurt bowl and cups of black coffee and milk tea, Nepal.",
+        "license": "cc0",
+        "score": 4
+      },
+      {
+        "id": "bf-uova-pane",
+        "title": "Le Grand Eggs at Morris Jones",
+        "license": "by",
+        "score": 2
+      },
+      {
+        "id": "bf-ricotta-fichi",
+        "title": "five leaves ricotta with thyme and figs",
+        "license": "by",
+        "score": 3
+      },
+      {
+        "id": "bf-skyr-frutta",
+        "title": "Vegetarian yogurt",
+        "license": "cc0",
+        "score": 2
+      },
+      {
+        "id": "ms-frutto-yogurt",
+        "title": "snacking on some apples and yogurt",
+        "license": "by",
+        "score": 3
+      },
+      {
+        "id": "as-skyr",
+        "title": "A stainless steel plate holds a variety of Indian dishes. On the plate, there is a serving of yellow rice, a bowl of mixed vegetable curry, three whole wheat rotis, a bowl of plain yogurt, and a small portion of diced mangoes.",
+        "license": "cc0",
+        "score": 4
+      },
+      {
+        "id": "ms-smoothie",
+        "title": "Kid friendly green smoothie in a personalized glass with spinach, Greek yogurt, frozen blueberries, blackberries and strawberries and berries, banana in a glass bowl on a wood table",
+        "license": "by",
+        "score": 3
+      },
+      {
+        "id": "lu-riso-salmone",
+        "title": "Grilled Salmon with steamed Broccoli and veggie fried rice",
+        "license": "by",
+        "score": 4
+      },
+      {
+        "id": "lu-pasta-legumi",
+        "title": "Pasta with lobster, butter beans and chives",
+        "license": "by",
+        "score": 3
+      },
+      {
+        "id": "dn-pesce-patate",
+        "title": "Monkfish on a Bed of Black Olives, Sun-Dried Tomatoes and Rosemary-baked Potatoes",
+        "license": "by",
+        "score": 4
+      },
+      {
+        "id": "dn-tacchino-quinoa",
+        "title": "Trying to eat healthy after pigging out in the PH and JP. #quinoa salad #tarragon #cilantro #pork #garlic #corn #tomato #onion",
+        "license": "by",
+        "score": 2
+      },
+      {
+        "id": "dn-salmone-insalata",
+        "title": "Dinner. Salmon rice bowl with steamed broccoli, asparagus served with matchstick carrots and sliced tomatoes not etc. #Yum",
+        "license": "by",
+        "score": 4
+      },
+      {
+        "id": "dn-weekend-gelato",
+        "title": "convivio tartaletta di caramelle; valhrona chocolate ganache, salted caramel, vanilla gelato",
+        "license": "by",
+        "score": 2
+      }
+    ],
+    "missing": [
+      {
+        "id": "lu-farro-pollo",
+        "reason": "no adequate CC match; fallback MediaImage"
+      }
+    ],
+    "keptPendingReview": []
+  },
+  "sprint21": [
+    {
+      "id": "bf-uova-pane",
+      "status": "replaced-wiki",
+      "license": "CC0"
+    },
+    {
+      "id": "dn-weekend-gelato",
+      "status": "replaced-wiki",
+      "license": "CC BY 2.0"
+    },
+    {
+      "id": "lu-weekend-pizza",
+      "status": "replaced-wiki",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "bf-yogurt-avena",
+      "status": "fallback"
+    },
+    {
+      "id": "as-skyr",
+      "status": "fallback"
+    },
+    {
+      "id": "ms-frutto-yogurt",
+      "status": "fallback"
+    },
+    {
+      "id": "bf-skyr-frutta",
+      "status": "fallback"
+    },
+    {
+      "id": "lu-pasta-legumi",
+      "status": "fallback"
+    },
+    {
+      "id": "dn-tacchino-quinoa",
+      "status": "fallback"
+    },
+    {
+      "id": "lu-farro-pollo",
+      "status": "fallback"
+    },
+    {
+      "id": "ms-smoothie",
+      "status": "fallback"
+    }
+  ],
+  "sprint21_fill": [
+    {
+      "id": "bf-yogurt-avena",
+      "status": "ok",
+      "license": "CC BY-SA 4.0",
+      "file": "Blueberry Almond Yogurt Bowl.jpg"
+    },
+    {
+      "id": "bf-skyr-frutta",
+      "status": "ok",
+      "license": "CC BY-SA 4.0",
+      "file": "Yogurt fruit bowl.jpg"
+    },
+    {
+      "id": "ms-frutto-yogurt",
+      "status": "ok",
+      "license": "CC BY-SA 2.0",
+      "file": "Berry Frozen Yogurt (4723048814).jpg"
+    },
+    {
+      "id": "as-skyr",
+      "status": "ok",
+      "license": "CC BY-SA 3.0",
+      "file": "Greek yoghurt with honey.jpg"
+    },
+    {
+      "id": "ms-smoothie",
+      "status": "ok",
+      "license": "CC0",
+      "file": "Banana Smoothie.jpg"
+    },
+    {
+      "id": "lu-pasta-legumi",
+      "status": "ok",
+      "license": "CC BY-SA 4.0",
+      "file": "Pasta e fagioli cannellini.jpg"
+    },
+    {
+      "id": "dn-tacchino-quinoa",
+      "status": "ok",
+      "license": "CC BY 2.0",
+      "file": "Quinoa Salad (5045982815).jpg"
+    },
+    {
+      "id": "bf-toast-avocado",
+      "status": "ok",
+      "license": "CC BY-SA 4.0",
+      "file": "Fresh Avocado Toast with Egg.jpg"
+    }
+  ],
+  "sprint21_final": {
+    "registered": [
+      "as-frutta-noci",
+      "as-hummus-carote",
+      "as-skyr",
+      "bf-fiocchi-latte",
+      "bf-ricotta-fichi",
+      "bf-skyr-frutta",
+      "bf-toast-avocado",
+      "bf-uova-pane",
+      "bf-yogurt-avena",
+      "dn-omelette-insalata",
+      "dn-pesce-patate",
+      "dn-pollo-insalata",
+      "dn-salmone-insalata",
+      "dn-uova-verdure",
+      "dn-weekend-gelato",
+      "dn-zuppa-ceci",
+      "lu-couscous-tacchino",
+      "lu-insalata-ceci",
+      "lu-pasta-legumi",
+      "lu-pasta-tonno",
+      "lu-patate-merluzzo",
+      "lu-riso-pollo",
+      "lu-riso-salmone",
+      "lu-weekend-pasta",
+      "lu-weekend-pizza",
+      "ms-crackers-feta",
+      "ms-frutto-yogurt",
+      "ms-pane-marmellata",
+      "ms-smoothie"
+    ],
+    "fallback": [
+      "as-cioccolato-yogurt",
+      "dn-tacchino-quinoa",
+      "lu-farro-pollo"
+    ]
+  }
 }
