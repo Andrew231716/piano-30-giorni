@@ -165,7 +165,6 @@ function GuidedWorkoutSessionInner({
               kind="decor"
               id="training-hero"
               label=""
-              ext="svg"
               fallback=""
             />
           </div>
@@ -189,7 +188,6 @@ function GuidedWorkoutSessionInner({
                       kind="exercise"
                       id={ex.id}
                       label={ex.name}
-                      ext="svg"
                       fallback={ex.name.slice(0, 1)}
                     />
                   </div>
@@ -236,7 +234,6 @@ function GuidedWorkoutSessionInner({
               kind="exercise"
               id={exercise.id}
               label={exercise.name}
-              ext="svg"
               fallback={exercise.name.slice(0, 1)}
             />
           </div>

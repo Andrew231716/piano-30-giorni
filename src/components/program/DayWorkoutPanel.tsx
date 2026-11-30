@@ -230,7 +230,6 @@ export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
                 kind="exercise"
                 id={detail.id}
                 label={detail.name}
-                ext="svg"
                 fallback={detail.name.slice(0, 1)}
               />
             </div>

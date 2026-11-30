@@ -85,7 +85,6 @@ export function Training() {
             kind="decor"
             id="training-hero"
             label="Allenamento"
-            ext="svg"
             lazy={false}
             fallback=""
           />
@@ -95,7 +94,6 @@ export function Training() {
             kind="decor"
             id="organic-wave"
             label=""
-            ext="svg"
             fallback=""
           />
         </div>

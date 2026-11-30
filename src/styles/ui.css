@@ -757,6 +757,7 @@ h1.pw-section-header__title {
 }
 
 .pw-session__media {
+  position: relative;
   width: min(100%, 220px);
   aspect-ratio: 1;
   margin: 0 auto;
@@ -886,6 +887,7 @@ h1.pw-section-header__title {
 }
 
 .pw-training-hero__art {
+  position: relative;
   width: min(100%, 320px);
   margin: 0 auto;
   border-radius: calc(var(--radius) - 4px);
@@ -965,7 +967,9 @@ h1.pw-section-header__title {
 }
 
 .pw-exercise-card__media {
+  position: relative;
   min-height: 140px;
+  align-self: stretch;
   background: var(--mist);
   border-right: 1px solid var(--line);
 }
@@ -973,12 +977,28 @@ h1.pw-section-header__title {
 @media (max-width: 359px) {
   .pw-exercise-card__media {
     min-height: 160px;
+    aspect-ratio: 4 / 3;
     border-right: 0;
     border-bottom: 1px solid var(--line);
   }
 }
 
-.pw-exercise-card__media img {
+.pw-exercise-card__media .pw-media-frame,
+.pw-exercise-detail__media .pw-media-frame,
+.pw-session__media .pw-media-frame,
+.pw-session__preview-thumb .pw-media-frame,
+.pw-training-hero__art .pw-media-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pw-exercise-card__media img,
+.pw-exercise-detail__media img,
+.pw-session__media img,
+.pw-session__preview-thumb img,
+.pw-training-hero__art img {
   width: 100%;
   height: 100%;
   min-height: 140px;
@@ -1013,6 +1033,7 @@ h1.pw-section-header__title {
 }
 
 .pw-exercise-detail__media {
+  position: relative;
   width: min(100%, 280px);
   margin: 0 auto;
   aspect-ratio: 1;
@@ -1051,12 +1072,18 @@ h1.pw-section-header__title {
 }
 
 .pw-session__intro-art {
+  position: relative;
   width: min(100%, 280px);
   margin: 0 auto 8px;
   border-radius: var(--radius);
   overflow: hidden;
   border: 1px solid var(--line);
   aspect-ratio: 360 / 220;
+}
+
+.pw-session__intro-art .pw-media-frame {
+  position: absolute;
+  inset: 0;
 }
 
 .pw-session__intro-art img {
@@ -1086,6 +1113,7 @@ h1.pw-section-header__title {
 }
 
 .pw-session__preview-thumb {
+  position: relative;
   width: 56px;
   height: 56px;
   border-radius: 12px;

@@ -3,15 +3,15 @@ import { getActiveExercises } from '../content/exerciseCatalog'
 import { MEDIA_REGISTRY, resolveMediaSrc } from './media'
 
 describe('exercise media Sprint 3.1', () => {
-  it('registra SVG per tutti gli esercizi attivi', () => {
+  it('registra WebP per tutti gli esercizi attivi', () => {
     const active = getActiveExercises()
     expect(active).toHaveLength(7)
     for (const ex of active) {
-      expect(resolveMediaSrc({ kind: 'exercise', id: ex.id, ext: 'svg' })).toBe(
-        `/media/exercises/${ex.id}.svg`,
+      expect(resolveMediaSrc({ kind: 'exercise', id: ex.id })).toBe(
+        `/media/exercises/${ex.id}.webp`,
       )
       expect(MEDIA_REGISTRY[`exercise:${ex.id}`]).toBe(
-        `/media/exercises/${ex.id}.svg`,
+        `/media/exercises/${ex.id}.webp`,
       )
     }
   })
@@ -23,7 +23,7 @@ describe('exercise media Sprint 3.1', () => {
 
   it('registra decor training hero', () => {
     expect(resolveMediaSrc({ kind: 'decor', id: 'training-hero' })).toBe(
-      '/media/decor/training-hero.svg',
+      '/media/decor/training-hero.webp',
     )
   })
 })

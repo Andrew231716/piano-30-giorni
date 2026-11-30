@@ -28,7 +28,7 @@ export function mediaPath(ref: MediaRef): string {
 
 /**
  * Registry: asset locali presenti sotto public/media/.
- * Ricette: Sprint 2.1 (29/32). Esercizi: Sprint 3 SVG lineari (7 attivi).
+ * Ricette: Sprint 2.1 (29/32). Esercizi: Sprint 3.1 illustrazioni WebP (7 attivi).
  */
 export const MEDIA_REGISTRY: Partial<Record<`${MediaKind}:${string}`, string>> = {
   'recipe:as-frutta-noci': '/media/recipes/as-frutta-noci.webp',
@@ -60,14 +60,14 @@ export const MEDIA_REGISTRY: Partial<Record<`${MediaKind}:${string}`, string>> =
   'recipe:ms-frutto-yogurt': '/media/recipes/ms-frutto-yogurt.webp',
   'recipe:ms-pane-marmellata': '/media/recipes/ms-pane-marmellata.webp',
   'recipe:ms-smoothie': '/media/recipes/ms-smoothie.webp',
-  'exercise:walk-easy': '/media/exercises/walk-easy.svg',
-  'exercise:wall-push': '/media/exercises/wall-push.svg',
-  'exercise:heel-slides': '/media/exercises/heel-slides.svg',
-  'exercise:chair-sit': '/media/exercises/chair-sit.svg',
-  'exercise:shoulder-rolls': '/media/exercises/shoulder-rolls.svg',
-  'exercise:diaphragm-breath': '/media/exercises/diaphragm-breath.svg',
-  'exercise:march-spot': '/media/exercises/march-spot.svg',
-  'decor:training-hero': '/media/decor/training-hero.svg',
+  'exercise:walk-easy': '/media/exercises/walk-easy.webp',
+  'exercise:wall-push': '/media/exercises/wall-push.webp',
+  'exercise:heel-slides': '/media/exercises/heel-slides.webp',
+  'exercise:chair-sit': '/media/exercises/chair-sit.webp',
+  'exercise:shoulder-rolls': '/media/exercises/shoulder-rolls.webp',
+  'exercise:diaphragm-breath': '/media/exercises/diaphragm-breath.webp',
+  'exercise:march-spot': '/media/exercises/march-spot.webp',
+  'decor:training-hero': '/media/decor/training-hero.webp',
   'decor:organic-wave': '/media/decor/organic-wave.svg',
 }
 

@@ -37,8 +37,8 @@ export function MediaImage({
 
   return (
     <div
-      className={className}
-      style={{ position: 'relative', width: '100%', height: '100%' }}
+      className={`pw-media-frame ${className}`.trim()}
+      style={{ position: 'relative', width: '100%', height: '100%', minHeight: 'inherit' }}
     >
       {showImg ? (
         <img

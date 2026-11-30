@@ -53,7 +53,6 @@ export function ExerciseCard({
           kind="exercise"
           id={exerciseId}
           label={title}
-          ext="svg"
           fallback={title.slice(0, 1)}
         />
       </div>
