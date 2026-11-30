@@ -26,7 +26,7 @@ export function Modal({ open, title, onClose, children }: Props) {
       onClick={onClose}
     >
       <div
-        className="modal"
+        className="modal pw-rise"
         role="dialog"
         aria-modal="true"
         aria-label={title}

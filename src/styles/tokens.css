@@ -1,0 +1,68 @@
+/**
+ * Premium Wellness — design tokens
+ * Verde bosco / salvia / avorio. Usato da index.css e componenti ui/.
+ */
+:root {
+  /* Brand */
+  --forest: #1b4332;
+  --forest-deep: #132f24;
+  --sage: #74a892;
+  --sage-soft: #c9ddd2;
+  --mist: #e8f0ea;
+  --ivory: #f6f3ec;
+  --ivory-deep: #ebe6dc;
+  --card: #fffefb;
+  --ink: #1a2e28;
+  --ink-soft: #3d524b;
+  --muted: #5c6b63;
+
+  /* Alias legacy (compatibilità classi esistenti) */
+  --teal: var(--forest);
+  --teal-mid: #2d6a4f;
+  --mint: var(--sage);
+  --mint-soft: var(--mist);
+  --paper: var(--ivory);
+  --paper-2: var(--ivory-deep);
+  --surface: var(--card);
+  --surface-solid: var(--card);
+
+  /* Stato */
+  --sun: #d4a84b;
+  --coral: #c97b63;
+  --danger: #a63d32;
+  --ok: #2f6f4e;
+  --partial: #9a6b24;
+  --info: #3d6b5c;
+
+  /* Superficie */
+  --line: rgba(27, 67, 50, 0.12);
+  --line-strong: rgba(27, 67, 50, 0.2);
+  --shadow: 0 8px 28px rgba(19, 47, 36, 0.07);
+  --shadow-sm: 0 2px 10px rgba(19, 47, 36, 0.05);
+  --shadow-lift: 0 12px 32px rgba(19, 47, 36, 0.1);
+
+  /* Forma */
+  --radius: 20px;
+  --radius-sm: 14px;
+  --radius-xs: 10px;
+  --radius-pill: 999px;
+  --nav-h: 72px;
+
+  /* Tipo */
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+
+  /* Motione */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur: 220ms;
+  --dur-slow: 360ms;
+
+  color: var(--ink);
+  background: var(--ivory);
+  font-family: var(--font-body);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}

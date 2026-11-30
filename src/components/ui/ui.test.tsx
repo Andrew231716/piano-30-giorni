@@ -1,0 +1,70 @@
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it } from 'vitest'
+import { Badge } from './Badge'
+import { CircularIndicator } from './CircularIndicator'
+import { CompletionFeedback } from './CompletionFeedback'
+import { EmptyState } from './EmptyState'
+import { Expandable } from './Expandable'
+import { MediaImage } from './MediaImage'
+import { ProgressBar } from './ProgressBar'
+import { SectionHeader } from './SectionHeader'
+import { Skeleton } from './Skeleton'
+
+afterEach(() => cleanup())
+
+describe('Premium Wellness UI primitives', () => {
+  it('renderizza SectionHeader, Badge e ProgressBar', () => {
+    render(
+      <>
+        <SectionHeader title="Alimentazione" eyebrow="Oggi" meta="Giorno 1" />
+        <Badge tone="ok">Completata</Badge>
+        <ProgressBar value={10} max={30} label="Giorni" valueLabel="10/30" />
+      </>,
+    )
+    expect(screen.getByRole('heading', { name: 'Alimentazione' })).toBeInTheDocument()
+    expect(screen.getByText('Completata')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Giorni' })).toHaveAttribute(
+      'aria-valuenow',
+      '10',
+    )
+  })
+
+  it('CircularIndicator espone label accessibile', () => {
+    render(<CircularIndicator value={3} max={30} label="3/30" />)
+    expect(screen.getByRole('img', { name: '3/30' })).toBeInTheDocument()
+  })
+
+  it('MediaImage mostra fallback senza registry', () => {
+    render(<MediaImage kind="recipe" id="assente" label="Piatto demo" />)
+    expect(screen.getByText('Piatto demo')).toBeInTheDocument()
+  })
+
+  it('Expandable apre e chiude il pannello', async () => {
+    const user = userEvent.setup()
+    render(
+      <Expandable title="Dettagli">
+        <p>Contenuto nascosto</p>
+      </Expandable>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Dettagli' })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('Contenuto nascosto')).toBeNull()
+    await user.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Contenuto nascosto')).toBeInTheDocument()
+  })
+
+  it('EmptyState, CompletionFeedback e Skeleton sono accessibili', () => {
+    render(
+      <>
+        <EmptyState title="Nessun dato" text="Inizia il percorso" />
+        <CompletionFeedback message="Pasto completato" />
+        <Skeleton label="Caricamento scheda" />
+      </>,
+    )
+    expect(screen.getByText('Nessun dato')).toBeInTheDocument()
+    expect(screen.getByText('Pasto completato')).toBeInTheDocument()
+    expect(screen.getByLabelText('Caricamento scheda')).toBeInTheDocument()
+  })
+})

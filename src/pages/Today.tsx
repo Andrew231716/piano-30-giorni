@@ -6,6 +6,9 @@ import { NewCycleConfirmButton } from '../components/NewCycleConfirmButton'
 import { DayMealsPanel } from '../components/program/DayMealsPanel'
 import { DayWorkoutPanel } from '../components/program/DayWorkoutPanel'
 import { WellbeingPanel } from '../components/program/WellbeingPanel'
+import { Badge } from '../components/ui/Badge'
+import { CircularIndicator } from '../components/ui/CircularIndicator'
+import { ProgressBar } from '../components/ui/ProgressBar'
 import { useAppState } from '../context/AppStateContext'
 import { getMealPlanDay } from '../content/mealPlan30'
 import { getWorkoutDay } from '../content/workoutPlan30'
@@ -114,25 +117,54 @@ export function Today() {
 
   return (
     <div className="stack">
-      <header className="panel">
+      <header className="panel pw-rise">
         <p className="muted tiny">Ciao · {formatItalianDateLong(today)}</p>
         {program.kind === 'active' && (
-          <>
-            <h1 style={{ fontSize: '1.8rem', marginTop: 4 }}>
-              Giorno {program.dayNumber} di 30
-            </h1>
-            <span className="phase-chip" style={{ marginTop: 10 }}>
-              {program.phase.label} · {program.phase.range}
-            </span>
-            <p className="muted tiny" style={{ marginTop: 8 }}>
-              Stato giornata: {dayStatusLabel}
-              {workoutPlan
-                ? ` · Attività: ${workoutPlan.kind === 'recovery' ? 'recupero' : 'prevista'}`
-                : ''}
-              {mealsTotal > 0 ? ` · Pasti: ${mealsDone}/${mealsTotal}` : ''}
-              {workoutSession ? ` · Sessione: ${workoutSession.status}` : ''}
-            </p>
-          </>
+          <div
+            style={{
+              display: 'flex',
+              gap: 14,
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              marginTop: 4,
+              flexWrap: 'wrap',
+            }}
+          >
+            <div style={{ minWidth: 0, flex: '1 1 180px' }}>
+              <h1 style={{ fontSize: '1.8rem' }}>
+                Giorno {program.dayNumber} di 30
+              </h1>
+              <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <span className="phase-chip">
+                  {program.phase.label} · {program.phase.range}
+                </span>
+                <Badge
+                  tone={
+                    log.dayStatus === 'completed'
+                      ? 'ok'
+                      : log.dayStatus === 'partial'
+                        ? 'partial'
+                        : 'neutral'
+                  }
+                >
+                  {dayStatusLabel}
+                </Badge>
+              </div>
+              <p className="muted tiny" style={{ marginTop: 8 }}>
+                {workoutPlan
+                  ? `Attività: ${workoutPlan.kind === 'recovery' ? 'recupero' : 'prevista'}`
+                  : 'Attività: —'}
+                {mealsTotal > 0 ? ` · Pasti: ${mealsDone}/${mealsTotal}` : ''}
+                {workoutSession ? ` · Sessione: ${workoutSession.status}` : ''}
+              </p>
+            </div>
+            <CircularIndicator
+              value={program.dayNumber}
+              max={30}
+              label={`${program.dayNumber}/30`}
+              size={76}
+            />
+          </div>
         )}
         {program.kind === 'before' && (
           <h1 style={{ fontSize: '1.6rem', marginTop: 4 }}>Ancora non iniziato</h1>
@@ -140,8 +172,13 @@ export function Today() {
         {program.kind === 'after' && (
           <h1 style={{ fontSize: '1.6rem', marginTop: 4 }}>Ciclo completato</h1>
         )}
-        <div className="progress-bar" style={{ marginTop: 16 }} aria-hidden="true">
-          <span style={{ width: `${progress}%` }} />
+        <div style={{ marginTop: 16 }}>
+          <ProgressBar
+            value={progress}
+            max={100}
+            label="Avanzamento ciclo"
+            valueLabel={`${progress}%`}
+          />
         </div>
         <p className="muted tiny" style={{ marginTop: 8 }}>
           {encouragement}

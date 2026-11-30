@@ -1,0 +1,54 @@
+import { useState } from 'react'
+import {
+  mediaAlt,
+  resolveMediaSrc,
+  type MediaKind,
+  type MediaRef,
+} from '../../lib/media'
+
+type Props = {
+  kind: MediaKind
+  id: string
+  label: string
+  className?: string
+  lazy?: boolean
+  fallback?: string
+  ext?: MediaRef['ext']
+}
+
+/**
+ * Immagine locale con lazy loading e fallback testuale.
+ * Se l’asset non è nel registry (o fallisce il load), mostra il fallback.
+ */
+export function MediaImage({
+  kind,
+  id,
+  label,
+  className = '',
+  lazy = true,
+  fallback,
+  ext,
+}: Props) {
+  const src = resolveMediaSrc({ kind, id, ext })
+  const [failed, setFailed] = useState(false)
+  const showImg = Boolean(src) && !failed
+  const fallbackText = fallback ?? label
+
+  return (
+    <div className={className} style={{ position: 'relative', width: '100%', height: '100%' }}>
+      {showImg ? (
+        <img
+          src={src!}
+          alt={mediaAlt(kind, label)}
+          loading={lazy ? 'lazy' : 'eager'}
+          decoding="async"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <div className="pw-photo-card__fallback" aria-hidden={false}>
+          {fallbackText}
+        </div>
+      )}
+    </div>
+  )
+}
