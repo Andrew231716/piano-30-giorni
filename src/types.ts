@@ -1,5 +1,37 @@
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 export const STORAGE_KEY = 'piano30.state.v1'
+
+import type {
+  CustomProgram,
+  FoodItem,
+  UserExercise,
+  UserRecipe,
+} from './lib/personalization/types'
+
+export type {
+  FoodItem,
+  UserRecipe,
+  UserExercise,
+  CustomProgram,
+  PersonalizationLibraries,
+  FoodCategory,
+  UserRecipeStatus,
+  UserExerciseStatus,
+  CustomProgramType,
+  CustomProgramStatus,
+} from './lib/personalization/types'
+
+export {
+  createEmptyPersonalizationLibraries,
+  USER_FOOD_ID_PREFIX,
+  USER_RECIPE_ID_PREFIX,
+  USER_EXERCISE_ID_PREFIX,
+  USER_PROGRAM_ID_PREFIX,
+  isUserRecipeId,
+  isUserExerciseId,
+  isUserFoodId,
+  isUserProgramId,
+} from './lib/personalization/types'
 
 export type SexForFormula = 'male' | 'female' | 'unspecified'
 export type DayStatus = 'not-started' | 'partial' | 'completed'
@@ -135,6 +167,11 @@ export type AppState = {
   dailyLogs: DailyLog[]
   cycleArchives: CycleArchive[]
   program: ProgramState
+  /** Schema ≥ 4 — librerie personali (vuote dopo migrazione 3→4). */
+  userFoodLibrary: FoodItem[]
+  userRecipeLibrary: UserRecipe[]
+  userExerciseLibrary: UserExercise[]
+  customPrograms: CustomProgram[]
 }
 
 export type ProgramDayInfo =
@@ -175,3 +212,4 @@ export function createEmptyProgramState(): ProgramState {
     wellbeingByDate: {},
   }
 }
+
