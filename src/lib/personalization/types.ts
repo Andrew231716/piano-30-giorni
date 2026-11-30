@@ -55,9 +55,30 @@ export type UserRecipe = {
   updatedAt: string
 }
 
-export type UserExerciseStatus = 'draft' | 'pending_review' | 'active'
+export type UserExerciseStatus =
+  | 'draft'
+  | 'pending_review'
+  | 'active'
+  | 'archived'
 
 export type UserExerciseDifficulty = 'facile' | 'moderato'
+
+export type UserExerciseCategory =
+  | 'mobilita'
+  | 'forza'
+  | 'respirazione'
+  | 'equilibrio'
+  | 'recupero'
+  | 'altro'
+
+export const USER_EXERCISE_CATEGORIES: UserExerciseCategory[] = [
+  'mobilita',
+  'forza',
+  'respirazione',
+  'equilibrio',
+  'recupero',
+  'altro',
+]
 
 export type UserExercise = {
   id: string
@@ -67,6 +88,8 @@ export type UserExercise = {
   durationMinutes?: number
   sets?: number
   reps?: string
+  /** Recupero suggerito (secondi), se previsto. */
+  restSeconds?: number
   equipment: string
   difficulty: UserExerciseDifficulty
   /** Vincoli richiesti da exerciseSafety — obbligatori da pending_review in poi. */
@@ -74,6 +97,16 @@ export type UserExercise = {
   safetyNotes: string[]
   status: UserExerciseStatus
   alternativeId?: string
+  /** Posizione iniziale (testo libero). */
+  startingPosition?: string
+  /** Categoria UI per filtri. */
+  category?: UserExerciseCategory
+  /** Note generali utente. */
+  notes?: string
+  /** Limitazioni dichiarate. */
+  limitations?: string
+  /** Media opzionale (futuro IndexedDB / Sprint 4). */
+  mediaAssetId?: string
   createdAt: string
   updatedAt: string
 }

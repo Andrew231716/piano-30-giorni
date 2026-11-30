@@ -27,7 +27,11 @@ import {
 } from './customPrograms'
 import {
   activateUserExercise,
+  archiveUserExercise,
   createDraftUserExercise,
+  duplicateUserExercise,
+  explainExerciseNotExecutable,
+  reopenUserExerciseAsDraft,
   submitUserExerciseForReview,
   validateUserExercise,
 } from './exerciseValidation'
@@ -298,6 +302,26 @@ describe('UserExercise status transitions', () => {
       updatedAt: TS,
     })
     expect(r.ok).toBe(false)
+  })
+
+  it('archivia e riapre come draft; duplica resta draft', () => {
+    const created = createDraftUserExercise(safeExerciseDraft())
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    const archived = archiveUserExercise(created.value)
+    expect(archived.ok).toBe(true)
+    if (!archived.ok) return
+    expect(archived.value.status).toBe('archived')
+    expect(explainExerciseNotExecutable(archived.value)).toMatch(/Archiviato/)
+    const reopened = reopenUserExerciseAsDraft(archived.value)
+    expect(reopened.ok).toBe(true)
+    if (reopened.ok) expect(reopened.value.status).toBe('draft')
+    const dup = duplicateUserExercise(created.value)
+    expect(dup.ok).toBe(true)
+    if (dup.ok) {
+      expect(dup.value.status).toBe('draft')
+      expect(dup.value.id).not.toBe(created.value.id)
+    }
   })
 })
 

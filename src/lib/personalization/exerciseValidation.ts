@@ -5,8 +5,10 @@ import {
 } from '../../content/exerciseSafety'
 import type { Exercise, ExerciseConstraint } from '../../content/programTypes'
 import {
+  USER_EXERCISE_CATEGORIES,
   USER_EXERCISE_ID_PREFIX,
   type UserExercise,
+  type UserExerciseCategory,
   type UserExerciseDifficulty,
   type UserExerciseStatus,
 } from './types'
@@ -19,7 +21,12 @@ function isIsoTimestamp(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && !Number.isNaN(Date.parse(value))
 }
 
-const STATUSES: UserExerciseStatus[] = ['draft', 'pending_review', 'active']
+const STATUSES: UserExerciseStatus[] = [
+  'draft',
+  'pending_review',
+  'active',
+  'archived',
+]
 const DIFFICULTIES: UserExerciseDifficulty[] = ['facile', 'moderato']
 
 const REQUIRED_CONSTRAINTS: ExerciseConstraint[] = [
@@ -111,6 +118,16 @@ export function validateUserExercise(
   if (raw.reps !== undefined && typeof raw.reps !== 'string') {
     errors.push('Esercizio: reps deve essere stringa.')
   }
+  if (
+    raw.restSeconds !== undefined &&
+    !(
+      typeof raw.restSeconds === 'number' &&
+      Number.isInteger(raw.restSeconds) &&
+      raw.restSeconds >= 0
+    )
+  ) {
+    errors.push('Esercizio: restSeconds non valido.')
+  }
   if (typeof raw.equipment !== 'string') {
     errors.push('Esercizio: equipment obbligatorio (stringa, anche «nessuna»).')
   }
@@ -118,7 +135,27 @@ export function validateUserExercise(
     errors.push('Esercizio: difficulty non valida (facile|moderato).')
   }
   if (!STATUSES.includes(raw.status as UserExerciseStatus)) {
-    errors.push('Esercizio: status non valido (draft|pending_review|active).')
+    errors.push(
+      'Esercizio: status non valido (draft|pending_review|active|archived).',
+    )
+  }
+  if (
+    raw.category !== undefined &&
+    !USER_EXERCISE_CATEGORIES.includes(raw.category as UserExerciseCategory)
+  ) {
+    errors.push('Esercizio: category non valida.')
+  }
+  if (raw.startingPosition !== undefined && typeof raw.startingPosition !== 'string') {
+    errors.push('Esercizio: startingPosition non valida.')
+  }
+  if (raw.notes !== undefined && typeof raw.notes !== 'string') {
+    errors.push('Esercizio: notes non valide.')
+  }
+  if (raw.limitations !== undefined && typeof raw.limitations !== 'string') {
+    errors.push('Esercizio: limitations non valide.')
+  }
+  if (raw.mediaAssetId !== undefined && typeof raw.mediaAssetId !== 'string') {
+    errors.push('Esercizio: mediaAssetId non valido.')
   }
 
   if (!Array.isArray(raw.constraintsRespected)) {
@@ -149,12 +186,31 @@ export function validateUserExercise(
       typeof raw.durationMinutes === 'number' ? raw.durationMinutes : undefined,
     sets: typeof raw.sets === 'number' ? raw.sets : undefined,
     reps: typeof raw.reps === 'string' ? raw.reps : undefined,
+    restSeconds: typeof raw.restSeconds === 'number' ? raw.restSeconds : undefined,
     equipment: raw.equipment as string,
     difficulty: raw.difficulty as UserExerciseDifficulty,
     constraintsRespected: raw.constraintsRespected as ExerciseConstraint[],
     safetyNotes: raw.safetyNotes as string[],
     status: raw.status as UserExerciseStatus,
     alternativeId: typeof raw.alternativeId === 'string' ? raw.alternativeId : undefined,
+    startingPosition:
+      typeof raw.startingPosition === 'string' && raw.startingPosition.trim()
+        ? raw.startingPosition.trim()
+        : undefined,
+    category:
+      typeof raw.category === 'string'
+        ? (raw.category as UserExerciseCategory)
+        : undefined,
+    notes:
+      typeof raw.notes === 'string' && raw.notes.trim()
+        ? raw.notes.trim()
+        : undefined,
+    limitations:
+      typeof raw.limitations === 'string' && raw.limitations.trim()
+        ? raw.limitations.trim()
+        : undefined,
+    mediaAssetId:
+      typeof raw.mediaAssetId === 'string' ? raw.mediaAssetId : undefined,
     createdAt: raw.createdAt as string,
     updatedAt: raw.updatedAt as string,
   }
@@ -267,4 +323,75 @@ export function activateUserExercise(
     { requireSafety: true },
   )
   return validated
+}
+
+/** Qualsiasi stato non archived → archived. Non elimina i dati. */
+export function archiveUserExercise(
+  exercise: UserExercise,
+  now: string = new Date().toISOString(),
+): ExerciseTransitionResult {
+  if (exercise.status === 'archived') {
+    return { ok: false, errors: ['Esercizio già archiviato.'] }
+  }
+  return validateUserExercise(
+    { ...exercise, status: 'archived', updatedAt: now },
+    { requireSafety: false },
+  )
+}
+
+/** archived → draft (riapertura per modifiche). */
+export function reopenUserExerciseAsDraft(
+  exercise: UserExercise,
+  now: string = new Date().toISOString(),
+): ExerciseTransitionResult {
+  if (exercise.status !== 'archived') {
+    return { ok: false, errors: ['Solo esercizi archiviati possono essere riaperti.'] }
+  }
+  return validateUserExercise(
+    { ...exercise, status: 'draft', updatedAt: now },
+    { requireSafety: false },
+  )
+}
+
+/** Duplica come draft con nuovo id. */
+export function duplicateUserExercise(
+  source: UserExercise,
+  now: string = new Date().toISOString(),
+): ExerciseTransitionResult {
+  return createDraftUserExercise(
+    {
+      name: `${source.name} (copia)`,
+      description: source.description,
+      instructions: [...source.instructions],
+      durationMinutes: source.durationMinutes,
+      sets: source.sets,
+      reps: source.reps,
+      restSeconds: source.restSeconds,
+      equipment: source.equipment,
+      difficulty: source.difficulty,
+      constraintsRespected: [...source.constraintsRespected],
+      safetyNotes: [...source.safetyNotes],
+      alternativeId: source.alternativeId,
+      startingPosition: source.startingPosition,
+      category: source.category,
+      notes: source.notes,
+      limitations: source.limitations,
+      mediaAssetId: undefined,
+    },
+    now,
+  )
+}
+
+/** Messaggio UI: perché non è eseguibile nella sessione guidata. */
+export function explainExerciseNotExecutable(exercise: UserExercise): string {
+  switch (exercise.status) {
+    case 'draft':
+      return 'Bozza: completa i metadati di sicurezza e invia in revisione prima di poterlo eseguire.'
+    case 'pending_review':
+      return 'In revisione: non disponibile nella sessione guidata finché non viene attivato.'
+    case 'archived':
+      return 'Archiviato: riaprilo come bozza per modificarlo e ripercorrere draft → revisione → attivo.'
+    case 'active':
+      return ''
+  }
 }

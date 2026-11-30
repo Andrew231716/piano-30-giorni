@@ -35,7 +35,7 @@ test.describe('Allenamento Premium Sprint 3', () => {
       page.getByRole('heading', { name: 'Allenamento', exact: true }),
     ).toBeVisible()
     await expect(page.getByText('Camminata tranquilla')).toBeVisible()
-    await expect(page.getByText('In revisione professionale')).toBeVisible()
+    await expect(page.getByText('Non ancora eseguibili')).toBeVisible()
     await expect(page.getByText('Bird dog controllato')).toBeVisible()
     await expect(
       page.getByRole('button', { name: 'Avvia sessione guidata' }),
