@@ -1,0 +1,30 @@
+{
+  "format": "sdxs-webgpu-v1",
+  "modelId": "IDKiro/sdxs-512-dreamshaper",
+  "width": 512,
+  "height": 512,
+  "latentShape": [
+    1,
+    4,
+    64,
+    64
+  ],
+  "maxPromptTokens": 77,
+  "models": {
+    "textEncoder": "text_encoder_q4.onnx",
+    "unet": "unet_mixed_q4q8.onnx",
+    "decoder": "vae_decoder_fp16.onnx"
+  },
+  "scheduler": {
+    "timestep": 999.0,
+    "initNoiseSigma": 1.0,
+    "modelInputScale": 1.0,
+    "sampleCoefficient": 14.642590522766113,
+    "outputCoefficient": -14.579278945922852
+  },
+  "quantization": {
+    "textEncoder": "asymmetric Q4 MatMul/Gather",
+    "unet": "per-channel INT8 Conv storage + asymmetric Q4 MatMul",
+    "decoder": "FP16"
+  }
+}

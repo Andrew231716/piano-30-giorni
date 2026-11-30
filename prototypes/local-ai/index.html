@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Piano 30 — Local AI Feasibility Prototype</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="hero">
+        <p class="eyebrow">Sprint 0 · Prototipo isolato</p>
+        <h1>Local AI Image Generation</h1>
+        <p class="lede">
+          Nessuna API cloud di generazione. Feature detection reale, download
+          modelli su richiesta, smoke ONNX WASM, tentativo T2I solo con WebGPU.
+        </p>
+        <p class="banner">
+          Questo prototipo <strong>non</strong> è collegato all’app Piano 30
+          Giorni (niente schema 3, niente localStorage <code>piano30.state.v1</code>).
+        </p>
+      </header>
+
+      <section class="card">
+        <h2>1. Capacità dispositivo</h2>
+        <button type="button" id="btn-refresh-caps" class="btn">Rileva di nuovo</button>
+        <p id="verdict" class="warn">In rilevamento…</p>
+        <pre id="caps-json" class="code">…</pre>
+      </section>
+
+      <section class="card">
+        <h2>2. Smoke test ONNX (WASM)</h2>
+        <p class="muted">
+          Esegue <code>models/tiny-add.onnx</code> localmente: inferenza reale,
+          non un’immagine statica.
+        </p>
+        <button type="button" id="btn-smoke" class="btn" disabled>Esegui smoke</button>
+        <pre id="smoke-result" class="code"></pre>
+      </section>
+
+      <section class="card">
+        <h2>3. Modello text-to-image</h2>
+        <label>
+          Modello
+          <select id="model"></select>
+        </label>
+        <div id="model-info"></div>
+        <div class="row">
+          <button type="button" id="btn-download" class="btn btn-primary" disabled>
+            Scarica modello (esplicito)
+          </button>
+          <button type="button" id="btn-cancel" class="btn" disabled>Annulla</button>
+          <button type="button" id="btn-offline-check" class="btn">
+            Verifica cache / offline
+          </button>
+        </div>
+        <label class="block">
+          Progresso
+          <progress id="progress" max="100" value="0"></progress>
+          <span id="progress-label" class="muted"></span>
+        </label>
+        <pre id="download-result" class="code"></pre>
+      </section>
+
+      <section class="card">
+        <h2>4. Generazione locale</h2>
+        <label class="block">
+          Prompt
+          <input
+            id="prompt"
+            type="text"
+            value="editorial wellness illustration, sage green, forest tones, ivory background, soft botanical leaves"
+          />
+        </label>
+        <label>
+          Seed
+          <input id="seed" type="number" value="42" />
+        </label>
+        <div class="row">
+          <button type="button" id="btn-generate" class="btn btn-primary" disabled>
+            Genera (solo se WebGPU OK)
+          </button>
+          <button type="button" id="btn-save" class="btn" disabled>
+            Salva risultato
+          </button>
+        </div>
+        <img id="preview" alt="Anteprima generazione" class="preview" />
+        <pre id="gen-meta" class="code"></pre>
+      </section>
+
+      <section class="card">
+        <h2>Log</h2>
+        <div id="log" class="log"></div>
+      </section>
+    </main>
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
