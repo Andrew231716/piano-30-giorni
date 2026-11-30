@@ -1,9 +1,11 @@
 import { isKnownMealId } from '../../content/mealIds'
 import { atwaterEstimatedKcal, atwaterToleranceKcal, parseIngredientAmount } from '../../content/nutritionValidation'
-import type { Ingredient, MacroTotals } from '../../content/programTypes'
+import type { MacroTotals } from '../../content/programTypes'
 import {
+  USER_FOOD_ID_PREFIX,
   USER_RECIPE_ID_PREFIX,
   type UserRecipe,
+  type UserRecipeIngredient,
   type UserRecipeStatus,
 } from './types'
 
@@ -39,11 +41,14 @@ function parseMacros(raw: unknown): MacroTotals | string {
   }
 }
 
-function parseIngredients(raw: unknown): Ingredient[] | string {
+function parseIngredients(
+  raw: unknown,
+  knownFoodIds?: ReadonlySet<string>,
+): UserRecipeIngredient[] | string {
   if (!Array.isArray(raw) || raw.length === 0) {
     return 'Ricetta: almeno un ingrediente obbligatorio.'
   }
-  const out: Ingredient[] = []
+  const out: UserRecipeIngredient[] = []
   for (const item of raw) {
     if (!isObject(item)) return 'Ricetta: ingrediente malformato.'
     if (typeof item.name !== 'string' || item.name.trim().length === 0) {
@@ -56,7 +61,24 @@ function parseIngredients(raw: unknown): Ingredient[] | string {
     if (!amountCheck.ok) {
       return `Ricetta: quantità «${item.amount}» non valida (${amountCheck.reason}).`
     }
-    out.push({ name: item.name.trim(), amount: item.amount.trim() })
+    let foodItemId: string | undefined
+    if (item.foodItemId !== undefined) {
+      if (typeof item.foodItemId !== 'string' || item.foodItemId.length === 0) {
+        return 'Ricetta: foodItemId non valido.'
+      }
+      if (!item.foodItemId.startsWith(USER_FOOD_ID_PREFIX)) {
+        return 'Ricetta: foodItemId deve riferire un alimento utente.'
+      }
+      if (knownFoodIds && !knownFoodIds.has(item.foodItemId)) {
+        return `Ricetta: alimento collegato inesistente «${item.foodItemId}».`
+      }
+      foodItemId = item.foodItemId
+    }
+    out.push({
+      name: item.name.trim(),
+      amount: item.amount.trim(),
+      foodItemId,
+    })
   }
   return out
 }
@@ -67,7 +89,11 @@ function parseIngredients(raw: unknown): Ingredient[] | string {
  */
 export function validateUserRecipe(
   raw: unknown,
-  opts?: { existingIds?: ReadonlySet<string>; checkAtwater?: boolean },
+  opts?: {
+    existingIds?: ReadonlySet<string>
+    checkAtwater?: boolean
+    knownFoodIds?: ReadonlySet<string>
+  },
 ): { ok: true; value: UserRecipe } | { ok: false; errors: string[] } {
   const errors: string[] = []
   if (!isObject(raw)) {
@@ -95,7 +121,7 @@ export function validateUserRecipe(
     errors.push('Ricetta: description obbligatoria (stringa, anche vuota).')
   }
 
-  const ingredients = parseIngredients(raw.ingredients)
+  const ingredients = parseIngredients(raw.ingredients, opts?.knownFoodIds)
   if (typeof ingredients === 'string') errors.push(ingredients)
 
   if (!isPositiveFinite(raw.servings) || !Number.isInteger(raw.servings)) {
@@ -148,7 +174,7 @@ export function validateUserRecipe(
       id: raw.id as string,
       name: (raw.name as string).trim(),
       description: raw.description as string,
-      ingredients: ingredients as Ingredient[],
+      ingredients: ingredients as UserRecipeIngredient[],
       servings: raw.servings as number,
       steps: raw.steps as string[],
       prepMinutes: raw.prepMinutes as number,
@@ -163,6 +189,7 @@ export function validateUserRecipe(
 
 export function validateUserRecipeLibrary(
   raw: unknown,
+  opts?: { knownFoodIds?: ReadonlySet<string> },
 ): { ok: true; value: UserRecipe[] } | { ok: false; errors: string[] } {
   if (!Array.isArray(raw)) {
     return { ok: false, errors: ['userRecipeLibrary deve essere un array.'] }
@@ -171,7 +198,10 @@ export function validateUserRecipeLibrary(
   const out: UserRecipe[] = []
   const errors: string[] = []
   for (const item of raw) {
-    const result = validateUserRecipe(item, { existingIds: seen })
+    const result = validateUserRecipe(item, {
+      existingIds: seen,
+      knownFoodIds: opts?.knownFoodIds,
+    })
     if (!result.ok) {
       errors.push(...result.errors)
       continue

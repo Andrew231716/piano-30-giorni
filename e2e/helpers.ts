@@ -4,12 +4,14 @@ export const STORAGE_KEY = 'piano30.state.v1'
 
 export type SeedState = Record<string, unknown>
 
-/** Date locale YYYY-MM-DD (niente UTC da toISOString). */
+/** Date in Europe/Rome (allineata a playwright.config timezoneId). */
 export function toLocalIso(date: Date = new Date()): string {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Rome',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date)
 }
 
 export function isoDaysAgo(days: number): string {

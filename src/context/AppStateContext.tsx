@@ -27,10 +27,12 @@ import {
 import type {
   AppState,
   DailyLog,
+  FoodItem,
   Habits,
   MealSlot,
   TabId,
   UserProfile,
+  UserRecipe,
   WaistEntry,
   WeightEntry,
   WellbeingEntry,
@@ -38,6 +40,14 @@ import type {
   WorkoutSessionStatus,
 } from '../types'
 import { EMPTY_HABITS, createEmptyProgramState } from '../types'
+import { findRecipesReferencingFood } from '../lib/personalization/foodNutrition'
+import { validateFoodItem } from '../lib/personalization/foodValidation'
+import { validateUserRecipe } from '../lib/personalization/recipeValidation'
+import {
+  newUserFoodId,
+  newUserRecipeId,
+  type UserRecipeStatus,
+} from '../lib/personalization/types'
 
 type AppContextValue = {
   state: AppState
@@ -66,6 +76,22 @@ type AppContextValue = {
   startNewCycle: () => void
   setMealCompleted: (date: string, slot: MealSlot, done: boolean) => void
   setMealOverride: (date: string, slot: MealSlot, mealId: string | null) => void
+  upsertFoodItem: (
+    input: Omit<FoodItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
+  ) => { ok: true; value: FoodItem } | { ok: false; errors: string[] }
+  deleteFoodItem: (
+    id: string,
+  ) => { ok: true } | { ok: false; errors: string[]; referencedBy: { id: string; name: string }[] }
+  upsertUserRecipe: (
+    input: Omit<UserRecipe, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
+  ) => { ok: true; value: UserRecipe } | { ok: false; errors: string[] }
+  duplicateUserRecipe: (
+    id: string,
+  ) => { ok: true; value: UserRecipe } | { ok: false; errors: string[] }
+  setUserRecipeStatus: (
+    id: string,
+    status: UserRecipeStatus,
+  ) => { ok: true; value: UserRecipe } | { ok: false; errors: string[] }
   recordWorkoutSession: (input: {
     date: string
     dayNumber: number
@@ -344,6 +370,197 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [],
   )
 
+  const upsertFoodItem = useCallback(
+    (
+      input: Omit<FoodItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
+    ) => {
+      const now = new Date().toISOString()
+      let result:
+        | { ok: true; value: FoodItem }
+        | { ok: false; errors: string[] } = {
+        ok: false,
+        errors: ['Errore sconosciuto'],
+      }
+      setState((prev) => {
+        const existingIds = new Set(
+          prev.userFoodLibrary
+            .filter((f) => f.id !== input.id)
+            .map((f) => f.id),
+        )
+        const candidate: FoodItem = {
+          ...input,
+          id: input.id ?? newUserFoodId(),
+          createdAt:
+            prev.userFoodLibrary.find((f) => f.id === input.id)?.createdAt ??
+            now,
+          updatedAt: now,
+        }
+        const validated = validateFoodItem(candidate, { existingIds })
+        if (!validated.ok) {
+          result = validated
+          return prev
+        }
+        const others = prev.userFoodLibrary.filter(
+          (f) => f.id !== validated.value.id,
+        )
+        result = { ok: true, value: validated.value }
+        return {
+          ...prev,
+          userFoodLibrary: [...others, validated.value],
+        }
+      })
+      return result
+    },
+    [],
+  )
+
+  const deleteFoodItem = useCallback((id: string) => {
+    let result:
+      | { ok: true }
+      | {
+          ok: false
+          errors: string[]
+          referencedBy: { id: string; name: string }[]
+        } = { ok: true }
+    setState((prev) => {
+      const referencedBy = findRecipesReferencingFood(id, prev.userRecipeLibrary)
+      if (referencedBy.length > 0) {
+        result = {
+          ok: false,
+          errors: [
+            'Impossibile eliminare: alimento usato in una o più ricette.',
+          ],
+          referencedBy,
+        }
+        return prev
+      }
+      return {
+        ...prev,
+        userFoodLibrary: prev.userFoodLibrary.filter((f) => f.id !== id),
+      }
+    })
+    return result
+  }, [])
+
+  const upsertUserRecipe = useCallback(
+    (
+      input: Omit<UserRecipe, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
+    ) => {
+      const now = new Date().toISOString()
+      let result:
+        | { ok: true; value: UserRecipe }
+        | { ok: false; errors: string[] } = {
+        ok: false,
+        errors: ['Errore sconosciuto'],
+      }
+      setState((prev) => {
+        const existingIds = new Set(
+          prev.userRecipeLibrary
+            .filter((r) => r.id !== input.id)
+            .map((r) => r.id),
+        )
+        const knownFoodIds = new Set(prev.userFoodLibrary.map((f) => f.id))
+        const candidate: UserRecipe = {
+          ...input,
+          id: input.id ?? newUserRecipeId(),
+          createdAt:
+            prev.userRecipeLibrary.find((r) => r.id === input.id)?.createdAt ??
+            now,
+          updatedAt: now,
+        }
+        const validated = validateUserRecipe(candidate, {
+          existingIds,
+          knownFoodIds,
+        })
+        if (!validated.ok) {
+          result = validated
+          return prev
+        }
+        const others = prev.userRecipeLibrary.filter(
+          (r) => r.id !== validated.value.id,
+        )
+        result = { ok: true, value: validated.value }
+        return {
+          ...prev,
+          userRecipeLibrary: [...others, validated.value],
+        }
+      })
+      return result
+    },
+    [],
+  )
+
+  const duplicateUserRecipe = useCallback((id: string) => {
+    let result:
+      | { ok: true; value: UserRecipe }
+      | { ok: false; errors: string[] } = {
+      ok: false,
+      errors: ['Ricetta non trovata.'],
+    }
+    setState((prev) => {
+      const source = prev.userRecipeLibrary.find((r) => r.id === id)
+      if (!source) return prev
+      const now = new Date().toISOString()
+      const copy: UserRecipe = {
+        ...structuredClone(source),
+        id: newUserRecipeId(),
+        name: `${source.name} (copia)`,
+        status: 'draft',
+        createdAt: now,
+        updatedAt: now,
+      }
+      const validated = validateUserRecipe(copy, {
+        knownFoodIds: new Set(prev.userFoodLibrary.map((f) => f.id)),
+      })
+      if (!validated.ok) {
+        result = validated
+        return prev
+      }
+      result = { ok: true, value: validated.value }
+      return {
+        ...prev,
+        userRecipeLibrary: [...prev.userRecipeLibrary, validated.value],
+      }
+    })
+    return result
+  }, [])
+
+  const setUserRecipeStatus = useCallback(
+    (id: string, status: UserRecipeStatus) => {
+      let result:
+        | { ok: true; value: UserRecipe }
+        | { ok: false; errors: string[] } = {
+        ok: false,
+        errors: ['Ricetta non trovata.'],
+      }
+      setState((prev) => {
+        const source = prev.userRecipeLibrary.find((r) => r.id === id)
+        if (!source) return prev
+        const next = {
+          ...source,
+          status,
+          updatedAt: new Date().toISOString(),
+        }
+        const validated = validateUserRecipe(next, {
+          knownFoodIds: new Set(prev.userFoodLibrary.map((f) => f.id)),
+        })
+        if (!validated.ok) {
+          result = validated
+          return prev
+        }
+        result = { ok: true, value: validated.value }
+        return {
+          ...prev,
+          userRecipeLibrary: prev.userRecipeLibrary.map((r) =>
+            r.id === id ? validated.value : r,
+          ),
+        }
+      })
+      return result
+    },
+    [],
+  )
+
   const setWellbeing = useCallback((date: string, patch: Partial<WellbeingEntry>) => {
     setState((prev) => {
       const program = prev.program ?? createEmptyProgramState()
@@ -426,6 +643,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       startNewCycle,
       setMealCompleted,
       setMealOverride,
+      upsertFoodItem,
+      deleteFoodItem,
+      upsertUserRecipe,
+      duplicateUserRecipe,
+      setUserRecipeStatus,
       recordWorkoutSession,
       setWellbeing,
     }),
@@ -452,6 +674,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       startNewCycle,
       setMealCompleted,
       setMealOverride,
+      upsertFoodItem,
+      deleteFoodItem,
+      upsertUserRecipe,
+      duplicateUserRecipe,
+      setUserRecipeStatus,
       recordWorkoutSession,
       setWellbeing,
     ],

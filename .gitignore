@@ -30,3 +30,8 @@ dist-ssr
 /blob-report/
 /playwright/.cache/
 /e2e/fixtures/_tmp-export.json
+
+# Local-AI prototype weights (never commit)
+prototypes/local-ai/models/nanodiffuser/**/*.onnx
+prototypes/local-ai/models/nanodiffuser/**/*.onnx.data
+prototypes/local-ai/models/nanodiffuser/tokenizer/

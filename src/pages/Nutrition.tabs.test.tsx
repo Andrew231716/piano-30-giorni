@@ -34,16 +34,17 @@ describe('Nutrition tabs a11y', () => {
   it('seleziona il tab iniziale con tabIndex 0 e gli altri a -1', () => {
     renderNutrition()
     const first = screen.getByRole('tab', { name: 'Programma 30 giorni' })
-    const second = screen.getByRole('tab', { name: 'Target' })
-    const third = screen.getByRole('tab', { name: 'Weekend e dolci' })
-    const fourth = screen.getByRole('tab', { name: 'Spesa' })
+    const alimenti = screen.getByRole('tab', { name: 'Alimenti' })
+    const ricette = screen.getByRole('tab', { name: 'Ricette' })
+    const target = screen.getByRole('tab', { name: 'Target' })
+    const spesa = screen.getByRole('tab', { name: 'Spesa' })
 
     expect(first).toHaveAttribute('aria-selected', 'true')
     expect(first).toHaveAttribute('tabIndex', '0')
-    expect(second).toHaveAttribute('aria-selected', 'false')
-    expect(second).toHaveAttribute('tabIndex', '-1')
-    expect(third).toHaveAttribute('tabIndex', '-1')
-    expect(fourth).toHaveAttribute('tabIndex', '-1')
+    expect(alimenti).toHaveAttribute('tabIndex', '-1')
+    expect(ricette).toHaveAttribute('tabIndex', '-1')
+    expect(target).toHaveAttribute('tabIndex', '-1')
+    expect(spesa).toHaveAttribute('tabIndex', '-1')
 
     const tablist = screen.getByRole('tablist', { name: 'Sezioni alimentazione' })
     expect(tablist).toHaveAttribute('aria-orientation', 'horizontal')
@@ -69,13 +70,16 @@ describe('Nutrition tabs a11y', () => {
     first.focus()
 
     await user.keyboard('{ArrowRight}')
-    const target = screen.getByRole('tab', { name: 'Target' })
-    expect(target).toHaveAttribute('aria-selected', 'true')
-    expect(target).toHaveAttribute('tabIndex', '0')
-    expect(target).toHaveFocus()
-    expect(screen.getByRole('tabpanel')).toHaveAttribute('id', 'nutrition-panel-target')
+    const alimenti = screen.getByRole('tab', { name: 'Alimenti' })
+    expect(alimenti).toHaveAttribute('aria-selected', 'true')
+    expect(alimenti).toHaveAttribute('tabIndex', '0')
+    expect(alimenti).toHaveFocus()
+    expect(screen.getByRole('tabpanel')).toHaveAttribute(
+      'id',
+      'nutrition-panel-alimenti',
+    )
     expect(
-      screen.getByRole('heading', { name: 'Target giornaliero stimato' }),
+      screen.getByRole('heading', { name: 'Alimenti personali' }),
     ).toBeInTheDocument()
 
     await user.keyboard('{ArrowLeft}')

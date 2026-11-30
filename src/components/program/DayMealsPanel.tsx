@@ -1,6 +1,10 @@
-import { useEffect, useState } from 'react'
-import { MEAL_BY_ID } from '../../content/mealLibrary'
+import { useEffect, useMemo, useState } from 'react'
 import { getMealPlanDay } from '../../content/mealPlan30'
+import {
+  createMealLookup,
+  listSelectableMeals,
+  resolveMealById,
+} from '../../content/mealCatalog'
 import {
   dayCompletedMacroTotals,
   dayMacroTotals,
@@ -14,6 +18,7 @@ import {
 } from '../../content/programTypes'
 import { useAppState } from '../../context/AppStateContext'
 import { Modal } from '../Modal'
+import { Badge } from '../ui/Badge'
 import { CompletionFeedback } from '../ui/CompletionFeedback'
 import { Expandable } from '../ui/Expandable'
 import { MediaImage } from '../ui/MediaImage'
@@ -31,11 +36,22 @@ export function DayMealsPanel({ date, dayNumber }: Props) {
   const plan = getMealPlanDay(dayNumber)
   const overrides = state.program?.mealOverridesByDate[date] ?? {}
   const completed = state.program?.mealsCompletedByDate[date] ?? {}
-  const planned = dayMacroTotals(dayNumber, overrides)
-  const completedTotals = dayCompletedMacroTotals(dayNumber, overrides, completed)
-  const progress = dayMealProgress(dayNumber, overrides, completed)
+  const userRecipes = state.userRecipeLibrary
+  const lookup = useMemo(
+    () => createMealLookup(userRecipes),
+    [userRecipes],
+  )
+  const planned = dayMacroTotals(dayNumber, overrides, lookup)
+  const completedTotals = dayCompletedMacroTotals(
+    dayNumber,
+    overrides,
+    completed,
+    lookup,
+  )
+  const progress = dayMealProgress(dayNumber, overrides, completed, lookup)
   const [recipeSlot, setRecipeSlot] = useState<MealSlot | null>(null)
   const [swapSlot, setSwapSlot] = useState<MealSlot | null>(null)
+  const [swapQuery, setSwapQuery] = useState('')
   const [justCompleted, setJustCompleted] = useState<MealSlot | null>(null)
 
   useEffect(() => {
@@ -43,6 +59,34 @@ export function DayMealsPanel({ date, dayNumber }: Props) {
     const t = window.setTimeout(() => setJustCompleted(null), 1600)
     return () => window.clearTimeout(t)
   }, [justCompleted])
+
+  const selectable = useMemo(
+    () => listSelectableMeals(userRecipes),
+    [userRecipes],
+  )
+
+  const recipeId = recipeSlot
+    ? resolveMealId(dayNumber, recipeSlot, overrides)
+    : undefined
+  const recipe = recipeId
+    ? resolveMealById(recipeId, userRecipes, { includeDraft: true })
+    : undefined
+
+  const swapOptions = useMemo(() => {
+    if (!swapSlot || !plan) return []
+    const q = swapQuery.trim().toLowerCase()
+    const planAlts = plan.alternatives[swapSlot] ?? []
+    const fromPlan = planAlts
+      .map((id) => resolveMealById(id, userRecipes))
+      .filter(Boolean)
+    const personal = selectable.filter((m) => m.source === 'user')
+    const merged = [...fromPlan, ...personal].filter(
+      (m, i, arr) => m && arr.findIndex((x) => x!.id === m.id) === i,
+    ) as NonNullable<(typeof fromPlan)[number]>[]
+    return merged.filter((m) =>
+      q ? m.name.toLowerCase().includes(q) : true,
+    )
+  }, [swapSlot, swapQuery, plan, selectable, userRecipes])
 
   if (!plan) {
     return (
@@ -52,11 +96,6 @@ export function DayMealsPanel({ date, dayNumber }: Props) {
       </section>
     )
   }
-
-  const recipeId = recipeSlot
-    ? resolveMealId(dayNumber, recipeSlot, overrides)
-    : undefined
-  const recipe = recipeId ? MEAL_BY_ID[recipeId] : undefined
 
   return (
     <div className="stack">
@@ -83,7 +122,9 @@ export function DayMealsPanel({ date, dayNumber }: Props) {
           {MEAL_SLOTS.map((slot) => {
             const mealId = resolveMealId(dayNumber, slot, overrides)
             if (!mealId) return null
-            const meal = MEAL_BY_ID[mealId]
+            const meal = resolveMealById(mealId, userRecipes, {
+              includeDraft: true,
+            })
             if (!meal) return null
             const isDone = completed[slot] === true
             const isOverride = Boolean(overrides[slot])
@@ -99,16 +140,26 @@ export function DayMealsPanel({ date, dayNumber }: Props) {
                     setJustCompleted(next ? slot : null)
                   }}
                   onOpenRecipe={() => setRecipeSlot(slot)}
-                  onSwap={() => setSwapSlot(slot)}
+                  onSwap={() => {
+                    setSwapQuery('')
+                    setSwapSlot(slot)
+                  }}
                   onRestore={
                     isOverride
                       ? () => setMealOverride(date, slot, null)
                       : undefined
                   }
                 />
+                {meal.source === 'user' ? (
+                  <p className="muted tiny" style={{ marginTop: 4 }}>
+                    <Badge tone="partial">Ricetta personale</Badge>
+                  </p>
+                ) : null}
                 {justCompleted === slot ? (
                   <div className="pw-complete-slot">
-                    <CompletionFeedback message={`${MEAL_SLOT_LABELS[slot]} completato`} />
+                    <CompletionFeedback
+                      message={`${MEAL_SLOT_LABELS[slot]} completato`}
+                    />
                   </div>
                 ) : null}
               </li>
@@ -125,8 +176,16 @@ export function DayMealsPanel({ date, dayNumber }: Props) {
         {recipe && (
           <div className="stack">
             <div className="pw-recipe-hero">
-              <MediaImage kind="recipe" id={recipe.id} label={recipe.name} lazy={false} />
+              <MediaImage
+                kind="recipe"
+                id={recipe.id}
+                label={recipe.name}
+                lazy={false}
+              />
             </div>
+            {recipe.source === 'user' ? (
+              <Badge tone="partial">Ricetta personale</Badge>
+            ) : null}
             <p className="lede">{recipe.description}</p>
             <p className="muted tiny">Preparazione ~{recipe.prepMinutes} min</p>
             <p className="muted tiny">
@@ -137,7 +196,7 @@ export function DayMealsPanel({ date, dayNumber }: Props) {
             <Expandable title="Ingredienti" defaultOpen>
               <ul className="list-plain">
                 {recipe.ingredients.map((i) => (
-                  <li key={i.name}>
+                  <li key={`${i.name}-${i.amount}`}>
                     {i.name}: {i.amount}
                   </li>
                 ))}
@@ -165,42 +224,61 @@ export function DayMealsPanel({ date, dayNumber }: Props) {
         {swapSlot && (
           <div className="stack">
             <p className="lede">
-              Alternative per {MEAL_SLOT_LABELS[swapSlot]}. I totali si aggiornano
-              subito con i valori della ricetta scelta.
+              Alternative del piano e ricette personali pubblicate per{' '}
+              {MEAL_SLOT_LABELS[swapSlot]}. Il piano originale non viene
+              modificato.
             </p>
+            <label className="field">
+              Cerca
+              <input
+                type="search"
+                value={swapQuery}
+                onChange={(e) => setSwapQuery(e.target.value)}
+                placeholder="Nome ricetta"
+              />
+            </label>
             <ul className="pw-swap-list">
-              {(plan.alternatives[swapSlot] ?? []).map((altId) => {
-                const alt = MEAL_BY_ID[altId]
-                if (!alt) return null
-                return (
-                  <li key={altId}>
-                    <button
-                      type="button"
-                      className="pw-swap-option"
-                      onClick={() => {
-                        setMealOverride(date, swapSlot, altId)
-                        setSwapSlot(null)
-                      }}
-                    >
-                      <span className="pw-swap-option__thumb">
-                        <MediaImage kind="recipe" id={alt.id} label={alt.name} />
+              {swapOptions.map((alt) => (
+                <li key={alt.id}>
+                  <button
+                    type="button"
+                    className="pw-swap-option"
+                    onClick={() => {
+                      setMealOverride(date, swapSlot, alt.id)
+                      setSwapSlot(null)
+                    }}
+                  >
+                    <span className="pw-swap-option__thumb">
+                      <MediaImage
+                        kind="recipe"
+                        id={alt.id}
+                        label={alt.name}
+                      />
+                    </span>
+                    <span style={{ minWidth: 0 }}>
+                      <strong
+                        style={{
+                          display: 'block',
+                          overflowWrap: 'break-word',
+                        }}
+                      >
+                        {alt.name}
+                        {alt.source === 'user' ? ' · personale' : ''}
+                      </strong>
+                      <span className="muted tiny">
+                        ~{alt.macros.kcal} kcal · P {alt.macros.proteinG}g · C{' '}
+                        {alt.macros.carbsG}g · G {alt.macros.fatG}g
                       </span>
-                      <span style={{ minWidth: 0 }}>
-                        <strong style={{ display: 'block', overflowWrap: 'break-word' }}>
-                          {alt.name}
-                        </strong>
-                        <span className="muted tiny">
-                          ~{alt.macros.kcal} kcal · P {alt.macros.proteinG}g · C{' '}
-                          {alt.macros.carbsG}g · G {alt.macros.fatG}g
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
+                    </span>
+                  </button>
+                </li>
+              ))}
             </ul>
-            {(plan.alternatives[swapSlot] ?? []).length === 0 && (
-              <p className="muted">Nessuna alternativa disponibile per questo pasto.</p>
+            {swapOptions.length === 0 && (
+              <p className="muted">
+                Nessuna alternativa disponibile. Pubblica una ricetta personale
+                o scegli tra le alternative del piano.
+              </p>
             )}
           </div>
         )}

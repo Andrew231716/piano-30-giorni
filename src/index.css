@@ -713,6 +713,9 @@ button:disabled {
 
 .modal {
   width: min(480px, 100%);
+  max-height: min(92vh, 900px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: var(--surface-solid);
   border-radius: 20px;
   padding: 18px;
@@ -844,4 +847,83 @@ button:disabled {
 
 .archive-details p {
   margin: 0;
+}
+
+/* Sprint 2 — librerie personali alimenti/ricette */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 480px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ok {
+  color: var(--forest, #2f4f3e);
+}
+
+.warn {
+  color: var(--warning, #8a5a1a);
+}
+
+.field.error,
+ul.field.error {
+  color: var(--danger);
+  font-size: 0.88rem;
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.pw-food-list {
+  display: grid;
+  gap: 10px;
+}
+
+.pw-food-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pw-food-row:last-child {
+  border-bottom: none;
+}
+
+.pw-fieldset {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 12px);
+  padding: 12px;
+  margin: 0 0 12px;
+}
+
+.pw-fieldset legend {
+  font-family: var(--font-display, Georgia, serif);
+  font-weight: 600;
+  padding: 0 6px;
+}
+
+.pw-ingredient-row {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.pw-ingredient-row:last-of-type {
+  border-bottom: none;
 }

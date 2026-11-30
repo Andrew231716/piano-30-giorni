@@ -15,12 +15,16 @@ test('Alimentazione: pattern ARIA tabs e tastiera', async ({ page }) => {
   await expect(tablist).toHaveAttribute('aria-orientation', 'horizontal')
 
   const programma = page.getByRole('tab', { name: 'Programma 30 giorni' })
+  const alimenti = page.getByRole('tab', { name: 'Alimenti' })
+  const ricette = page.getByRole('tab', { name: 'Ricette' })
   const target = page.getByRole('tab', { name: 'Target' })
   const weekend = page.getByRole('tab', { name: 'Weekend e dolci' })
   const spesa = page.getByRole('tab', { name: 'Spesa' })
 
   await expect(programma).toHaveAttribute('aria-selected', 'true')
   await expect(programma).toHaveAttribute('tabindex', '0')
+  await expect(alimenti).toHaveAttribute('tabindex', '-1')
+  await expect(ricette).toHaveAttribute('tabindex', '-1')
   await expect(target).toHaveAttribute('tabindex', '-1')
   await expect(weekend).toHaveAttribute('tabindex', '-1')
   await expect(spesa).toHaveAttribute('tabindex', '-1')
@@ -33,12 +37,12 @@ test('Alimentazione: pattern ARIA tabs e tastiera', async ({ page }) => {
 
   await programma.focus()
   await page.keyboard.press('ArrowRight')
-  await expect(target).toHaveAttribute('aria-selected', 'true')
-  await expect(target).toBeFocused()
-  await expect(page.getByRole('heading', { name: 'Target giornaliero stimato' })).toBeVisible()
+  await expect(alimenti).toHaveAttribute('aria-selected', 'true')
+  await expect(alimenti).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Alimenti personali' })).toBeVisible()
   await expect(page.getByRole('tabpanel')).toHaveAttribute(
     'aria-labelledby',
-    'nutrition-tab-target',
+    'nutrition-tab-alimenti',
   )
 
   await page.keyboard.press('ArrowLeft')

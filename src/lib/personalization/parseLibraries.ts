@@ -242,7 +242,10 @@ export function parsePersonalizationLibrariesStrict(
   if (!foods.ok) {
     return { ok: false, error: foods.errors[0] ?? 'userFoodLibrary non valida.' }
   }
-  const recipes = validateUserRecipeLibrary(raw.userRecipeLibrary)
+  const knownFoodIds = new Set(foods.value.map((f) => f.id))
+  const recipes = validateUserRecipeLibrary(raw.userRecipeLibrary, {
+    knownFoodIds,
+  })
   if (!recipes.ok) {
     return { ok: false, error: recipes.errors[0] ?? 'userRecipeLibrary non valida.' }
   }

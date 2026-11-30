@@ -1,9 +1,11 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { DayMealsPanel } from '../components/program/DayMealsPanel'
+import { FoodLibraryPanel } from '../components/program/FoodLibraryPanel'
+import { RecipeLibraryPanel } from '../components/program/RecipeLibraryPanel'
 import { CircularIndicator } from '../components/ui/CircularIndicator'
 import { SectionHeader } from '../components/ui/SectionHeader'
 import { useAppState } from '../context/AppStateContext'
-import { MEAL_BY_ID } from '../content/mealLibrary'
+import { createMealLookup, resolveMealById } from '../content/mealCatalog'
 import { MEAL_PLAN_30, getMealPlanDay } from '../content/mealPlan30'
 import { dayMacroTotals } from '../content/programNutrition'
 import { MEAL_SLOTS, MEAL_SLOT_LABELS } from '../content/programTypes'
@@ -20,6 +22,16 @@ const TAB_DEFS = [
     label: 'Programma 30 giorni',
     id: 'nutrition-tab-programma',
     panelId: 'nutrition-panel-programma',
+  },
+  {
+    label: 'Alimenti',
+    id: 'nutrition-tab-alimenti',
+    panelId: 'nutrition-panel-alimenti',
+  },
+  {
+    label: 'Ricette',
+    id: 'nutrition-tab-ricette',
+    panelId: 'nutrition-panel-ricette',
   },
   {
     label: 'Target',
@@ -40,6 +52,10 @@ const TAB_DEFS = [
 
 type NutritionTab = (typeof TAB_DEFS)[number]['label']
 
+function tabDef(label: NutritionTab) {
+  return TAB_DEFS.find((t) => t.label === label)!
+}
+
 export function Nutrition() {
   const { state, updateProfile } = useAppState()
   const [tab, setTab] = useState<NutritionTab>('Programma 30 giorni')
@@ -59,9 +75,14 @@ export function Nutrition() {
       ? today
       : addDays(profile.startDate, browseDay - 1)
   const plan = getMealPlanDay(browseDay)
+  const mealLookup = useMemo(
+    () => createMealLookup(state.userRecipeLibrary),
+    [state.userRecipeLibrary],
+  )
   const totals = dayMacroTotals(
     browseDay,
     state.program?.mealOverridesByDate[browseDate],
+    mealLookup,
   )
   const bmr = calcBmr(
     profile.startWeightKg,
@@ -236,7 +257,7 @@ export function Nutrition() {
                 {MEAL_SLOTS.map((slot) => {
                   const id = plan.meals[slot]
                   if (!id) return null
-                  const meal = MEAL_BY_ID[id]
+                  const meal = resolveMealById(id, state.userRecipeLibrary)
                   if (!meal) return null
                   return (
                     <li key={slot}>
@@ -245,8 +266,32 @@ export function Nutrition() {
                   )
                 })}
               </ul>
+              <p className="muted tiny" style={{ marginTop: 8 }}>
+                Anteprima del menu built-in. Le sostituzioni personali appaiono
+                sopra nei pasti del giorno.
+              </p>
             </section>
           )}
+        </div>
+      )}
+
+      {tab === 'Alimenti' && (
+        <div
+          role="tabpanel"
+          id={tabDef('Alimenti').panelId}
+          aria-labelledby={tabDef('Alimenti').id}
+        >
+          <FoodLibraryPanel />
+        </div>
+      )}
+
+      {tab === 'Ricette' && (
+        <div
+          role="tabpanel"
+          id={tabDef('Ricette').panelId}
+          aria-labelledby={tabDef('Ricette').id}
+        >
+          <RecipeLibraryPanel />
         </div>
       )}
 
@@ -254,8 +299,8 @@ export function Nutrition() {
         <section
           className="panel fade-in"
           role="tabpanel"
-          id={TAB_DEFS[1].panelId}
-          aria-labelledby={TAB_DEFS[1].id}
+          id={tabDef('Target').panelId}
+          aria-labelledby={tabDef('Target').id}
         >
           <h2>Target giornaliero stimato</h2>
           <div className="metric-row" style={{ marginBottom: 14 }}>
@@ -334,8 +379,8 @@ export function Nutrition() {
         <section
           className="panel fade-in"
           role="tabpanel"
-          id={TAB_DEFS[2].panelId}
-          aria-labelledby={TAB_DEFS[2].id}
+          id={tabDef('Weekend e dolci').panelId}
+          aria-labelledby={tabDef('Weekend e dolci').id}
         >
           <h2>Weekend e dolci</h2>
           <p className="lede">{COPY.mealsOut}</p>
@@ -371,8 +416,8 @@ export function Nutrition() {
         <section
           className="panel fade-in"
           role="tabpanel"
-          id={TAB_DEFS[3].panelId}
-          aria-labelledby={TAB_DEFS[3].id}
+          id={tabDef('Spesa').panelId}
+          aria-labelledby={tabDef('Spesa').id}
         >
           <h2>Lista della spesa</h2>
           <p className="lede">Suggerimenti facoltativi per la settimana.</p>

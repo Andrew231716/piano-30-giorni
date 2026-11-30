@@ -30,11 +30,20 @@ export type FoodItem = {
 
 export type UserRecipeStatus = 'draft' | 'active' | 'archived'
 
+/**
+ * Ingrediente ricetta utente.
+ * `foodItemId` opzionale collega un FoodItem per il calcolo nutrizionale.
+ * Compatibile con Ingredient built-in (name + amount).
+ */
+export type UserRecipeIngredient = Ingredient & {
+  foodItemId?: string
+}
+
 export type UserRecipe = {
   id: string
   name: string
   description: string
-  ingredients: Ingredient[]
+  ingredients: UserRecipeIngredient[]
   /** Porzioni rese dalla ricetta. */
   servings: number
   steps: string[]
