@@ -35,9 +35,26 @@ describe('Premium Wellness UI primitives', () => {
     expect(screen.getByRole('img', { name: '3/30' })).toBeInTheDocument()
   })
 
-  it('MediaImage mostra fallback senza registry', () => {
+  it('MediaImage mostra fallback accessibile senza registry', () => {
     render(<MediaImage kind="recipe" id="assente" label="Piatto demo" />)
+    expect(
+      screen.getByRole('img', { name: /Piatto demo/ }),
+    ).toBeInTheDocument()
     expect(screen.getByText('Piatto demo')).toBeInTheDocument()
+  })
+
+  it('Expandable espone region collegata al trigger', async () => {
+    const user = userEvent.setup()
+    render(
+      <Expandable title="Sicurezza">
+        <p>Nota di sicurezza</p>
+      </Expandable>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Sicurezza' })
+    await user.click(trigger)
+    const region = screen.getByRole('region', { name: 'Sicurezza' })
+    expect(region).toBeInTheDocument()
+    expect(screen.getByText('Nota di sicurezza')).toBeInTheDocument()
   })
 
   it('Expandable apre e chiude il pannello', async () => {

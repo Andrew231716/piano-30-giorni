@@ -15,12 +15,14 @@ export function Expandable({
   className = '',
 }: Props) {
   const [open, setOpen] = useState(defaultOpen)
+  const triggerId = useId()
   const panelId = useId()
 
   return (
     <div className={`pw-expandable ${open ? 'is-open' : ''} ${className}`.trim()}>
       <button
         type="button"
+        id={triggerId}
         className="pw-expandable__trigger"
         aria-expanded={open}
         aria-controls={panelId}
@@ -36,6 +38,8 @@ export function Expandable({
       <div
         className={`pw-expand ${open ? 'is-open' : ''}`}
         id={panelId}
+        role="region"
+        aria-labelledby={triggerId}
         hidden={!open}
       >
         <div className="pw-expand-inner">

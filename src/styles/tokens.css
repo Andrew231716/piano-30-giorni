@@ -6,7 +6,10 @@
   /* Brand */
   --forest: #1b4332;
   --forest-deep: #132f24;
+  /* Salvia decorativo (superfici, gradienti, icone non testuali). */
   --sage: #74a892;
+  /* Salvia per testo / focus: WCAG AA ≥ 4.5:1 su ivory/card/mist. */
+  --sage-text: #457060;
   --sage-soft: #c9ddd2;
   --mist: #e8f0ea;
   --ivory: #f6f3ec;
@@ -31,7 +34,8 @@
   --coral: #c97b63;
   --danger: #a63d32;
   --ok: #2f6f4e;
-  --partial: #9a6b24;
+  /* Partial scurito per AA su fondo badge #fff6e8 (≥ 4.5:1). */
+  --partial: #8a5f1f;
   --info: #3d6b5c;
 
   /* Superficie */

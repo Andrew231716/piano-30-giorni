@@ -48,7 +48,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--sage);
+  color: var(--sage-text);
   margin-bottom: 4px;
 }
 
@@ -193,7 +193,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  color: var(--sage);
+  color: var(--sage-text);
   background:
     linear-gradient(160deg, var(--mist), var(--ivory-deep));
   font-size: 0.85rem;

@@ -33,20 +33,24 @@ export function MediaImage({
   const [failed, setFailed] = useState(false)
   const showImg = Boolean(src) && !failed
   const fallbackText = fallback ?? label
+  const alt = mediaAlt(kind, label)
 
   return (
-    <div className={className} style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div
+      className={className}
+      style={{ position: 'relative', width: '100%', height: '100%' }}
+    >
       {showImg ? (
         <img
           src={src!}
-          alt={mediaAlt(kind, label)}
+          alt={alt}
           loading={lazy ? 'lazy' : 'eager'}
           decoding="async"
           onError={() => setFailed(true)}
         />
       ) : (
-        <div className="pw-photo-card__fallback" aria-hidden={false}>
-          {fallbackText}
+        <div className="pw-photo-card__fallback" role="img" aria-label={alt}>
+          <span aria-hidden="true">{fallbackText}</span>
         </div>
       )}
     </div>
