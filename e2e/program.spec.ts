@@ -72,7 +72,9 @@ test.describe('programma 30 giorni', () => {
     page,
   }) => {
     await openApp(page, programSeed())
-    await expect(page.getByRole('heading', { name: 'Attività fisica' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Allenamento di oggi' }),
+    ).toBeVisible()
     await page.getByRole('button', { name: 'Registra sessione' }).click()
     await page.getByLabel('Esito').selectOption('interrupted')
     await page.getByLabel(/Fastidi/).fill('fastidio lombare lieve')

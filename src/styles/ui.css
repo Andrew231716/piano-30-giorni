@@ -635,3 +635,185 @@ h1.pw-section-header__title {
   justify-content: space-between;
   min-width: 0;
 }
+
+/* Sprint 3 — Allenamento */
+
+.pw-exercise-list {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pw-exercise-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.pw-exercise-card__dose {
+  margin: 0;
+  font-weight: 600;
+  color: var(--sage-text);
+}
+
+.pw-exercise-card__desc {
+  margin: 0;
+}
+
+.pw-exercise-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pw-exercise-card__status-mark {
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.pw-exercise-card.is-done {
+  border-color: color-mix(in srgb, var(--ok) 35%, var(--line));
+  background: color-mix(in srgb, #e7f3ec 55%, var(--card));
+}
+
+.pw-exercise-card.is-blocked {
+  opacity: 0.72;
+}
+
+.pw-exercise-card__thumb img {
+  object-fit: contain;
+  background: var(--mist);
+}
+
+.day-picker-cell.is-done:not(.active) {
+  box-shadow: inset 0 -3px 0 var(--ok);
+}
+
+.day-picker-cell.is-today:not(.active) {
+  outline: 1px dashed var(--sage-text);
+  outline-offset: 1px;
+}
+
+.pw-pending-item {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pw-pending-item:last-child {
+  border-bottom: 0;
+}
+
+.pw-session {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--ivory);
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  overflow: auto;
+  animation: pw-session-in 220ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-session {
+    animation: none;
+  }
+}
+
+@keyframes pw-session-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pw-session__chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.pw-session__title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.pw-session__body {
+  min-width: 0;
+}
+
+.pw-session__media {
+  width: min(100%, 220px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--mist);
+}
+
+.pw-session__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.pw-session__exercise-name {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  margin: 0;
+}
+
+.pw-session__dose {
+  margin: 0;
+  font-weight: 600;
+  color: var(--sage-text);
+}
+
+.pw-session__steps {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.pw-session__steps li {
+  margin-bottom: 6px;
+}
+
+.pw-session__timer {
+  text-align: center;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--mist);
+  border: 1px solid var(--line);
+}
+
+.pw-session__timer-value {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  margin: 4px 0 10px;
+  letter-spacing: 0.04em;
+}
+
+.pw-session__nav {
+  margin-top: 8px;
+}
+
+.pw-session__preview li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}

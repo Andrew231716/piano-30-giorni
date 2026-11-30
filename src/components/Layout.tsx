@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   ChartNoAxesCombined,
+  Dumbbell,
   Salad,
   SunMedium,
   UserRound,
@@ -13,6 +14,7 @@ const TABS: { id: TabId; label: string; icon: typeof SunMedium }[] = [
   { id: 'oggi', label: 'Oggi', icon: SunMedium },
   { id: 'piano', label: 'Piano', icon: CalendarDays },
   { id: 'alimentazione', label: 'Alimentazione', icon: Salad },
+  { id: 'allenamento', label: 'Allenamento', icon: Dumbbell },
   { id: 'progressi', label: 'Progressi', icon: ChartNoAxesCombined },
   { id: 'profilo', label: 'Profilo', icon: UserRound },
 ]

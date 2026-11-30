@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { EXERCISE_BY_ID } from '../../content/exerciseCatalog'
 import { formatWorkoutBlockDose } from '../../content/workoutDose'
 import { getWorkoutDay } from '../../content/workoutPlan30'
@@ -7,55 +7,155 @@ import { canShowPrescribedActivity } from '../../lib/calculations'
 import { COPY } from '../../lib/content'
 import { SafetyBanner } from '../SafetyBanner'
 import { Modal } from '../Modal'
+import { Badge } from '../ui/Badge'
+import { Button } from '../ui/Button'
+import { CircularIndicator } from '../ui/CircularIndicator'
+import { CompletionFeedback } from '../ui/CompletionFeedback'
+import { ExerciseCard, type ExerciseCardStatus } from '../ui/ExerciseCard'
+import { Expandable } from '../ui/Expandable'
+import { MediaImage } from '../ui/MediaImage'
+import { ProgressBar } from '../ui/ProgressBar'
+import { SectionHeader } from '../ui/SectionHeader'
+import {
+  GuidedWorkoutSession,
+  type ActiveWorkoutBlock,
+} from './GuidedWorkoutSession'
 import type { WorkoutSessionStatus } from '../../types'
 
 type Props = {
   date: string
   dayNumber: number
+  /** Compact embed su Oggi: nasconde navigazione esterna. */
+  compact?: boolean
 }
 
-export function DayWorkoutPanel({ date, dayNumber }: Props) {
+function blockKey(dayNumber: number, blockIndex: number, exerciseId: string) {
+  return `${dayNumber}-${blockIndex}-${exerciseId}`
+}
+
+export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
   const { state, recordWorkoutSession } = useAppState()
   const plan = getWorkoutDay(dayNumber)
   const cleared = canShowPrescribedActivity(
     state.profile.health.clinicianClearedActivity,
   )
-  const existing = (state.program?.workoutSessions ?? []).find((s) => s.date === date)
+  const existing = (state.program?.workoutSessions ?? []).find(
+    (s) => s.date === date,
+  )
   const [detailId, setDetailId] = useState<string | null>(null)
   const [logOpen, setLogOpen] = useState(false)
+  const [guidedOpen, setGuidedOpen] = useState(false)
   const [status, setStatus] = useState<WorkoutSessionStatus>('completed')
   const [discomfort, setDiscomfort] = useState('')
   const [notes, setNotes] = useState('')
 
+  const activeBlocks: ActiveWorkoutBlock[] = useMemo(() => {
+    if (!plan) return []
+    return plan.blocks
+      .map((block, blockIndex) => {
+        const ex = EXERCISE_BY_ID[block.exerciseId]
+        if (!ex || ex.status !== 'active') return null
+        return {
+          block,
+          key: blockKey(dayNumber, blockIndex, block.exerciseId),
+        }
+      })
+      .filter((b): b is ActiveWorkoutBlock => b != null)
+  }, [plan, dayNumber])
+
   if (!plan) {
     return (
-      <section className="panel">
-        <h2>Attività</h2>
+      <section className="pw-card">
+        <SectionHeader title="Allenamento" eyebrow="Programma" />
         <p className="muted">Nessuna sessione programmata.</p>
       </section>
     )
   }
 
   const detail = detailId ? EXERCISE_BY_ID[detailId] : undefined
+  const progressMax = Math.max(activeBlocks.length, 1)
+  const progressValue =
+    existing?.status === 'completed'
+      ? progressMax
+      : existing
+        ? Math.min(1, progressMax)
+        : 0
+  const dayStatusLabel = existing
+    ? existing.status === 'completed'
+      ? 'Sessione completata'
+      : existing.status === 'interrupted'
+        ? 'Sessione interrotta'
+        : 'Sessione saltata'
+    : 'Da fare'
+
+  const cardStatus = (exerciseId: string): ExerciseCardStatus => {
+    if (!cleared) return 'blocked'
+    if (existing?.status === 'completed') return 'done'
+    if (existing) return 'todo'
+    if (guidedOpen) return 'todo'
+    void exerciseId
+    return 'todo'
+  }
 
   return (
-    <section className="panel fade-in">
-      <div className="section-title">
-        <h2>Attività fisica</h2>
-        <span className={`status-pill ${plan.kind === 'recovery' ? 'partial' : 'completed'}`}>
-          {plan.kind === 'recovery' ? 'Recupero' : 'Attività'}
-        </span>
+    <section
+      className={`pw-card fade-in pw-workout-panel${compact ? ' is-compact' : ''}`}
+    >
+      <div className="pw-nutrition-hero">
+        <div style={{ minWidth: 0, flex: '1 1 200px' }}>
+          <SectionHeader
+            title={compact ? 'Allenamento di oggi' : `Giorno ${dayNumber} di 30`}
+            eyebrow={plan.kind === 'recovery' ? 'Recupero' : 'Attività'}
+            meta={plan.title}
+            as={compact ? 'h2' : 'h2'}
+          />
+          <div className="btn-row" style={{ marginTop: 8 }}>
+            <Badge
+              tone={
+                existing?.status === 'completed'
+                  ? 'ok'
+                  : existing
+                    ? 'partial'
+                    : 'neutral'
+              }
+            >
+              {dayStatusLabel}
+            </Badge>
+            <span className="muted tiny">
+              {activeBlocks.length} esercizi · ~{plan.durationMinutes} min
+            </span>
+          </div>
+          <p className="muted tiny" style={{ marginTop: 8 }}>
+            {plan.focus}
+          </p>
+        </div>
+        <CircularIndicator
+          value={dayNumber}
+          max={30}
+          label={`${dayNumber}/30`}
+          size={76}
+        />
       </div>
-      <p className="lede">{plan.title}</p>
-      <p className="muted tiny">
-        Durata indicativa {plan.durationMinutes} min · {plan.focus}
-      </p>
+
+      <ProgressBar
+        value={progressValue}
+        max={progressMax}
+        label="Progresso sessione del giorno"
+        valueLabel={
+          existing?.status === 'completed'
+            ? 'Completata'
+            : existing
+              ? existing.status
+              : `0/${activeBlocks.length}`
+        }
+      />
+
       <SafetyBanner health={state.profile.health} />
       <p className="muted tiny" style={{ marginTop: 8 }}>
         Programma orientativo da confrontare con le indicazioni del tuo medico o
-        fisioterapista. L’app non dichiara che un esercizio sia clinicamente sicuro.
-        Gli esercizi in attesa di conferma professionale non vengono proposti come
-        attività da eseguire.
+        fisioterapista. L’app non dichiara che un esercizio sia clinicamente
+        sicuro. Gli esercizi in attesa di conferma professionale non vengono
+        proposti come attività da eseguire.
       </p>
 
       {!cleared ? (
@@ -64,46 +164,56 @@ export function DayWorkoutPanel({ date, dayNumber }: Props) {
         </p>
       ) : (
         <>
-          <ul className="list-plain" style={{ marginTop: 12 }}>
-            {plan.blocks.map((block) => {
+          <div className="pw-exercise-list" style={{ marginTop: 14 }}>
+            {activeBlocks.map(({ block, key }) => {
               const ex = EXERCISE_BY_ID[block.exerciseId]
-              if (!ex || ex.status !== 'active') return null
+              if (!ex) return null
               return (
-                <li key={`${block.exerciseId}-${block.reps ?? block.durationMinutes}`}>
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    style={{ width: '100%', justifyContent: 'flex-start' }}
-                    onClick={() => setDetailId(ex.id)}
-                  >
-                    <span>
-                      <strong>{ex.name}</strong>
-                      <span className="muted tiny" style={{ display: 'block' }}>
-                        {formatWorkoutBlockDose(block, ex)}
-                      </span>
-                    </span>
-                  </button>
-                </li>
+                <ExerciseCard
+                  key={key}
+                  exerciseId={ex.id}
+                  title={ex.name}
+                  description={ex.description}
+                  dose={formatWorkoutBlockDose(block, ex)}
+                  status={cardStatus(ex.id)}
+                  onOpenDetail={() => setDetailId(ex.id)}
+                />
               )
             })}
-          </ul>
+          </div>
+
           <p className="muted tiny" style={{ marginTop: 10 }}>
             {plan.cooldownNote}
           </p>
+
           {existing ? (
-            <div className="banner info" style={{ marginTop: 12 }} role="status">
-              Sessione registrata: {existing.status}
-              {existing.discomfort ? ` · Fastidio: ${existing.discomfort}` : ''}
+            <div style={{ marginTop: 12 }}>
+              <CompletionFeedback
+                message={`Sessione registrata: ${existing.status}`}
+              />
+              {existing.discomfort ? (
+                <p className="muted tiny" style={{ marginTop: 6 }}>
+                  Fastidio: {existing.discomfort}
+                </p>
+              ) : null}
+              <div className="btn-row" style={{ marginTop: 10 }}>
+                <Button variant="secondary" onClick={() => setLogOpen(true)}>
+                  Aggiorna registrazione
+                </Button>
+                <Button variant="primary" onClick={() => setGuidedOpen(true)}>
+                  Rivedi in modalità guidata
+                </Button>
+              </div>
             </div>
           ) : (
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ marginTop: 12 }}
-              onClick={() => setLogOpen(true)}
-            >
-              Registra sessione
-            </button>
+            <div className="btn-row" style={{ marginTop: 14 }}>
+              <Button variant="primary" onClick={() => setGuidedOpen(true)}>
+                Avvia sessione guidata
+              </Button>
+              <Button variant="secondary" onClick={() => setLogOpen(true)}>
+                Registra sessione
+              </Button>
+            </div>
           )}
         </>
       )}
@@ -115,18 +225,35 @@ export function DayWorkoutPanel({ date, dayNumber }: Props) {
       >
         {detail && (
           <div className="stack">
+            <div className="pw-session__media">
+              <MediaImage
+                kind="exercise"
+                id={detail.id}
+                label={detail.name}
+                ext="svg"
+                fallback={detail.name.slice(0, 1)}
+              />
+            </div>
             <p className="lede">{detail.description}</p>
-            <ol style={{ paddingLeft: 18, margin: 0 }}>
-              {detail.instructions.map((step) => (
-                <li key={step} style={{ marginBottom: 6 }}>
-                  {step}
-                </li>
-              ))}
-            </ol>
+            <Expandable title="Istruzioni" defaultOpen>
+              <ol style={{ paddingLeft: 18, margin: 0 }}>
+                {detail.instructions.map((step) => (
+                  <li key={step} style={{ marginBottom: 6 }}>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+            </Expandable>
             <div className="banner danger">
-              {detail.safetyNotes.join(' ')} Interrompi se compaiono sintomi nuovi.
+              {detail.safetyNotes.join(' ')} Interrompi se compaiono sintomi
+              nuovi.
             </div>
             <p className="muted tiny">Difficoltà: {detail.difficulty}</p>
+            {detail.status === 'pending_review' ? (
+              <p className="banner info" role="status">
+                In revisione professionale: non eseguibile nell’app.
+              </p>
+            ) : null}
           </div>
         )}
       </Modal>
@@ -168,9 +295,8 @@ export function DayWorkoutPanel({ date, dayNumber }: Props) {
             Nessuna penalità per sessioni saltate o interrotte. In caso di dolore
             irradiato o sintomi urgenti, ferma l’attività e valuta 112/118.
           </p>
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             onClick={() => {
               recordWorkoutSession({
                 date,
@@ -185,9 +311,27 @@ export function DayWorkoutPanel({ date, dayNumber }: Props) {
             }}
           >
             Salva
-          </button>
+          </Button>
         </div>
       </Modal>
+
+      {guidedOpen && cleared ? (
+        <GuidedWorkoutSession
+          plan={plan}
+          blocks={activeBlocks}
+          open={guidedOpen}
+          onClose={() => setGuidedOpen(false)}
+          onPersist={(input) => {
+            recordWorkoutSession({
+              date,
+              dayNumber,
+              status: input.status,
+              discomfort: input.discomfort,
+              notes: input.notes,
+            })
+          }}
+        />
+      ) : null}
     </section>
   )
 }

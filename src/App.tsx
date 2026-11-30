@@ -15,6 +15,9 @@ const Plan = lazy(() =>
 const Nutrition = lazy(() =>
   import('./pages/Nutrition').then((m) => ({ default: m.Nutrition })),
 )
+const Training = lazy(() =>
+  import('./pages/Training').then((m) => ({ default: m.Training })),
+)
 const Progress = lazy(() =>
   import('./pages/Progress').then((m) => ({ default: m.Progress })),
 )
@@ -39,6 +42,7 @@ function AppRoutes() {
         {tab === 'oggi' && <Today />}
         {tab === 'piano' && <Plan />}
         {tab === 'alimentazione' && <Nutrition />}
+        {tab === 'allenamento' && <Training />}
         {tab === 'progressi' && <Progress />}
         {tab === 'profilo' && <Profile />}
       </Suspense>

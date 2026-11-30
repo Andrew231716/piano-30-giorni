@@ -241,7 +241,7 @@ export function Today() {
       {program.kind === 'active' && dayNumber != null && (
         <>
           <DayMealsPanel date={today} dayNumber={dayNumber} />
-          <DayWorkoutPanel date={today} dayNumber={dayNumber} />
+          <DayWorkoutPanel date={today} dayNumber={dayNumber} compact />
           <WellbeingPanel date={today} />
 
           <section className="panel">
