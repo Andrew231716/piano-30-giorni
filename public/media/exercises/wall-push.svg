@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Piegetti alla parete">
+  <rect width="120" height="120" rx="16" fill="#E8F0EA"/>
+  <path d="M28 20 V100" stroke="#74A892" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="58" cy="34" r="7" fill="none" stroke="#1B4332" stroke-width="2.5"/>
+  <path d="M58 41 L54 62 L40 48 M54 62 L52 88 M54 62 L72 78 M72 78 L78 96" fill="none" stroke="#1B4332" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40 48 L30 42" stroke="#1B4332" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

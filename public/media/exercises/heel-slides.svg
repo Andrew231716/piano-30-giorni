@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Scivolamenti tallone">
+  <rect width="120" height="120" rx="16" fill="#E8F0EA"/>
+  <path d="M24 78 H96" stroke="#74A892" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="40" cy="42" r="7" fill="none" stroke="#1B4332" stroke-width="2.5"/>
+  <path d="M40 49 L48 70 L36 78 M48 70 L78 70" fill="none" stroke="#1B4332" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M78 70 L92 70" stroke="#74A892" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3 4"/>
+  <path d="M88 64 L94 70 L88 76" fill="none" stroke="#74A892" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
