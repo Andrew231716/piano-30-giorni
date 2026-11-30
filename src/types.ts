@@ -4,7 +4,13 @@ export const STORAGE_KEY = 'piano30.state.v1'
 export type SexForFormula = 'male' | 'female' | 'unspecified'
 export type DayStatus = 'not-started' | 'partial' | 'completed'
 export type LunchRoutine = 'home' | 'other'
-export type TabId = 'oggi' | 'piano' | 'alimentazione' | 'progressi' | 'profilo'
+export type TabId =
+  | 'oggi'
+  | 'piano'
+  | 'alimentazione'
+  | 'allenamento'
+  | 'progressi'
+  | 'profilo'
 
 export type Habits = {
   portions: boolean

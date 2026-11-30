@@ -43,6 +43,30 @@ export function formatWorkoutBlockDose(
   return `${sets}× ${reps}`
 }
 
+/**
+ * Durata esplicita in secondi per un timer UI.
+ * - `durationMinutes` del blocco → minuti × 60
+ * - `timed-seconds` con un solo valore «N secondi» (non range)
+ * Non inventa durate da ripetizioni o da default del catalogo.
+ */
+export function explicitDurationSeconds(block: WorkoutBlock): number | null {
+  if (block.durationMinutes != null && block.durationMinutes > 0) {
+    return Math.round(block.durationMinutes * 60)
+  }
+  if (doseKindForExercise(block.exerciseId) !== 'timed-seconds') {
+    return null
+  }
+  const reps = (block.reps ?? '').trim()
+  if (!reps) return null
+  if (/\d+\s*-\s*\d+\s*secondi/i.test(reps)) {
+    return null
+  }
+  const match = reps.match(/(\d+)\s*secondi/i)
+  if (!match) return null
+  const seconds = Number(match[1])
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null
+}
+
 /** Errori di coerenza dosaggio blocco ↔ esercizio. */
 export function validateWorkoutBlockDose(block: WorkoutBlock): string[] {
   const errors: string[] = []
