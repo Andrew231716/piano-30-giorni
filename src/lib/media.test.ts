@@ -21,6 +21,12 @@ describe('media architecture', () => {
     expect(resolveMediaSrc({ kind: 'recipe', id: 'missing-meal' })).toBeNull()
   })
 
+  it('resolves registered recipe assets to local webp paths', () => {
+    expect(resolveMediaSrc({ kind: 'recipe', id: 'bf-yogurt-avena' })).toBe(
+      '/media/recipes/bf-yogurt-avena.webp',
+    )
+  })
+
   it('builds accessible alt text', () => {
     expect(mediaAlt('recipe', 'Zuppa')).toContain('Zuppa')
     expect(mediaAlt('exercise', 'Camminata')).toContain('Camminata')

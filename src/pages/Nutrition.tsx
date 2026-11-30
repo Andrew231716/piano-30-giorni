@@ -1,5 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { DayMealsPanel } from '../components/program/DayMealsPanel'
+import { CircularIndicator } from '../components/ui/CircularIndicator'
+import { SectionHeader } from '../components/ui/SectionHeader'
 import { useAppState } from '../context/AppStateContext'
 import { MEAL_BY_ID } from '../content/mealLibrary'
 import { MEAL_PLAN_30, getMealPlanDay } from '../content/mealPlan30'
@@ -102,8 +104,12 @@ export function Nutrition() {
 
   return (
     <div className="stack">
-      <header className="panel">
-        <h1 style={{ fontSize: '1.7rem' }}>Alimentazione</h1>
+      <header className="pw-card pw-rise">
+        <SectionHeader
+          title="Alimentazione"
+          eyebrow="Premium Wellness"
+          as="h1"
+        />
         <p className="lede">
           30 giornate diverse, ricette semplici e sostituzioni salvate sul
           dispositivo. {COPY.calorieTarget}
@@ -147,10 +153,25 @@ export function Nutrition() {
           aria-labelledby={TAB_DEFS[0].id}
           className="stack"
         >
-          <section className="panel fade-in">
-            <div className="section-title">
-              <h2>Giorno {browseDay} di 30</h2>
-              <span className="muted tiny">{plan?.title}</span>
+          <section className="pw-card fade-in">
+            <div className="pw-nutrition-hero">
+              <div style={{ minWidth: 0, flex: '1 1 200px' }}>
+                <SectionHeader
+                  title={`Giorno ${browseDay} di 30`}
+                  eyebrow="Programma"
+                  meta={plan?.title}
+                />
+                <p className="muted tiny">
+                  Menu pianificato: {totals.kcal} kcal · P {totals.proteinG}g · C{' '}
+                  {totals.carbsG}g · G {totals.fatG}g
+                </p>
+              </div>
+              <CircularIndicator
+                value={browseDay}
+                max={30}
+                label={`${browseDay}/30`}
+                size={76}
+              />
             </div>
             <div className="nutrition-day-nav">
               <button
@@ -186,10 +207,6 @@ export function Nutrition() {
                 }}
               />
             </label>
-            <p className="muted tiny">
-              Totale stimato: {totals.kcal} kcal · P {totals.proteinG}g · C{' '}
-              {totals.carbsG}g · G {totals.fatG}g
-            </p>
             <div
               className="day-picker-grid"
               role="group"
@@ -213,8 +230,8 @@ export function Nutrition() {
           <DayMealsPanel date={browseDate} dayNumber={browseDay} />
 
           {plan && (
-            <section className="panel fade-in">
-              <h2>Anteprima pasti</h2>
+            <section className="pw-card fade-in">
+              <SectionHeader title="Anteprima pasti" eyebrow="Menu base" />
               <ul className="list-plain">
                 {MEAL_SLOTS.map((slot) => {
                   const id = plan.meals[slot]

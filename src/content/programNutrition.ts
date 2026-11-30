@@ -40,3 +40,37 @@ export function dayMacroTotals(
   }
   return total
 }
+
+/** Totali solo dei pasti segnati come completati (dati reali, non stimati inventati). */
+export function dayCompletedMacroTotals(
+  dayNumber: number,
+  overrides: Partial<Record<MealSlot, string>> | undefined,
+  completed: Partial<Record<MealSlot, boolean>> | undefined,
+): MacroTotals {
+  let total = emptyMacros()
+  for (const slot of MEAL_SLOTS) {
+    if (completed?.[slot] !== true) continue
+    const id = resolveMealId(dayNumber, slot, overrides)
+    if (!id) continue
+    const meal = MEAL_BY_ID[id]
+    if (!meal) continue
+    total = addMacros(total, meal.macros)
+  }
+  return total
+}
+
+export function dayMealProgress(
+  dayNumber: number,
+  overrides: Partial<Record<MealSlot, string>> | undefined,
+  completed: Partial<Record<MealSlot, boolean>> | undefined,
+): { done: number; total: number } {
+  let total = 0
+  let done = 0
+  for (const slot of MEAL_SLOTS) {
+    const id = resolveMealId(dayNumber, slot, overrides)
+    if (!id || !MEAL_BY_ID[id]) continue
+    total += 1
+    if (completed?.[slot] === true) done += 1
+  }
+  return { done, total }
+}

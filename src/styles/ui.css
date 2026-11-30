@@ -41,6 +41,10 @@
   overflow-wrap: break-word;
 }
 
+h1.pw-section-header__title {
+  font-size: clamp(1.55rem, 5vw, 1.85rem);
+}
+
 .pw-section-header__eyebrow {
   display: block;
   font-family: var(--font-body);
@@ -394,4 +398,240 @@
 .pw-brand-mark span {
   font-size: 0.85rem;
   opacity: 0.78;
+}
+
+/* —— Alimentazione Sprint 2 —— */
+
+.pw-nutrition-summary {
+  margin: 0;
+}
+
+.pw-macro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+@media (min-width: 700px) {
+  .pw-macro-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.pw-macro-stat {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--mist);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.pw-macro-stat__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--sage-text);
+}
+
+.pw-macro-stat__planned {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--forest);
+  overflow-wrap: anywhere;
+}
+
+.pw-macro-stat__done {
+  overflow-wrap: anywhere;
+}
+
+.pw-meal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pw-meal-card {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
+  transition:
+    border-color var(--dur-fast) var(--ease-soft),
+    box-shadow var(--dur-fast) var(--ease-soft);
+}
+
+.pw-meal-card.is-done {
+  border-color: rgba(47, 111, 78, 0.35);
+  background: #f7fbf8;
+}
+
+@media (max-width: 359px) {
+  .pw-meal-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 700px) {
+  .pw-meal-card {
+    grid-template-columns: 140px minmax(0, 1fr);
+    gap: 16px;
+    padding: 14px;
+  }
+}
+
+.pw-meal-card__media {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  background: var(--mist);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.pw-meal-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pw-meal-card__body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  align-content: start;
+}
+
+.pw-meal-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.pw-meal-card__slot {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sage-text);
+}
+
+.pw-meal-card__title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 650;
+  overflow-wrap: break-word;
+}
+
+.pw-meal-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.pw-meal-card__macros {
+  margin: 0;
+}
+
+.pw-meal-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pw-meal-card__actions .btn {
+  min-height: 44px;
+  flex: 1 1 auto;
+}
+
+.pw-recipe-hero {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--mist);
+  border: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+
+.pw-recipe-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pw-swap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.pw-swap-option {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--card);
+  min-height: 72px;
+}
+
+.pw-swap-option:hover,
+.pw-swap-option:focus-visible {
+  border-color: var(--sage-text);
+}
+
+.pw-swap-option__thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  background: var(--mist);
+  border: 1px solid var(--line);
+}
+
+.pw-swap-option__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pw-complete-slot {
+  margin-top: 8px;
+}
+
+.pw-nutrition-hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-width: 0;
 }
