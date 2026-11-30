@@ -1,7 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MEAL_BY_ID } from '../../content/mealLibrary'
 import { getMealPlanDay } from '../../content/mealPlan30'
-import { dayMacroTotals, resolveMealId } from '../../content/programNutrition'
+import {
+  dayCompletedMacroTotals,
+  dayMacroTotals,
+  dayMealProgress,
+  resolveMealId,
+} from '../../content/programNutrition'
 import {
   MEAL_SLOTS,
   MEAL_SLOT_LABELS,
@@ -9,6 +14,12 @@ import {
 } from '../../content/programTypes'
 import { useAppState } from '../../context/AppStateContext'
 import { Modal } from '../Modal'
+import { CompletionFeedback } from '../ui/CompletionFeedback'
+import { Expandable } from '../ui/Expandable'
+import { MediaImage } from '../ui/MediaImage'
+import { SectionHeader } from '../ui/SectionHeader'
+import { DailyNutritionSummary } from './DailyNutritionSummary'
+import { MealCard } from './MealCard'
 
 type Props = {
   date: string
@@ -20,101 +31,91 @@ export function DayMealsPanel({ date, dayNumber }: Props) {
   const plan = getMealPlanDay(dayNumber)
   const overrides = state.program?.mealOverridesByDate[date] ?? {}
   const completed = state.program?.mealsCompletedByDate[date] ?? {}
-  const totals = dayMacroTotals(dayNumber, overrides)
+  const planned = dayMacroTotals(dayNumber, overrides)
+  const completedTotals = dayCompletedMacroTotals(dayNumber, overrides, completed)
+  const progress = dayMealProgress(dayNumber, overrides, completed)
   const [recipeSlot, setRecipeSlot] = useState<MealSlot | null>(null)
   const [swapSlot, setSwapSlot] = useState<MealSlot | null>(null)
+  const [justCompleted, setJustCompleted] = useState<MealSlot | null>(null)
+
+  useEffect(() => {
+    if (!justCompleted) return
+    const t = window.setTimeout(() => setJustCompleted(null), 1600)
+    return () => window.clearTimeout(t)
+  }, [justCompleted])
 
   if (!plan) {
     return (
-      <section className="panel">
-        <h2>Alimentazione</h2>
+      <section className="pw-card">
+        <SectionHeader title="Alimentazione" />
         <p className="muted">Programma alimentare non disponibile per questo giorno.</p>
       </section>
     )
   }
 
-  const recipeId = recipeSlot ? resolveMealId(dayNumber, recipeSlot, overrides) : undefined
+  const recipeId = recipeSlot
+    ? resolveMealId(dayNumber, recipeSlot, overrides)
+    : undefined
   const recipe = recipeId ? MEAL_BY_ID[recipeId] : undefined
 
   return (
-    <section className="panel fade-in">
-      <div className="section-title">
-        <h2>Alimentazione del giorno</h2>
-        <span className="muted tiny">{plan.title}</span>
-      </div>
-      {plan.note && <p className="lede">{plan.note}</p>}
-      <p className="muted tiny" style={{ marginBottom: 12 }}>
-        Valori nutrizionali stimati dagli ingredienti, non una prescrizione.
-      </p>
+    <div className="stack">
+      <DailyNutritionSummary
+        planned={planned}
+        completed={completedTotals}
+        mealsDone={progress.done}
+        mealsTotal={progress.total}
+        dayTitle={plan.title}
+      />
 
-      <ul className="list-plain stack" style={{ gap: 10 }}>
-        {MEAL_SLOTS.map((slot) => {
-          const mealId = resolveMealId(dayNumber, slot, overrides)
-          if (!mealId) return null
-          const meal = MEAL_BY_ID[mealId]
-          if (!meal) return null
-          const isDone = completed[slot] === true
-          const isOverride = Boolean(overrides[slot])
-          return (
-            <li key={slot} className="metric" style={{ textAlign: 'left' }}>
-              <div className="section-title" style={{ marginBottom: 6 }}>
-                <strong>{MEAL_SLOT_LABELS[slot]}</strong>
-                <label className="tiny" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                  <input
-                    type="checkbox"
-                    checked={isDone}
-                    onChange={(e) => setMealCompleted(date, slot, e.target.checked)}
-                  />
-                  Fatto
-                </label>
-              </div>
-              <div>{meal.name}</div>
-              <p className="muted tiny" style={{ marginTop: 4 }}>
-                ~{meal.macros.kcal} kcal · P {meal.macros.proteinG}g · C{' '}
-                {meal.macros.carbsG}g · G {meal.macros.fatG}g
-                {isOverride ? ' · sostituito' : ''}
-              </p>
-              <div className="btn-row" style={{ marginTop: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => setRecipeSlot(slot)}
-                >
-                  Ricetta
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => setSwapSlot(slot)}
-                >
-                  Sostituisci
-                </button>
-                {isOverride && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    onClick={() => setMealOverride(date, slot, null)}
-                  >
-                    Ripristina
-                  </button>
-                )}
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+      <section className="pw-card fade-in">
+        <SectionHeader
+          title="Pasti del giorno"
+          eyebrow="Menu"
+          meta={plan.note ? undefined : `${progress.done}/${progress.total} fatti`}
+        />
+        {plan.note ? <p className="lede">{plan.note}</p> : null}
+        <p className="muted tiny" style={{ marginBottom: 12 }}>
+          Valori nutrizionali stimati dagli ingredienti, non una prescrizione.
+        </p>
 
-      <div className="metric-row" style={{ marginTop: 14 }}>
-        <div className="metric">
-          <div className="label">Totale stimato</div>
-          <div className="value" style={{ fontSize: '1.1rem' }}>
-            {totals.kcal} kcal
-          </div>
-          <p className="tiny muted">
-            P {totals.proteinG}g · C {totals.carbsG}g · G {totals.fatG}g
-          </p>
-        </div>
-      </div>
+        <ul className="pw-meal-list">
+          {MEAL_SLOTS.map((slot) => {
+            const mealId = resolveMealId(dayNumber, slot, overrides)
+            if (!mealId) return null
+            const meal = MEAL_BY_ID[mealId]
+            if (!meal) return null
+            const isDone = completed[slot] === true
+            const isOverride = Boolean(overrides[slot])
+            return (
+              <li key={slot}>
+                <MealCard
+                  slot={slot}
+                  meal={meal}
+                  done={isDone}
+                  isOverride={isOverride}
+                  onToggleDone={(next) => {
+                    setMealCompleted(date, slot, next)
+                    setJustCompleted(next ? slot : null)
+                  }}
+                  onOpenRecipe={() => setRecipeSlot(slot)}
+                  onSwap={() => setSwapSlot(slot)}
+                  onRestore={
+                    isOverride
+                      ? () => setMealOverride(date, slot, null)
+                      : undefined
+                  }
+                />
+                {justCompleted === slot ? (
+                  <div className="pw-complete-slot">
+                    <CompletionFeedback message={`${MEAL_SLOT_LABELS[slot]} completato`} />
+                  </div>
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
 
       <Modal
         open={recipeSlot != null && Boolean(recipe)}
@@ -123,28 +124,35 @@ export function DayMealsPanel({ date, dayNumber }: Props) {
       >
         {recipe && (
           <div className="stack">
+            <div className="pw-recipe-hero">
+              <MediaImage kind="recipe" id={recipe.id} label={recipe.name} lazy={false} />
+            </div>
             <p className="lede">{recipe.description}</p>
             <p className="muted tiny">Preparazione ~{recipe.prepMinutes} min</p>
-            <h3 style={{ fontSize: '1rem' }}>Ingredienti</h3>
-            <ul className="list-plain">
-              {recipe.ingredients.map((i) => (
-                <li key={i.name}>
-                  {i.name}: {i.amount}
-                </li>
-              ))}
-            </ul>
-            <h3 style={{ fontSize: '1rem' }}>Procedimento</h3>
-            <ol style={{ paddingLeft: 18, margin: 0 }}>
-              {recipe.steps.map((s) => (
-                <li key={s} style={{ marginBottom: 6 }}>
-                  {s}
-                </li>
-              ))}
-            </ol>
             <p className="muted tiny">
               ~{recipe.macros.kcal} kcal · P {recipe.macros.proteinG}g · C{' '}
               {recipe.macros.carbsG}g · G {recipe.macros.fatG}g
             </p>
+
+            <Expandable title="Ingredienti" defaultOpen>
+              <ul className="list-plain">
+                {recipe.ingredients.map((i) => (
+                  <li key={i.name}>
+                    {i.name}: {i.amount}
+                  </li>
+                ))}
+              </ul>
+            </Expandable>
+
+            <Expandable title="Preparazione" defaultOpen>
+              <ol style={{ paddingLeft: 18, margin: 0 }}>
+                {recipe.steps.map((s) => (
+                  <li key={s} style={{ marginBottom: 6 }}>
+                    {s}
+                  </li>
+                ))}
+              </ol>
+            </Expandable>
           </div>
         )}
       </Modal>
@@ -158,9 +166,9 @@ export function DayMealsPanel({ date, dayNumber }: Props) {
           <div className="stack">
             <p className="lede">
               Alternative per {MEAL_SLOT_LABELS[swapSlot]}. I totali si aggiornano
-              subito.
+              subito con i valori della ricetta scelta.
             </p>
-            <ul className="list-plain">
+            <ul className="pw-swap-list">
               {(plan.alternatives[swapSlot] ?? []).map((altId) => {
                 const alt = MEAL_BY_ID[altId]
                 if (!alt) return null
@@ -168,14 +176,24 @@ export function DayMealsPanel({ date, dayNumber }: Props) {
                   <li key={altId}>
                     <button
                       type="button"
-                      className="btn btn-secondary"
-                      style={{ width: '100%', justifyContent: 'flex-start' }}
+                      className="pw-swap-option"
                       onClick={() => {
                         setMealOverride(date, swapSlot, altId)
                         setSwapSlot(null)
                       }}
                     >
-                      {alt.name} (~{alt.macros.kcal} kcal)
+                      <span className="pw-swap-option__thumb">
+                        <MediaImage kind="recipe" id={alt.id} label={alt.name} />
+                      </span>
+                      <span style={{ minWidth: 0 }}>
+                        <strong style={{ display: 'block', overflowWrap: 'break-word' }}>
+                          {alt.name}
+                        </strong>
+                        <span className="muted tiny">
+                          ~{alt.macros.kcal} kcal · P {alt.macros.proteinG}g · C{' '}
+                          {alt.macros.carbsG}g · G {alt.macros.fatG}g
+                        </span>
+                      </span>
                     </button>
                   </li>
                 )
@@ -187,6 +205,6 @@ export function DayMealsPanel({ date, dayNumber }: Props) {
           </div>
         )}
       </Modal>
-    </section>
+    </div>
   )
 }

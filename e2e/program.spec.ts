@@ -29,30 +29,35 @@ test.describe('programma 30 giorni', () => {
   test('apre il programma del giorno e consulta una ricetta', async ({ page }) => {
     await openApp(page, programSeed())
     await expect(page.getByRole('heading', { name: /Giorno 1 di 30/ })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Alimentazione del giorno' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Pasti del giorno' })).toBeVisible()
     await page.getByRole('button', { name: 'Ricetta' }).first().click()
     await expect(page.getByRole('dialog')).toBeVisible()
-    await expect(page.getByRole('dialog').getByText('Ingredienti')).toBeVisible()
-    await expect(page.getByRole('dialog').getByText('Procedimento')).toBeVisible()
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Ingredienti' })).toBeVisible()
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Preparazione' })).toBeVisible()
   })
 
   test('sostituisce un pasto, completa pasti e persiste dopo refresh', async ({
     page,
   }) => {
     await openApp(page, programSeed())
-    const lunchCard = page.locator('li.metric').filter({ hasText: 'Pranzo' })
+    const lunchCard = page.locator('.pw-meal-card').filter({ hasText: 'Pranzo' })
     await lunchCard.getByRole('button', { name: 'Sostituisci' }).click()
     await expect(page.getByRole('dialog', { name: 'Sostituisci pasto' })).toBeVisible()
-    await page.getByRole('dialog', { name: 'Sostituisci pasto' }).locator('button.btn-secondary').first().click()
-    await expect(lunchCard.getByText(/sostituito/)).toBeVisible()
-    await lunchCard.getByLabel('Fatto').check()
-    await expect(lunchCard.getByLabel('Fatto')).toBeChecked()
+    await page
+      .getByRole('dialog', { name: 'Sostituisci pasto' })
+      .locator('button.pw-swap-option')
+      .first()
+      .click()
+    await expect(lunchCard.getByText(/Sostituito/)).toBeVisible()
+    await lunchCard.getByRole('button', { name: 'Segna come fatto' }).click()
+    await expect(lunchCard.getByText('Completato')).toBeVisible()
+    await expect(lunchCard.getByRole('button', { name: 'Annulla fatto' })).toBeVisible()
 
     await page.reload()
     await expect(page.getByRole('heading', { name: /Giorno 1 di 30/ })).toBeVisible()
-    const lunchAfter = page.locator('li.metric').filter({ hasText: 'Pranzo' })
-    await expect(lunchAfter.getByText(/sostituito/)).toBeVisible()
-    await expect(lunchAfter.getByLabel('Fatto')).toBeChecked()
+    const lunchAfter = page.locator('.pw-meal-card').filter({ hasText: 'Pranzo' })
+    await expect(lunchAfter.getByText(/Sostituito/)).toBeVisible()
+    await expect(lunchAfter.getByText('Completato')).toBeVisible()
 
     const stored = await readStorage(page)
     const program = stored?.program as {
@@ -95,7 +100,9 @@ test.describe('programma 30 giorni', () => {
     await page.getByRole('button', { name: 'Giorno successivo' }).click()
     await expect(page.getByRole('heading', { name: /Giorno 2 di 30/ })).toBeVisible()
     await page.getByRole('button', { name: 'Ricetta' }).first().click()
-    await expect(page.getByRole('dialog').getByRole('heading', { name: 'Ingredienti' })).toBeVisible()
+    await expect(
+      page.getByRole('dialog').getByRole('button', { name: 'Ingredienti' }),
+    ).toBeVisible()
 
     const stored = await readStorage(page)
     expect(stored?.program).toBeTruthy()
