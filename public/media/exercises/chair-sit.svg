@@ -1,7 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Alzarsi e sedersi">
-  <rect width="120" height="120" rx="16" fill="#E8F0EA"/>
-  <path d="M70 56 H96 V92 H70 Z" fill="none" stroke="#74A892" stroke-width="2.5" stroke-linejoin="round"/>
-  <path d="M70 56 V44" stroke="#74A892" stroke-width="2.5" stroke-linecap="round"/>
-  <circle cx="48" cy="30" r="7" fill="none" stroke="#1B4332" stroke-width="2.5"/>
-  <path d="M48 37 L50 58 L42 78 M50 58 L68 62 M42 78 L38 96 M42 78 L58 88" fill="none" stroke="#1B4332" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="Alzarsi e sedersi dalla sedia">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8F0EA"/>
+      <stop offset="55%" stop-color="#F6F3EC"/>
+      <stop offset="100%" stop-color="#DCE8DF"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#74A892" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#74A892" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="320" rx="28" fill="url(#bg)"/>
+  <ellipse cx="160" cy="278" rx="118" ry="22" fill="url(#floor)"/>
+  <g opacity="0.55">
+    <path d="M42 68 C52 48 72 42 78 58 C70 54 58 62 52 78 C48 68 44 70 42 68Z" fill="#A8C5B5"/>
+    <path d="M268 54 C278 40 296 44 292 62 C284 54 276 66 274 82 C270 68 266 62 268 54Z" fill="#74A892" opacity="0.45"/>
+    <circle cx="56" cy="250" r="4" fill="#74A892" opacity="0.35"/>
+    <circle cx="270" cy="246" r="3.5" fill="#A8C5B5" opacity="0.5"/>
+  </g>
+  <!-- chair -->
+  <path d="M196 168 H268 V248 H256 V188 H208 V248 H196 Z" fill="#457060" opacity="0.2" stroke="#1B4332" stroke-width="2"/>
+  <path d="M196 168 H268" stroke="#1B4332" stroke-width="3" stroke-linecap="round"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="148" cy="86" r="20" fill="#E2C4AE" stroke="#1B4332" stroke-width="2.2"/>
+    <path d="M148 106 C140 124 136 148 142 172" fill="none" stroke="#1B4332" stroke-width="10"/>
+    <!-- thighs angled as sitting/rising -->
+    <path d="M142 172 C168 176 196 178 218 176" fill="none" stroke="#1B4332" stroke-width="9"/>
+    <path d="M142 172 C138 206 136 232 134 258" fill="none" stroke="#1B4332" stroke-width="9"/>
+    <!-- arms lightly forward -->
+    <path d="M146 122 C168 134 186 146 200 156" fill="none" stroke="#1B4332" stroke-width="7"/>
+    <path d="M140 126 C128 148 124 170 126 190" fill="none" stroke="#1B4332" stroke-width="7"/>
+    <path d="M138 112 C132 140 138 164 142 172" fill="#74A892" opacity="0.32"/>
+  </g>
+
 </svg>

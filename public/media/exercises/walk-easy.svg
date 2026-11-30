@@ -1,7 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Camminata">
-  <rect width="120" height="120" rx="16" fill="#E8F0EA"/>
-  <circle cx="62" cy="28" r="8" fill="none" stroke="#1B4332" stroke-width="2.5"/>
-  <path d="M62 36 L58 58 L42 72 M58 58 L70 72 M58 58 L52 48 L70 44" fill="none" stroke="#1B4332" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M28 92 H92" stroke="#74A892" stroke-width="2" stroke-linecap="round"/>
-  <path d="M34 86 L40 92 M80 86 L86 92" stroke="#74A892" stroke-width="1.5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="Camminata tranquilla">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8F0EA"/>
+      <stop offset="55%" stop-color="#F6F3EC"/>
+      <stop offset="100%" stop-color="#DCE8DF"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#74A892" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#74A892" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="320" rx="28" fill="url(#bg)"/>
+  <ellipse cx="160" cy="278" rx="118" ry="22" fill="url(#floor)"/>
+  <g opacity="0.55">
+    <path d="M42 68 C52 48 72 42 78 58 C70 54 58 62 52 78 C48 68 44 70 42 68Z" fill="#A8C5B5"/>
+    <path d="M268 54 C278 40 296 44 292 62 C284 54 276 66 274 82 C270 68 266 62 268 54Z" fill="#74A892" opacity="0.45"/>
+    <circle cx="56" cy="250" r="4" fill="#74A892" opacity="0.35"/>
+    <circle cx="270" cy="246" r="3.5" fill="#A8C5B5" opacity="0.5"/>
+  </g>
+  <!-- torso walking -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="168" cy="78" r="22" fill="#E2C4AE" stroke="#1B4332" stroke-width="2.2"/>
+    <path d="M168 100 C150 108 142 140 148 168" fill="none" stroke="#1B4332" stroke-width="10"/>
+    <path d="M148 168 C140 200 136 230 130 256" fill="none" stroke="#1B4332" stroke-width="9"/>
+    <path d="M148 168 C162 198 178 228 196 252" fill="none" stroke="#1B4332" stroke-width="9"/>
+    <!-- arms swing -->
+    <path d="M150 118 C128 140 118 168 112 190" fill="none" stroke="#1B4332" stroke-width="7"/>
+    <path d="M158 120 C176 146 196 160 214 176" fill="none" stroke="#1B4332" stroke-width="7"/>
+    <!-- soft clothing fill suggestion -->
+    <path d="M150 108 C140 130 142 158 148 168 C156 150 164 128 160 110 Z" fill="#74A892" opacity="0.35"/>
+    <!-- ground path -->
+    <path d="M70 268 C120 258 200 258 250 268" fill="none" stroke="#457060" stroke-width="2" opacity="0.35"/>
+  </g>
+
 </svg>

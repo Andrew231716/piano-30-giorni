@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" role="img" aria-label="Allenamento Premium Wellness">
+  <defs>
+    <linearGradient id="hbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8F0EA"/>
+      <stop offset="50%" stop-color="#F6F3EC"/>
+      <stop offset="100%" stop-color="#DCE8DF"/>
+    </linearGradient>
+  </defs>
+  <rect width="360" height="280" rx="24" fill="url(#hbg)"/>
+  <path d="M0 180 C60 150 100 210 160 190 C220 170 260 120 360 140 L360 280 L0 280 Z" fill="#74A892" opacity="0.16"/>
+  <path d="M280 40 C300 20 330 28 324 56 C312 44 300 58 296 80 C290 58 284 48 280 40Z" fill="#A8C5B5" opacity="0.7"/>
+  <path d="M40 50 C56 28 84 34 78 60 C68 50 56 64 50 84 C46 66 42 56 40 50Z" fill="#74A892" opacity="0.45"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="168" cy="78" r="20" fill="#E2C4AE" stroke="#1B4332" stroke-width="2"/>
+    <path d="M168 98 C156 112 150 140 154 170" fill="none" stroke="#1B4332" stroke-width="10"/>
+    <path d="M154 170 C148 206 144 230 140 252" fill="none" stroke="#1B4332" stroke-width="8"/>
+    <path d="M154 170 C170 200 186 226 198 250" fill="none" stroke="#1B4332" stroke-width="8"/>
+    <path d="M158 118 C136 128 120 148 112 168" fill="none" stroke="#1B4332" stroke-width="6"/>
+    <path d="M164 118 C186 126 204 140 218 158" fill="none" stroke="#1B4332" stroke-width="6"/>
+  </g>
+  <circle cx="300" cy="200" r="28" fill="none" stroke="#457060" stroke-width="2" opacity="0.35"/>
+  <circle cx="300" cy="200" r="16" fill="#74A892" opacity="0.25"/>
+</svg>

@@ -1,9 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Respirazione diaframmatica">
-  <rect width="120" height="120" rx="16" fill="#E8F0EA"/>
-  <circle cx="60" cy="34" r="8" fill="none" stroke="#1B4332" stroke-width="2.5"/>
-  <path d="M60 42 V58" stroke="#1B4332" stroke-width="2.5" stroke-linecap="round"/>
-  <ellipse cx="60" cy="72" rx="22" ry="16" fill="none" stroke="#1B4332" stroke-width="2.5"/>
-  <path d="M48 72 Q60 82 72 72" fill="none" stroke="#74A892" stroke-width="2" stroke-linecap="round"/>
-  <path d="M60 88 V98" stroke="#74A892" stroke-width="2" stroke-linecap="round"/>
-  <path d="M52 94 H68" stroke="#74A892" stroke-width="2" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="Respirazione diaframmatica">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8F0EA"/>
+      <stop offset="55%" stop-color="#F6F3EC"/>
+      <stop offset="100%" stop-color="#DCE8DF"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#74A892" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#74A892" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="320" rx="28" fill="url(#bg)"/>
+  <ellipse cx="160" cy="278" rx="118" ry="22" fill="url(#floor)"/>
+  <g opacity="0.55">
+    <path d="M42 68 C52 48 72 42 78 58 C70 54 58 62 52 78 C48 68 44 70 42 68Z" fill="#A8C5B5"/>
+    <path d="M268 54 C278 40 296 44 292 62 C284 54 276 66 274 82 C270 68 266 62 268 54Z" fill="#74A892" opacity="0.45"/>
+    <circle cx="56" cy="250" r="4" fill="#74A892" opacity="0.35"/>
+    <circle cx="270" cy="246" r="3.5" fill="#A8C5B5" opacity="0.5"/>
+  </g>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="160" cy="82" r="22" fill="#E2C4AE" stroke="#1B4332" stroke-width="2.2"/>
+    <path d="M160 104 C148 116 144 146 150 180" fill="none" stroke="#1B4332" stroke-width="11"/>
+    <path d="M150 180 C144 216 140 240 136 262" fill="none" stroke="#1B4332" stroke-width="9"/>
+    <path d="M150 180 C164 216 170 240 176 262" fill="none" stroke="#1B4332" stroke-width="9"/>
+    <!-- hand on belly -->
+    <path d="M156 128 C178 138 196 150 204 168" fill="none" stroke="#1B4332" stroke-width="7"/>
+    <ellipse cx="168" cy="168" rx="28" ry="22" fill="#74A892" opacity="0.28" stroke="#457060" stroke-width="2"/>
+    <circle cx="210" cy="172" r="8" fill="#E2C4AE" stroke="#1B4332" stroke-width="1.8"/>
+    <!-- breath rings -->
+    <ellipse cx="168" cy="168" rx="42" ry="34" fill="none" stroke="#74A892" stroke-width="2" opacity="0.45"/>
+    <ellipse cx="168" cy="168" rx="56" ry="46" fill="none" stroke="#A8C5B5" stroke-width="1.5" opacity="0.35"/>
+    <path d="M152 112 C148 140 152 164 150 180" fill="#74A892" opacity="0.22"/>
+  </g>
+
 </svg>

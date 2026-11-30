@@ -159,7 +159,17 @@ function GuidedWorkoutSessionInner({
       </div>
 
       {phase === 'intro' && (
-        <div className="pw-session__body stack">
+        <div className="pw-session__body pw-session__intro stack">
+          <div className="pw-session__intro-art" aria-hidden="true">
+            <MediaImage
+              kind="decor"
+              id="training-hero"
+              label=""
+              ext="svg"
+              fallback=""
+            />
+          </div>
+          <p className="pw-session__kicker">Pronto quando lo sei tu</p>
           <p className="lede">{plan.title}</p>
           <p className="muted tiny">
             Durata indicativa {plan.durationMinutes} min · {plan.focus}
@@ -173,14 +183,24 @@ function GuidedWorkoutSessionInner({
               const ex = EXERCISE_BY_ID[b.block.exerciseId]
               if (!ex) return null
               return (
-                <li key={b.key}>
-                  <strong>
-                    {i + 1}. {ex.name}
-                  </strong>
-                  <span className="muted tiny">
-                    {' '}
-                    · {formatWorkoutBlockDose(b.block, ex)}
-                  </span>
+                <li key={b.key} className="pw-session__preview-item">
+                  <div className="pw-session__preview-thumb">
+                    <MediaImage
+                      kind="exercise"
+                      id={ex.id}
+                      label={ex.name}
+                      ext="svg"
+                      fallback={ex.name.slice(0, 1)}
+                    />
+                  </div>
+                  <div>
+                    <strong>
+                      {i + 1}. {ex.name}
+                    </strong>
+                    <span className="muted tiny" style={{ display: 'block' }}>
+                      {formatWorkoutBlockDose(b.block, ex)}
+                    </span>
+                  </div>
                 </li>
               )
             })}
@@ -204,14 +224,14 @@ function GuidedWorkoutSessionInner({
       )}
 
       {phase === 'active' && current && exercise && (
-        <div className="pw-session__body stack">
+        <div className="pw-session__body pw-session__active stack" key={current.key}>
           <ProgressBar
             value={index + 1}
             max={blocks.length}
             label={`Esercizio ${index + 1} di ${blocks.length}`}
             valueLabel={`${index + 1}/${blocks.length}`}
           />
-          <div className="pw-session__media">
+          <div className="pw-session__media pw-session__media--hero">
             <MediaImage
               kind="exercise"
               id={exercise.id}

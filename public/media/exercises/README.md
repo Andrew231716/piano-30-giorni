@@ -1,19 +1,20 @@
-# Illustrazioni esercizi — Sprint 3
+# Illustrazioni esercizi — Sprint 3.1
 
-SVG lineari locali (Premium Wellness) per i **7 esercizi attivi**.
+Illustrazioni SVG originali **Premium Wellness Editorial** per i 7 esercizi attivi.
 
-- Nessuna API esterna a runtime.
-- Nessuna fotografia posturale non verificata.
-- Gli esercizi `pending_review` non hanno asset eseguibili: restano fuori dal registry di sessione.
+- Figure umane stilizzate, pose allineate al catalogo esistente.
+- Palette forest / sage / ivory / mist.
+- Nessuna API esterna, nessuna fotografia stock, nessuna licenza sconosciuta.
+- Gli esercizi `pending_review` non hanno illustrazioni eseguibili.
 
-| ID | File | Note |
-|---|---|---|
-| walk-easy | `walk-easy.svg` | Camminata |
-| wall-push | `wall-push.svg` | Piegetti alla parete |
-| heel-slides | `heel-slides.svg` | Scivolamenti tallone |
-| chair-sit | `chair-sit.svg` | Alzarsi/sedersi |
-| shoulder-rolls | `shoulder-rolls.svg` | Circonduzioni spalle |
-| diaphragm-breath | `diaphragm-breath.svg` | Respirazione |
-| march-spot | `march-spot.svg` | Marcia sul posto |
+| ID | File |
+|---|---|
+| walk-easy | `walk-easy.svg` |
+| wall-push | `wall-push.svg` |
+| heel-slides | `heel-slides.svg` |
+| chair-sit | `chair-sit.svg` |
+| shoulder-rolls | `shoulder-rolls.svg` |
+| diaphragm-breath | `diaphragm-breath.svg` |
+| march-spot | `march-spot.svg` |
 
-Stile: tratto Forest `#1B4332` su fondo Mist `#E8F0EA`. Non rappresentano una tecnica clinica prescritta.
+Decor correlati in `/media/decor/`: `training-hero.svg`, `organic-wave.svg`.

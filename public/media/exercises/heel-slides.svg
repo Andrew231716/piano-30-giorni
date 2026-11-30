@@ -1,8 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Scivolamenti tallone">
-  <rect width="120" height="120" rx="16" fill="#E8F0EA"/>
-  <path d="M24 78 H96" stroke="#74A892" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="40" cy="42" r="7" fill="none" stroke="#1B4332" stroke-width="2.5"/>
-  <path d="M40 49 L48 70 L36 78 M48 70 L78 70" fill="none" stroke="#1B4332" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M78 70 L92 70" stroke="#74A892" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3 4"/>
-  <path d="M88 64 L94 70 L88 76" fill="none" stroke="#74A892" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="Scivolamenti del tallone">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8F0EA"/>
+      <stop offset="55%" stop-color="#F6F3EC"/>
+      <stop offset="100%" stop-color="#DCE8DF"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#74A892" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#74A892" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="320" rx="28" fill="url(#bg)"/>
+  <ellipse cx="160" cy="278" rx="118" ry="22" fill="url(#floor)"/>
+  <g opacity="0.55">
+    <path d="M42 68 C52 48 72 42 78 58 C70 54 58 62 52 78 C48 68 44 70 42 68Z" fill="#A8C5B5"/>
+    <path d="M268 54 C278 40 296 44 292 62 C284 54 276 66 274 82 C270 68 266 62 268 54Z" fill="#74A892" opacity="0.45"/>
+    <circle cx="56" cy="250" r="4" fill="#74A892" opacity="0.35"/>
+    <circle cx="270" cy="246" r="3.5" fill="#A8C5B5" opacity="0.5"/>
+  </g>
+  <ellipse cx="160" cy="210" rx="110" ry="14" fill="#74A892" opacity="0.15"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- head -->
+    <circle cx="78" cy="148" r="18" fill="#E2C4AE" stroke="#1B4332" stroke-width="2.2"/>
+    <!-- torso lying -->
+    <path d="M94 152 C120 148 150 150 176 156" fill="none" stroke="#1B4332" stroke-width="11"/>
+    <!-- bent near leg -->
+    <path d="M176 156 C190 140 204 148 210 168 C214 186 206 198 192 200" fill="none" stroke="#1B4332" stroke-width="8"/>
+    <!-- sliding leg extended -->
+    <path d="M176 158 C210 162 246 168 278 172" fill="none" stroke="#1B4332" stroke-width="8"/>
+    <circle cx="282" cy="172" r="7" fill="#E2C4AE" stroke="#1B4332" stroke-width="1.8"/>
+    <!-- arms relaxed -->
+    <path d="M120 154 C118 174 116 190 114 206" fill="none" stroke="#1B4332" stroke-width="6"/>
+    <path d="M140 154 C150 170 158 184 164 198" fill="none" stroke="#1B4332" stroke-width="6"/>
+    <path d="M100 150 C130 146 160 150 176 156" fill="#74A892" opacity="0.28"/>
+    <!-- motion dashed -->
+    <path d="M230 186 C250 186 268 186 286 186" fill="none" stroke="#74A892" stroke-width="2.5" stroke-dasharray="4 5" opacity="0.7"/>
+  </g>
+
 </svg>

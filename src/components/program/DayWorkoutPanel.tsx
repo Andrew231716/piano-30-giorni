@@ -224,8 +224,8 @@ export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
         onClose={() => setDetailId(null)}
       >
         {detail && (
-          <div className="stack">
-            <div className="pw-session__media">
+          <div className="stack pw-exercise-detail">
+            <div className="pw-exercise-detail__media">
               <MediaImage
                 kind="exercise"
                 id={detail.id}
@@ -234,6 +234,15 @@ export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
                 fallback={detail.name.slice(0, 1)}
               />
             </div>
+            {activeBlocks.find((b) => b.block.exerciseId === detail.id) ? (
+              <p className="pw-exercise-card__dose">
+                {formatWorkoutBlockDose(
+                  activeBlocks.find((b) => b.block.exerciseId === detail.id)!
+                    .block,
+                  detail,
+                )}
+              </p>
+            ) : null}
             <p className="lede">{detail.description}</p>
             <Expandable title="Istruzioni" defaultOpen>
               <ol style={{ paddingLeft: 18, margin: 0 }}>

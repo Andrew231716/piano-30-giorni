@@ -1,9 +1,13 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { DayWorkoutPanel } from '../components/program/DayWorkoutPanel'
 import { Badge } from '../components/ui/Badge'
+import { CircularIndicator } from '../components/ui/CircularIndicator'
+import { MediaImage } from '../components/ui/MediaImage'
+import { ProgressBar } from '../components/ui/ProgressBar'
 import { SectionHeader } from '../components/ui/SectionHeader'
+import { EXERCISE_BY_ID } from '../content/exerciseCatalog'
 import { listPendingReviewExercises } from '../content/exerciseSafety'
-import { WORKOUT_PLAN_30 } from '../content/workoutPlan30'
+import { getWorkoutDay, WORKOUT_PLAN_30 } from '../content/workoutPlan30'
 import { useAppState } from '../context/AppStateContext'
 import { getProgramDay } from '../lib/calculations'
 import { addDays, todayIso } from '../lib/dates'
@@ -28,22 +32,81 @@ export function Training() {
   const session = (state.program?.workoutSessions ?? []).find(
     (s) => s.date === browseDate,
   )
+  const plan = getWorkoutDay(browseDay)
+  const exerciseCount = useMemo(() => {
+    if (!plan) return 0
+    return plan.blocks.filter((b) => {
+      const ex = EXERCISE_BY_ID[b.exerciseId]
+      return ex?.status === 'active'
+    }).length
+  }, [plan])
+
+  const completedDays = useMemo(() => {
+    return WORKOUT_PLAN_30.filter((d) => {
+      const date = addDays(profile.startDate, d.dayNumber - 1)
+      return (state.program?.workoutSessions ?? []).some(
+        (s) => s.date === date && s.status === 'completed',
+      )
+    }).length
+  }, [profile.startDate, state.program?.workoutSessions])
 
   return (
-    <div className="stack">
-      <header className="pw-card pw-rise">
-        <SectionHeader
-          title="Allenamento"
-          eyebrow="Premium Wellness"
-          as="h1"
-        />
-        <p className="lede">
-          Sessione guidata sul programma dei 30 giorni: solo esercizi attivi già
-          previsti, senza intensità inventate.
-        </p>
+    <div className="stack pw-training">
+      <header className="pw-training-hero pw-rise">
+        <div className="pw-training-hero__copy">
+          <p className="pw-training-hero__eyebrow">Premium Wellness</p>
+          <h1 className="pw-training-hero__title">Allenamento</h1>
+          <p className="pw-training-hero__lede">
+            Movimento delicato, guidato e coerente con il tuo programma di 30
+            giorni.
+          </p>
+          <div className="pw-training-hero__meta">
+            <CircularIndicator
+              value={browseDay}
+              max={30}
+              label={`${browseDay}/30`}
+              size={84}
+            />
+            <div className="pw-training-hero__summary">
+              <p className="pw-training-hero__day">Giorno {browseDay}</p>
+              <p className="muted tiny">
+                {plan
+                  ? `${plan.kind === 'recovery' ? 'Recupero' : 'Attività'} · ${exerciseCount} esercizi · ~${plan.durationMinutes} min`
+                  : 'Nessuna sessione'}
+              </p>
+              <p className="muted tiny" style={{ marginTop: 6 }}>
+                Sessioni completate nel ciclo: {completedDays}/30
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="pw-training-hero__art" aria-hidden="true">
+          <MediaImage
+            kind="decor"
+            id="training-hero"
+            label="Allenamento"
+            ext="svg"
+            lazy={false}
+            fallback=""
+          />
+        </div>
+        <div className="pw-training-hero__wave" aria-hidden="true">
+          <MediaImage
+            kind="decor"
+            id="organic-wave"
+            label=""
+            ext="svg"
+            fallback=""
+          />
+        </div>
       </header>
 
-      <section className="pw-card fade-in">
+      <section className="pw-card pw-training-nav fade-in">
+        <SectionHeader
+          title="Calendario del movimento"
+          eyebrow="30 giorni"
+          meta={session ? `Oggi selezionato: ${session.status}` : 'Sessione da fare'}
+        />
         <div className="nutrition-day-nav">
           <button
             type="button"
@@ -79,7 +142,7 @@ export function Training() {
           />
         </label>
         <div
-          className="day-picker-grid"
+          className="day-picker-grid pw-training-days"
           role="group"
           aria-label="Seleziona il giorno del programma allenamento"
         >
@@ -104,40 +167,37 @@ export function Training() {
             )
           })}
         </div>
-        {session ? (
-          <p className="muted tiny" style={{ marginTop: 10 }}>
-            Stato registrato per questo giorno:{' '}
-            <Badge
-              tone={
-                session.status === 'completed'
-                  ? 'ok'
-                  : session.status === 'interrupted'
-                    ? 'partial'
-                    : 'neutral'
-              }
-            >
-              {session.status}
-            </Badge>
-          </p>
-        ) : null}
+        <div style={{ marginTop: 14 }}>
+          <ProgressBar
+            value={completedDays}
+            max={30}
+            label="Sessioni completate nel ciclo"
+            valueLabel={`${completedDays}/30`}
+          />
+        </div>
       </section>
 
       <DayWorkoutPanel date={browseDate} dayNumber={browseDay} />
 
-      <section className="pw-card fade-in">
+      <section className="pw-card pw-pending-panel fade-in">
         <SectionHeader
           title="In revisione professionale"
           eyebrow="Non eseguibili"
         />
         <p className="muted tiny">
-          Questi esercizi restano in `pending_review` e non sono proposti nella
+          Questi esercizi restano in attesa di conferma e non sono proposti nella
           sessione guidata.
         </p>
-        <ul className="list-plain" style={{ marginTop: 10 }}>
+        <ul className="list-plain pw-pending-list" style={{ marginTop: 10 }}>
           {pending.map((ex) => (
             <li key={ex.id} className="pw-pending-item">
-              <strong>{ex.name}</strong>
-              <span className="muted tiny"> · {ex.id}</span>
+              <Badge tone="neutral">In revisione</Badge>
+              <div>
+                <strong>{ex.name}</strong>
+                <span className="muted tiny" style={{ display: 'block' }}>
+                  Non disponibile nell’allenamento guidato
+                </span>
+              </div>
             </li>
           ))}
         </ul>

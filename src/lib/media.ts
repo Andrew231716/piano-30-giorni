@@ -67,6 +67,8 @@ export const MEDIA_REGISTRY: Partial<Record<`${MediaKind}:${string}`, string>> =
   'exercise:shoulder-rolls': '/media/exercises/shoulder-rolls.svg',
   'exercise:diaphragm-breath': '/media/exercises/diaphragm-breath.svg',
   'exercise:march-spot': '/media/exercises/march-spot.svg',
+  'decor:training-hero': '/media/decor/training-hero.svg',
+  'decor:organic-wave': '/media/decor/organic-wave.svg',
 }
 
 export function resolveMediaSrc(ref: MediaRef): string | null {

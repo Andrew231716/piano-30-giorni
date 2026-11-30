@@ -817,3 +817,319 @@ h1.pw-section-header__title {
   padding: 6px 0;
   border-bottom: 1px solid var(--line);
 }
+
+/* ===== Sprint 3.1 — Premium Wellness Editorial Training ===== */
+
+.pw-training-hero {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 16px;
+  padding: 20px 18px 18px;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--sage) 22%, transparent), transparent 55%),
+    linear-gradient(160deg, var(--mist), var(--ivory) 55%, var(--card));
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (min-width: 768px) {
+  .pw-training-hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(180px, 0.85fr);
+    align-items: center;
+    padding: 24px 22px;
+  }
+}
+
+.pw-training-hero__eyebrow {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sage-text);
+}
+
+.pw-training-hero__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: clamp(1.85rem, 6vw, 2.35rem);
+  letter-spacing: -0.03em;
+  color: var(--forest);
+  line-height: 1.1;
+}
+
+.pw-training-hero__lede {
+  margin: 10px 0 0;
+  max-width: 34ch;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.pw-training-hero__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  margin-top: 18px;
+}
+
+.pw-training-hero__day {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+.pw-training-hero__art {
+  width: min(100%, 320px);
+  margin: 0 auto;
+  border-radius: calc(var(--radius) - 4px);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--sage) 28%, var(--line));
+  background: var(--mist);
+  aspect-ratio: 360 / 280;
+}
+
+.pw-training-hero__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pw-training-hero__wave {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 8px;
+  height: 28px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.pw-training-hero__wave img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pw-training-nav .day-picker-cell {
+  border-radius: 14px;
+  transition: background var(--dur, 180ms) var(--ease, ease), color var(--dur, 180ms) var(--ease, ease), transform var(--dur, 180ms) var(--ease, ease);
+}
+
+.pw-training-nav .day-picker-cell:hover {
+  transform: translateY(-1px);
+}
+
+.pw-training-nav .day-picker-cell.is-done:not(.active)::after {
+  content: '';
+  display: block;
+  width: 5px;
+  height: 5px;
+  margin: 3px auto 0;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.pw-exercise-card--editorial {
+  display: grid;
+  grid-template-columns: minmax(112px, 38%) 1fr;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--card), color-mix(in srgb, var(--mist) 45%, var(--card)));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 359px) {
+  .pw-exercise-card--editorial {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 768px) {
+  .pw-exercise-card--editorial {
+    grid-template-columns: minmax(160px, 34%) 1fr;
+  }
+}
+
+.pw-exercise-card__media {
+  min-height: 140px;
+  background: var(--mist);
+  border-right: 1px solid var(--line);
+}
+
+@media (max-width: 359px) {
+  .pw-exercise-card__media {
+    min-height: 160px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+.pw-exercise-card__media img {
+  width: 100%;
+  height: 100%;
+  min-height: 140px;
+  object-fit: cover;
+  display: block;
+}
+
+.pw-exercise-card--editorial .pw-exercise-card__body {
+  padding: 14px 14px 16px;
+  gap: 8px;
+}
+
+.pw-exercise-card--editorial .pw-exercise-card__title {
+  font-size: clamp(1.05rem, 3.4vw, 1.22rem);
+}
+
+.pw-exercise-card--editorial .pw-exercise-card__dose {
+  margin: 0;
+  font-weight: 650;
+  color: var(--sage-text);
+  font-size: 0.92rem;
+}
+
+.pw-exercise-card--editorial .pw-exercise-card__desc {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pw-exercise-detail__media {
+  width: min(100%, 280px);
+  margin: 0 auto;
+  aspect-ratio: 1;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--mist);
+}
+
+.pw-exercise-detail__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pw-pending-list {
+  display: grid;
+  gap: 10px;
+}
+
+.pw-pending-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px dashed color-mix(in srgb, var(--sage-text) 35%, var(--line));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--mist) 55%, var(--card));
+}
+
+.pw-session {
+  background:
+    radial-gradient(90% 50% at 50% -10%, color-mix(in srgb, var(--sage) 18%, transparent), transparent 60%),
+    var(--ivory);
+}
+
+.pw-session__intro-art {
+  width: min(100%, 280px);
+  margin: 0 auto 8px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  aspect-ratio: 360 / 220;
+}
+
+.pw-session__intro-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pw-session__kicker {
+  margin: 0;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--sage-text);
+}
+
+.pw-session__preview-item {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pw-session__preview-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--mist);
+}
+
+.pw-session__preview-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pw-session__media--hero {
+  width: min(100%, 280px);
+  aspect-ratio: 1;
+  border-radius: calc(var(--radius) + 4px);
+  box-shadow: var(--shadow-sm);
+}
+
+.pw-session__active {
+  animation: pw-session-step 280ms var(--ease, ease);
+}
+
+@keyframes pw-session-step {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-session__active,
+  .pw-training-nav .day-picker-cell {
+    animation: none;
+    transition: none;
+  }
+  .pw-training-nav .day-picker-cell:hover {
+    transform: none;
+  }
+}
