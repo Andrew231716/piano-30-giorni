@@ -258,9 +258,23 @@ export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
               <CompletionFeedback
                 message={`Sessione registrata: ${existing.status}`}
               />
+              <p className="muted tiny" style={{ marginTop: 6 }} role="note">
+                Registrazione salvata per questa data (stato:{' '}
+                {existing.status}
+                {existing.completedAt
+                  ? ` · ${existing.completedAt.slice(0, 10)}`
+                  : ''}
+                ). Il badge del piano qui sopra indica solo il programma
+                attualmente attivo, non riscrive lo storico.
+              </p>
               {existing.discomfort ? (
                 <p className="muted tiny" style={{ marginTop: 6 }}>
                   Fastidio: {existing.discomfort}
+                </p>
+              ) : null}
+              {existing.notes ? (
+                <p className="muted tiny" style={{ marginTop: 4 }}>
+                  Note: {existing.notes}
                 </p>
               ) : null}
               <div className="btn-row" style={{ marginTop: 10 }}>
