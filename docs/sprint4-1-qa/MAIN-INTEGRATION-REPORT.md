@@ -73,7 +73,7 @@ Non eseguita su device reale — resta `docs/sprint4-1-qa/SAFARI-IOS-CHECKLIST.m
 
 ## 13. Commit finale integrazione
 
-`a59f7f9`
+`94a67ee` (merge `6a09823` + report docs)
 
 ## 14. Giudizio
 
