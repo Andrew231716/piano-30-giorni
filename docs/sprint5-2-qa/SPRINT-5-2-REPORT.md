@@ -14,7 +14,7 @@
 | Voce | Valore |
 |------|--------|
 | Branch | `cursor/sprint-5-2-ux-hardening-986a` |
-| HEAD | _(vedere git log al push)_ |
+| HEAD | `e74305e` |
 
 ## 3. File modificati
 
