@@ -8,7 +8,7 @@
 | HEAD atteso (brief) | `864a641` (antenato confermato) |
 | Tip di partenza effettivo | `b4f94e6` — docs(sprint5.2): sync report tip SHA |
 | Branch di lavoro | `cursor/sprint-5-2-1-autosave-reliability-986a` |
-| Commit finale (tip) | `d9e5678` |
+| Commit finale (tip) | `da881c3` (branch HEAD) |
 | Commit fix | `78ac83b` |
 
 ## Causa effettiva del problema
