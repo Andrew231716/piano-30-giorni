@@ -73,7 +73,10 @@ Non eseguita su device reale — resta `docs/sprint4-1-qa/SAFARI-IOS-CHECKLIST.m
 
 ## 13. Commit finale integrazione
 
-`94a67ee` (merge `6a09823` + report docs)
+`9ac5a53` (merge `6a09823` + report docs)
+
+PR: tentativo `gh pr create` fallito (GraphQL: Resource not accessible by integration).  
+Aprire manualmente: https://github.com/Andrew231716/piano-30-giorni/pull/new/cursor/sprint-4-1-main-integration-986a
 
 ## 14. Giudizio
 
