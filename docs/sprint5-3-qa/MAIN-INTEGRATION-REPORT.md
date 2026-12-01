@@ -7,7 +7,7 @@
 | `main` SHA iniziale (verificato) | `04c2548` — Merge branch `cursor/sprint-4-1-main-integration-986a` |
 | Branch candidato di partenza | `cursor/sprint-5-2-3-release-readiness-986a` @ `f620e2f` |
 | Branch integrazione | `cursor/sprint-5-3-main-integration-986a` |
-| SHA finale integrazione | *(valorizzato dopo commit report)* |
+| SHA finale integrazione | `aff55dd` |
 | Ahead / behind vs `main` | **18 ahead / 0 behind** |
 | Working tree al kickoff | pulito sul branch 5.2.3 |
 
