@@ -13,7 +13,25 @@ import { Modal } from '../Modal'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
+import { LibraryMediaCard } from '../ui/LibraryMediaCard'
 import { SectionHeader } from '../ui/SectionHeader'
+
+const EDITOR_STEPS = [
+  { id: 'info', label: 'Generale' },
+  { id: 'ingredients', label: 'Ingredienti' },
+  { id: 'steps', label: 'Preparazione' },
+  { id: 'media', label: 'Immagine' },
+  { id: 'publish', label: 'Riepilogo' },
+] as const
+
+type EditorStepId = (typeof EDITOR_STEPS)[number]['id']
+
+const COMPLETENESS_IT: Record<string, string> = {
+  complete: 'Dati completi',
+  partial: 'Dati parziali',
+  missing: 'Dati non disponibili',
+  incomplete: 'Dati incompleti',
+}
 
 type Draft = {
   id?: string
@@ -90,6 +108,7 @@ export function RecipeLibraryPanel() {
   )
   const [editorOpen, setEditorOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [editorStep, setEditorStep] = useState<EditorStepId>('info')
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [errors, setErrors] = useState<string[]>([])
   const [success, setSuccess] = useState<string | null>(null)
@@ -122,14 +141,20 @@ export function RecipeLibraryPanel() {
   function openCreate() {
     setDraft(emptyDraft())
     setErrors([])
+    setEditorStep('info')
     setEditorOpen(true)
   }
 
   function openEdit(r: UserRecipe) {
     setDraft(recipeToDraft(r))
     setErrors([])
+    setEditorStep('info')
     setEditorOpen(true)
   }
+
+  const completenessLabel =
+    COMPLETENESS_IT[nutrition.completeness] ??
+    `Stato nutrizionale: ${nutrition.completeness}`
 
   function moveItem<T>(list: T[], index: number, dir: -1 | 1): T[] {
     const next = [...list]
@@ -218,8 +243,8 @@ export function RecipeLibraryPanel() {
           nutrizionali si calcolano solo da dati verificati.
         </p>
 
-        <div className="row" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-          <label className="field" style={{ flex: '1 1 160px', margin: 0 }}>
+        <div className="pw-library-toolbar">
+          <label className="field">
             <span className="sr-only">Cerca ricetta</span>
             <input
               type="search"
@@ -229,7 +254,7 @@ export function RecipeLibraryPanel() {
               aria-label="Cerca ricetta per nome"
             />
           </label>
-          <label className="field" style={{ flex: '0 1 140px', margin: 0 }}>
+          <label className="field" style={{ flex: '0 1 140px' }}>
             <span className="sr-only">Stato</span>
             <select
               value={statusFilter}
@@ -272,16 +297,19 @@ export function RecipeLibraryPanel() {
             }
           />
         ) : (
-          <ul className="list-plain pw-food-list">
+          <ul className="pw-library-grid">
             {recipes.map((r) => (
-              <li key={r.id} className="pw-food-row">
-                <div style={{ minWidth: 0 }}>
-                  <strong style={{ display: 'block' }}>{r.name}</strong>
-                  <span className="muted tiny">
-                    {r.category} · ~{r.macros.kcal} kcal · {r.servings} porz. ·{' '}
-                    {r.prepMinutes} min
-                  </span>
-                  <div style={{ marginTop: 4 }}>
+              <li key={r.id}>
+                <LibraryMediaCard
+                  title={r.name}
+                  mediaAssetId={r.mediaAssetId}
+                  subtitle={`${r.category} · ${r.servings} porz. · ${r.prepMinutes} min`}
+                  meta={
+                    r.status === 'active'
+                      ? `~${r.macros.kcal} kcal (dichiarate/calcolate)`
+                      : 'Macro non presentati come verificati al 100% in bozza'
+                  }
+                  badge={
                     <Badge
                       tone={
                         r.status === 'active'
@@ -293,62 +321,67 @@ export function RecipeLibraryPanel() {
                     >
                       {STATUS_LABEL[r.status]}
                     </Badge>
-                  </div>
-                </div>
-                <div className="row" style={{ gap: 6, flexWrap: 'wrap', flexShrink: 0 }}>
-                  <Button variant="ghost" onClick={() => openEdit(r)}>
-                    Modifica
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      const res = duplicateUserRecipe(r.id)
-                      setSuccess(
-                        res.ok ? 'Copia creata come bozza.' : res.errors[0],
-                      )
-                    }}
-                  >
-                    Duplica
-                  </Button>
-                  {r.status !== 'archived' ? (
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        const res = setUserRecipeStatus(r.id, 'archived')
-                        setSuccess(
-                          res.ok ? 'Ricetta archiviata.' : res.errors[0],
-                        )
-                      }}
-                    >
-                      Archivia
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        const res = setUserRecipeStatus(r.id, 'draft')
-                        setSuccess(
-                          res.ok ? 'Ripristinata come bozza.' : res.errors[0],
-                        )
-                      }}
-                    >
-                      Ripristina
-                    </Button>
-                  )}
-                  {r.status === 'draft' ? (
-                    <Button
-                      variant="primary"
-                      onClick={() => {
-                        const res = setUserRecipeStatus(r.id, 'active')
-                        setSuccess(
-                          res.ok ? 'Ricetta pubblicata.' : res.errors[0],
-                        )
-                      }}
-                    >
-                      Pubblica
-                    </Button>
-                  ) : null}
-                </div>
+                  }
+                  onOpen={() => openEdit(r)}
+                  actions={
+                    <>
+                      <Button variant="primary" onClick={() => openEdit(r)}>
+                        Modifica
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        onClick={() => {
+                          const res = duplicateUserRecipe(r.id)
+                          setSuccess(
+                            res.ok ? 'Copia creata come bozza.' : res.errors[0],
+                          )
+                        }}
+                      >
+                        Duplica
+                      </Button>
+                      {r.status !== 'archived' ? (
+                        <Button
+                          variant="ghost"
+                          onClick={() => {
+                            const res = setUserRecipeStatus(r.id, 'archived')
+                            setSuccess(
+                              res.ok ? 'Ricetta archiviata.' : res.errors[0],
+                            )
+                          }}
+                        >
+                          Archivia
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="ghost"
+                          onClick={() => {
+                            const res = setUserRecipeStatus(r.id, 'draft')
+                            setSuccess(
+                              res.ok
+                                ? 'Ripristinata come bozza.'
+                                : res.errors[0],
+                            )
+                          }}
+                        >
+                          Ripristina
+                        </Button>
+                      )}
+                      {r.status === 'draft' ? (
+                        <Button
+                          variant="secondary"
+                          onClick={() => {
+                            const res = setUserRecipeStatus(r.id, 'active')
+                            setSuccess(
+                              res.ok ? 'Ricetta pubblicata.' : res.errors[0],
+                            )
+                          }}
+                        >
+                          Pubblica
+                        </Button>
+                      ) : null}
+                    </>
+                  }
+                />
               </li>
             ))}
           </ul>
@@ -359,8 +392,29 @@ export function RecipeLibraryPanel() {
         open={editorOpen}
         title={draft.id ? 'Modifica ricetta' : 'Nuova ricetta'}
         onClose={() => setEditorOpen(false)}
+        size="wide"
       >
         <div className="stack">
+          <ol className="pw-stepper" aria-label="Passaggi editor ricetta">
+            {EDITOR_STEPS.map((step) => (
+              <li key={step.id}>
+                <button
+                  type="button"
+                  className={`pw-stepper__btn${editorStep === step.id ? ' is-active' : ''}`}
+                  aria-current={editorStep === step.id ? 'step' : undefined}
+                  onClick={() => setEditorStep(step.id)}
+                >
+                  {step.label}
+                </button>
+              </li>
+            ))}
+          </ol>
+
+          <div
+            className="stack"
+            id="recipe-step-info"
+            hidden={editorStep !== 'info'}
+          >
           <label className="field">
             Nome
             <input
@@ -379,11 +433,6 @@ export function RecipeLibraryPanel() {
               }
             />
           </label>
-          <MediaAssetField
-            label="Foto ricetta"
-            mediaAssetId={draft.mediaAssetId}
-            onChange={(mediaAssetId) => setDraft({ ...draft, mediaAssetId })}
-          />
           <div className="grid-2">
             <label className="field">
               Categoria
@@ -415,8 +464,16 @@ export function RecipeLibraryPanel() {
               />
             </label>
           </div>
+            <Button variant="secondary" onClick={() => setEditorStep('ingredients')}>
+              Continua: Ingredienti
+            </Button>
+            </div>
 
-          <fieldset className="pw-fieldset">
+          <fieldset
+            className="pw-fieldset"
+            id="recipe-step-ingredients"
+            hidden={editorStep !== 'ingredients'}
+          >
             <legend>Ingredienti</legend>
             {draft.ingredients.map((ing, index) => (
               <div key={index} className="pw-ingredient-row">
@@ -531,9 +588,21 @@ export function RecipeLibraryPanel() {
             >
               Aggiungi ingrediente
             </Button>
+            <div className="btn-row" style={{ marginTop: 10 }}>
+              <Button variant="ghost" onClick={() => setEditorStep('info')}>
+                Indietro
+              </Button>
+              <Button variant="secondary" onClick={() => setEditorStep('steps')}>
+                Continua: Preparazione
+              </Button>
+            </div>
           </fieldset>
 
-          <fieldset className="pw-fieldset">
+          <fieldset
+            className="pw-fieldset"
+            id="recipe-step-steps"
+            hidden={editorStep !== 'steps'}
+          >
             <legend>Preparazione</legend>
             {draft.steps.map((step, index) => (
               <div key={index} className="row" style={{ gap: 6, alignItems: 'flex-start' }}>
@@ -597,14 +666,52 @@ export function RecipeLibraryPanel() {
             >
               Aggiungi passo
             </Button>
+            <div className="btn-row" style={{ marginTop: 10 }}>
+              <Button variant="ghost" onClick={() => setEditorStep('ingredients')}>
+                Indietro
+              </Button>
+              <Button variant="secondary" onClick={() => setEditorStep('media')}>
+                Continua: Immagine
+              </Button>
+            </div>
           </fieldset>
 
+            <div
+              className="stack"
+              id="recipe-step-media"
+              hidden={editorStep !== 'media'}
+            >
+              <MediaAssetField
+                label="Foto ricetta"
+                mediaAssetId={draft.mediaAssetId}
+                onChange={(mediaAssetId) =>
+                  setDraft({ ...draft, mediaAssetId })
+                }
+              />
+              <div className="btn-row">
+                <Button variant="ghost" onClick={() => setEditorStep('steps')}>
+                  Indietro
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => setEditorStep('publish')}
+                >
+                  Continua: Riepilogo
+                </Button>
+              </div>
+            </div>
+
+            <div
+              className="stack"
+              id="recipe-step-publish"
+              hidden={editorStep !== 'publish'}
+            >
           <section className="pw-card" style={{ margin: 0 }}>
-            <h3 className="pw-empty__title" style={{ fontSize: '1.05rem' }}>
-              Valori nutrizionali
+            <h3 className="pw-section-header__title" style={{ fontSize: '1.05rem' }}>
+              Riepilogo nutrizionale
             </h3>
             <p className="muted tiny">
-              Completeness: {nutrition.completeness} · collegati{' '}
+              {completenessLabel} · alimenti collegati{' '}
               {nutrition.linkedCount}/{nutrition.totalCount}
             </p>
             {nutrition.completeness !== 'complete' ? (
@@ -665,6 +772,21 @@ export function RecipeLibraryPanel() {
           </section>
 
           {errors.length > 0 ? (
+            <ul className="field error" role="alert">
+              {errors.map((err) => (
+                <li key={err}>{err}</li>
+              ))}
+            </ul>
+          ) : null}
+
+          <div className="btn-row">
+            <Button variant="ghost" onClick={() => setEditorStep('media')}>
+              Indietro
+            </Button>
+          </div>
+            </div>
+
+          {errors.length > 0 && editorStep !== 'publish' ? (
             <ul className="field error" role="alert">
               {errors.map((err) => (
                 <li key={err}>{err}</li>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { EXERCISE_BY_ID, getActiveExercises } from '../../content/exerciseCatalog'
 import { useAppState } from '../../context/AppStateContext'
 import type {
@@ -13,6 +13,16 @@ import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { SectionHeader } from '../ui/SectionHeader'
+
+function countProgramExercises(p: CustomProgram): number {
+  const ids = new Set<string>()
+  for (const day of p.trainingDays) {
+    for (const b of day.blocks) {
+      ids.add(`${b.exercise.source}:${b.exercise.id}`)
+    }
+  }
+  return ids.size
+}
 
 const STATUS_LABEL: Record<CustomProgramStatus, string> = {
   draft: 'Bozza',
@@ -69,6 +79,16 @@ export function WorkoutProgramPanel() {
   const [editor, setEditor] = useState<CustomProgram | null>(null)
   const [editDay, setEditDay] = useState(1)
   const [rename, setRename] = useState('')
+  const [saveHint, setSaveHint] = useState<string | null>(null)
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const renameTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (hintTimer.current) clearTimeout(hintTimer.current)
+      if (renameTimer.current) clearTimeout(renameTimer.current)
+    }
+  }, [])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -129,6 +149,13 @@ export function WorkoutProgramPanel() {
     )
   }
 
+  function noteSaved(message = 'Modifiche salvate') {
+    setSaveHint(message)
+    setErrors([])
+    if (hintTimer.current) clearTimeout(hintTimer.current)
+    hintTimer.current = setTimeout(() => setSaveHint(null), 1400)
+  }
+
   function saveDayPatch(
     program: CustomProgram,
     dayNumber: number,
@@ -146,7 +173,7 @@ export function WorkoutProgramPanel() {
       trainingDays: nextDays,
     })
     if (!result.ok) flashErr(result.errors)
-    else flashOk('Giorno aggiornato.')
+    else noteSaved()
   }
 
   function currentDay(
@@ -211,8 +238,8 @@ export function WorkoutProgramPanel() {
           validazioni di sicurezza — non è un’approvazione clinica automatica.
         </p>
 
-        <div className="row" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-          <label className="field" style={{ flex: '1 1 160px', margin: 0 }}>
+        <div className="pw-library-toolbar">
+          <label className="field">
             <span className="sr-only">Cerca programma</span>
             <input
               type="search"
@@ -222,7 +249,7 @@ export function WorkoutProgramPanel() {
               aria-label="Cerca programma"
             />
           </label>
-          <label className="field" style={{ flex: '0 1 140px', margin: 0 }}>
+          <label className="field">
             <span className="sr-only">Filtra stato</span>
             <select
               value={statusFilter}
@@ -278,68 +305,72 @@ export function WorkoutProgramPanel() {
             }
           />
         ) : (
-          <ul className="list-plain pw-food-list">
-            {filtered.map((p) => (
-              <li key={p.id} className="pw-food-row">
-                <div style={{ minWidth: 0 }}>
-                  <strong style={{ display: 'block' }}>{p.name}</strong>
-                  <span className="muted tiny">
-                    {p.trainingDays.length} giorni definiti · {p.durationDays}{' '}
-                    previsti
-                    {p.description ? ` · ${p.description.slice(0, 80)}` : ''}
-                  </span>
-                </div>
-                <div className="btn-row" style={{ flexWrap: 'wrap', gap: 6 }}>
-                  <Badge tone={STATUS_TONE[p.status]}>
-                    {STATUS_LABEL[p.status]}
-                  </Badge>
-                  <Button
-                    variant="secondary"
-                    onClick={() => openEditor(p)}
-                    disabled={p.status === 'archived'}
-                  >
-                    Organizza
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      const r = duplicateTrainingProgram(p.id)
-                      if (!r.ok) flashErr(r.errors)
-                      else flashOk('Programma duplicato come bozza.')
-                    }}
-                  >
-                    Duplica
-                  </Button>
-                  {p.status !== 'active' && p.status !== 'archived' ? (
+          <ul className="pw-program-grid">
+            {filtered.map((p) => {
+              const exerciseCount = countProgramExercises(p)
+              const dayCount = p.trainingDays.length || p.durationDays
+              return (
+                <li key={p.id} className="pw-program-card">
+                  <div className="pw-program-card__top">
+                    <h3 className="pw-program-card__title">{p.name}</h3>
+                    <Badge tone={STATUS_TONE[p.status]}>
+                      {STATUS_LABEL[p.status]}
+                      {p.status === 'active' ? ' · in uso' : ''}
+                    </Badge>
+                  </div>
+                  <p className="muted tiny" style={{ margin: '4px 0 10px' }}>
+                    {dayCount} giornate · {exerciseCount} esercizi unici
+                    {p.description ? ` · ${p.description.slice(0, 90)}` : ''}
+                  </p>
+                  <div className="btn-row" style={{ flexWrap: 'wrap', gap: 6 }}>
                     <Button
                       variant="primary"
-                      onClick={() => {
-                        const r = activateTrainingProgram(p.id)
-                        if (!r.ok) flashErr(r.errors)
-                        else
-                          flashOk(
-                            'Programma attivato. Sostituisce il piano built-in in Allenamento.',
-                          )
-                      }}
+                      onClick={() => openEditor(p)}
+                      disabled={p.status === 'archived'}
                     >
-                      Attiva
+                      Organizza
                     </Button>
-                  ) : null}
-                  {p.status !== 'archived' ? (
                     <Button
                       variant="ghost"
                       onClick={() => {
-                        const r = archiveTrainingProgram(p.id)
+                        const r = duplicateTrainingProgram(p.id)
                         if (!r.ok) flashErr(r.errors)
-                        else flashOk('Programma archiviato.')
+                        else flashOk('Programma duplicato come bozza.')
                       }}
                     >
-                      Archivia
+                      Duplica
                     </Button>
-                  ) : null}
-                </div>
-              </li>
-            ))}
+                    {p.status !== 'active' && p.status !== 'archived' ? (
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          const r = activateTrainingProgram(p.id)
+                          if (!r.ok) flashErr(r.errors)
+                          else
+                            flashOk(
+                              'Programma attivato. Sostituisce il piano built-in in Allenamento.',
+                            )
+                        }}
+                      >
+                        Attiva
+                      </Button>
+                    ) : null}
+                    {p.status !== 'archived' ? (
+                      <Button
+                        variant="ghost"
+                        onClick={() => {
+                          const r = archiveTrainingProgram(p.id)
+                          if (!r.ok) flashErr(r.errors)
+                          else flashOk('Programma archiviato.')
+                        }}
+                      >
+                        Archivia
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>
@@ -399,35 +430,44 @@ export function WorkoutProgramPanel() {
           setEditor(null)
           refreshEditor('')
         }}
+        size="wide"
       >
         {liveEditor ? (
           <div className="stack">
-            <Badge tone={STATUS_TONE[liveEditor.status]}>
-              {STATUS_LABEL[liveEditor.status]}
-            </Badge>
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Badge tone={STATUS_TONE[liveEditor.status]}>
+                {STATUS_LABEL[liveEditor.status]}
+                {liveEditor.status === 'active' ? ' · in uso' : ''}
+              </Badge>
+              {saveHint ? (
+                <span className="ok tiny" role="status">
+                  {saveHint}
+                </span>
+              ) : null}
+            </div>
             <p className="muted tiny">
-              WORKOUT_PLAN_30 non viene modificato. Se attivi questo piano,
-              sostituisce solo la vista giornaliera finché resta active.
+              Il piano built-in non viene modificato. Se attivi questo programma,
+              sostituisce solo la vista giornaliera finché resta attivo.
             </p>
             <label className="field">
               Nome programma
               <input
                 value={rename}
-                onChange={(e) => setRename(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value
+                  setRename(next)
+                  if (renameTimer.current) clearTimeout(renameTimer.current)
+                  setSaveHint('Salvataggio nome…')
+                  renameTimer.current = setTimeout(() => {
+                    const r = updateTrainingProgram(liveEditor.id, {
+                      name: next,
+                    })
+                    if (!r.ok) flashErr(r.errors)
+                    else noteSaved('Nome aggiornato')
+                  }, 450)
+                }}
               />
             </label>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                const r = updateTrainingProgram(liveEditor.id, {
-                  name: rename,
-                })
-                if (!r.ok) flashErr(r.errors)
-                else flashOk('Nome aggiornato.')
-              }}
-            >
-              Salva nome
-            </Button>
 
             <label className="field">
               Giorno
@@ -527,19 +567,15 @@ export function WorkoutProgramPanel() {
                   {day.blocks.length === 0 ? (
                     <p className="muted tiny">Nessun esercizio in questo giorno.</p>
                   ) : (
-                    <ul className="list-plain">
+                    <ul className="pw-reorder-list">
                       {day.blocks.map((b, i) => (
                         <li
                           key={`${b.exercise.id}-${i}`}
-                          className="pw-food-row"
-                          style={{ marginBottom: 6 }}
+                          className="pw-reorder-row"
                         >
-                          <div>
+                          <div className="pw-reorder-row__body">
                             <strong>{resolveBlockName(b)}</strong>
-                            <span
-                              className="muted tiny"
-                              style={{ display: 'block' }}
-                            >
+                            <span className="muted tiny" style={{ display: 'block' }}>
                               {b.sets != null ? `${b.sets}×` : ''}
                               {b.reps ?? ''}
                               {b.restSeconds != null
@@ -553,9 +589,9 @@ export function WorkoutProgramPanel() {
                                 : ''}
                             </span>
                           </div>
-                          <div className="btn-row" style={{ gap: 4 }}>
+                          <div className="pw-reorder-row__actions">
                             <Button
-                              variant="ghost"
+                              variant="secondary"
                               onClick={() => moveBlock(liveEditor, i, -1)}
                               disabled={i === 0}
                               aria-label="Sposta su"
@@ -563,7 +599,7 @@ export function WorkoutProgramPanel() {
                               ↑
                             </Button>
                             <Button
-                              variant="ghost"
+                              variant="secondary"
                               onClick={() => moveBlock(liveEditor, i, 1)}
                               disabled={i === day.blocks.length - 1}
                               aria-label="Sposta giù"
@@ -571,7 +607,7 @@ export function WorkoutProgramPanel() {
                               ↓
                             </Button>
                             <Button
-                              variant="ghost"
+                              variant="danger"
                               onClick={() => removeBlock(liveEditor, i)}
                             >
                               Rimuovi

@@ -1,11 +1,12 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Badge } from './Badge'
 import { CircularIndicator } from './CircularIndicator'
 import { CompletionFeedback } from './CompletionFeedback'
 import { EmptyState } from './EmptyState'
 import { Expandable } from './Expandable'
+import { LibraryMediaCard } from './LibraryMediaCard'
 import { MediaImage } from './MediaImage'
 import { ProgressBar } from './ProgressBar'
 import { SectionHeader } from './SectionHeader'
@@ -83,5 +84,25 @@ describe('Premium Wellness UI primitives', () => {
     expect(screen.getByText('Nessun dato')).toBeInTheDocument()
     expect(screen.getByText('Pasto completato')).toBeInTheDocument()
     expect(screen.getByLabelText('Caricamento scheda')).toBeInTheDocument()
+  })
+
+  it('LibraryMediaCard mostra placeholder e azioni', async () => {
+    const user = userEvent.setup()
+    const onOpen = vi.fn()
+    render(
+      <LibraryMediaCard
+        title="Petto pollo"
+        subtitle="Proteine"
+        meta="110 kcal / 100 g"
+        onOpen={onOpen}
+        actions={<button type="button">Modifica</button>}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: 'Petto pollo' })).toBeInTheDocument()
+    expect(screen.getByText('Proteine')).toBeInTheDocument()
+    expect(screen.getByText('110 kcal / 100 g')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Apri Petto pollo' }))
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Modifica' })).toBeInTheDocument()
   })
 })

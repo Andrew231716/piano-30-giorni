@@ -329,7 +329,7 @@ test.describe('Sprint 3.2 — verifica finale pre-merge', () => {
     await expect(page.getByRole('button', { name: 'Attiva' })).toHaveCount(0)
 
     // Archivia esercizio non referenziato (draft)
-    const draftRow = page.locator('.pw-food-row', {
+    const draftRow = page.locator('.pw-library-card', {
       hasText: 'Respiro e2e draft',
     })
     await draftRow.getByRole('button', { name: 'Archivia' }).click()

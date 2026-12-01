@@ -14,7 +14,18 @@ import { Modal } from '../Modal'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
+import { LibraryMediaCard } from '../ui/LibraryMediaCard'
+import { MediaImage } from '../ui/MediaImage'
 import { SectionHeader } from '../ui/SectionHeader'
+
+const CONSTRAINT_LABELS: Record<string, string> = {
+  'no-jump': 'Niente salti',
+  'no-load': 'Niente carichi',
+  'no-twist': 'Niente torsioni',
+  'no-crunch': 'Niente crunch',
+  'no-run': 'Niente corsa',
+  'bodyweight-only': 'Solo corpo libero',
+}
 
 const ALL_CONSTRAINTS: ExerciseConstraint[] = [
   'no-jump',
@@ -280,8 +291,8 @@ export function ExerciseLibraryPanel() {
           attivazione esplicita — mai in automatico.
         </p>
 
-        <div className="row" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-          <label className="field" style={{ flex: '1 1 160px', margin: 0 }}>
+        <div className="pw-library-toolbar">
+          <label className="field">
             <span className="sr-only">Cerca esercizio</span>
             <input
               type="search"
@@ -291,7 +302,7 @@ export function ExerciseLibraryPanel() {
               aria-label="Cerca esercizio per nome"
             />
           </label>
-          <label className="field" style={{ flex: '0 1 140px', margin: 0 }}>
+          <label className="field">
             <span className="sr-only">Filtra per stato</span>
             <select
               value={statusFilter}
@@ -308,7 +319,7 @@ export function ExerciseLibraryPanel() {
               ))}
             </select>
           </label>
-          <label className="field" style={{ flex: '0 1 140px', margin: 0 }}>
+          <label className="field">
             <span className="sr-only">Filtra per categoria</span>
             <select
               value={categoryFilter}
@@ -362,117 +373,122 @@ export function ExerciseLibraryPanel() {
             }
           />
         ) : (
-          <ul className="list-plain pw-food-list">
+          <ul className="pw-library-grid">
             {exercises.map((ex) => {
               const why = explainExerciseNotExecutable(ex)
+              const dose = [
+                ex.durationMinutes != null ? `${ex.durationMinutes} min` : null,
+                ex.sets != null ? `${ex.sets} serie` : null,
+                ex.reps ? `${ex.reps} rip.` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')
               return (
-                <li key={ex.id} className="pw-food-row">
-                  <div style={{ minWidth: 0 }}>
-                    <strong style={{ display: 'block' }}>{ex.name}</strong>
-                    <span className="muted tiny">
-                      {CATEGORY_LABELS[ex.category ?? 'altro']} ·{' '}
-                      {ex.difficulty}
-                      {ex.equipment ? ` · ${ex.equipment}` : ''}
-                    </span>
-                    {why ? (
-                      <span
-                        className="muted tiny"
-                        style={{ display: 'block', marginTop: 4 }}
-                      >
-                        {why}
-                      </span>
-                    ) : (
-                      <span
-                        className="ok tiny"
-                        style={{ display: 'block', marginTop: 4 }}
-                      >
-                        Eseguibile nella sessione guidata (se incluso in un
-                        programma attivo).
-                      </span>
-                    )}
-                  </div>
-                  <div className="btn-row" style={{ flexWrap: 'wrap', gap: 6 }}>
-                    <Badge tone={STATUS_TONE[ex.status]}>
-                      {STATUS_LABEL[ex.status]}
-                    </Badge>
-                    <Button variant="ghost" onClick={() => openDetail(ex)}>
-                      Dettaglio
-                    </Button>
-                    <Button variant="secondary" onClick={() => openEdit(ex)}>
-                      Modifica
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      onClick={() =>
-                        runAction(
-                          () => duplicateUserExerciseById(ex.id),
-                          'Copia creata come bozza.',
-                        )
-                      }
-                    >
-                      Duplica
-                    </Button>
-                    {ex.status === 'draft' ? (
-                      <Button
-                        variant="secondary"
-                        onClick={() =>
-                          runAction(
-                            () => submitUserExerciseReview(ex.id),
-                            'Inviato in revisione.',
-                          )
-                        }
-                      >
-                        Invia in revisione
-                      </Button>
-                    ) : null}
-                    {ex.status === 'pending_review' ? (
-                      <Button
-                        variant="primary"
-                        onClick={() =>
-                          runAction(
-                            () => activateUserExerciseById(ex.id),
-                            'Esercizio attivato.',
-                          )
-                        }
-                      >
-                        Attiva
-                      </Button>
-                    ) : null}
-                    {ex.status === 'archived' ? (
-                      <Button
-                        variant="secondary"
-                        onClick={() =>
-                          runAction(
-                            () => reopenUserExerciseById(ex.id),
-                            'Riapertura come bozza.',
-                          )
-                        }
-                      >
-                        Riapri bozza
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="ghost"
-                        onClick={() =>
-                          runAction(
-                            () => archiveUserExerciseById(ex.id),
-                            'Esercizio archiviato.',
-                          )
-                        }
-                      >
-                        Archivia
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        setDeleteTarget(ex)
-                        setDeleteError(null)
-                      }}
-                    >
-                      Elimina
-                    </Button>
-                  </div>
+                <li key={ex.id}>
+                  <LibraryMediaCard
+                    title={ex.name}
+                    mediaAssetId={ex.mediaAssetId}
+                    subtitle={`${CATEGORY_LABELS[ex.category ?? 'altro']} · ${ex.difficulty}${dose ? ` · ${dose}` : ''}`}
+                    meta={
+                      why ? (
+                        <span className="pw-exec-hint pw-exec-hint--blocked">
+                          Non eseguibile nella sessione guidata — {why}
+                        </span>
+                      ) : (
+                        <span className="pw-exec-hint pw-exec-hint--ok">
+                          Eseguibile nella sessione guidata (se in un programma
+                          attivo). Non implica un parere clinico.
+                        </span>
+                      )
+                    }
+                    badge={
+                      <Badge tone={STATUS_TONE[ex.status]}>
+                        {STATUS_LABEL[ex.status]}
+                      </Badge>
+                    }
+                    onOpen={() => openDetail(ex)}
+                    actions={
+                      <>
+                        <Button variant="ghost" onClick={() => openDetail(ex)}>
+                          Dettaglio
+                        </Button>
+                        <Button variant="primary" onClick={() => openEdit(ex)}>
+                          Modifica
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          onClick={() =>
+                            runAction(
+                              () => duplicateUserExerciseById(ex.id),
+                              'Copia creata come bozza.',
+                            )
+                          }
+                        >
+                          Duplica
+                        </Button>
+                        {ex.status === 'draft' ? (
+                          <Button
+                            variant="secondary"
+                            onClick={() =>
+                              runAction(
+                                () => submitUserExerciseReview(ex.id),
+                                'Inviato in revisione.',
+                              )
+                            }
+                          >
+                            Invia in revisione
+                          </Button>
+                        ) : null}
+                        {ex.status === 'pending_review' ? (
+                          <Button
+                            variant="secondary"
+                            onClick={() =>
+                              runAction(
+                                () => activateUserExerciseById(ex.id),
+                                'Esercizio attivato.',
+                              )
+                            }
+                          >
+                            Attiva
+                          </Button>
+                        ) : null}
+                        {ex.status === 'archived' ? (
+                          <Button
+                            variant="secondary"
+                            onClick={() =>
+                              runAction(
+                                () => reopenUserExerciseById(ex.id),
+                                'Riapertura come bozza.',
+                              )
+                            }
+                          >
+                            Riapri bozza
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            onClick={() =>
+                              runAction(
+                                () => archiveUserExerciseById(ex.id),
+                                'Esercizio archiviato.',
+                              )
+                            }
+                          >
+                            Archivia
+                          </Button>
+                        )}
+                        <Button
+                          variant="danger"
+                          onClick={() => {
+                            setDeleteTarget(ex)
+                            setDeleteError(null)
+                          }}
+                        >
+                          Elimina
+                        </Button>
+                      </>
+                    }
+                  />
                 </li>
               )
             })}
@@ -484,6 +500,7 @@ export function ExerciseLibraryPanel() {
         open={editorOpen}
         title={draft.id ? 'Modifica esercizio' : 'Nuovo esercizio'}
         onClose={() => setEditorOpen(false)}
+        size="wide"
       >
         <div className="stack">
           <p className="muted tiny">
@@ -726,7 +743,7 @@ export function ExerciseLibraryPanel() {
                     setDraft({ ...draft, constraintsRespected: next })
                   }}
                 />
-                <span className="tiny">{c}</span>
+                <span className="tiny">{CONSTRAINT_LABELS[c] ?? c}</span>
               </label>
             ))}
           </fieldset>
@@ -809,8 +826,19 @@ export function ExerciseLibraryPanel() {
               {detail.safetyNotes.join(' ')}
             </div>
             <p className="muted tiny">
-              Immagine: non ancora disponibile (Sprint 4).
             </p>
+            <div
+              className="pw-media-asset-field__preview"
+              style={{ marginTop: 8 }}
+            >
+              <MediaImage
+                mode="asset"
+                assetId={detail.mediaAssetId}
+                label={detail.name}
+                preferThumb
+                fallback="Nessuna illustrazione"
+              />
+            </div>
           </div>
         ) : null}
       </Modal>

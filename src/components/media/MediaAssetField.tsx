@@ -50,18 +50,7 @@ export function MediaAssetField({
   return (
     <div className="field pw-media-asset-field">
       <span className="pw-media-asset-field__label">{label}</span>
-      <div
-        className="pw-media-asset-field__preview"
-        style={{
-          width: '100%',
-          maxWidth: 220,
-          aspectRatio: '4 / 3',
-          borderRadius: 12,
-          overflow: 'hidden',
-          background:
-            'linear-gradient(145deg, color-mix(in srgb, var(--pw-sage, #8fa88a) 18%, transparent), var(--pw-ivory, #f7f4ef))',
-        }}
-      >
+      <div className="pw-media-asset-field__preview">
         <MediaImage
           mode="asset"
           assetId={mediaAssetId}
@@ -71,8 +60,9 @@ export function MediaAssetField({
         />
       </div>
       <p className="muted tiny" style={{ marginTop: 6 }}>
-        JPEG, PNG o WebP · max {Math.round(MEDIA_LIMITS.maxUploadBytes / (1024 * 1024))}{' '}
-        MB · opzionale
+        JPEG, PNG o WebP · max{' '}
+        {Math.round(MEDIA_LIMITS.maxUploadBytes / (1024 * 1024))} MB ·
+        opzionale
       </p>
       {error ? (
         <p className="err tiny" role="alert">
