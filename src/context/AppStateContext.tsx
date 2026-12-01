@@ -15,6 +15,23 @@ import {
 import { startNewCycleState } from '../lib/cycleArchive'
 import type { ImportResult } from '../lib/backupImport'
 import {
+  buildMediaEnrichedBackup,
+  finalizeMediaImportStateCommit,
+  importBackupWithMedia,
+  rollbackMediaImport,
+  wipeMediaLibrary,
+  type MediaImportResult,
+} from '../lib/mediaLibrary/mediaBackup'
+import {
+  journalUserMessage,
+  recoverInterruptedMediaImport,
+} from '../lib/mediaLibrary/mediaImportJournal'
+import {
+  exportAllMediaRecords,
+  normalizeMediaRecord,
+  replaceAllMediaAssets,
+} from '../lib/mediaLibrary/mediaRepository'
+import {
   clearState,
   createDefaultState,
   didLoadUseFallback,
@@ -82,6 +99,9 @@ type AppContextValue = {
   setTab: (tab: TabId) => void
   selectedPlanDay: number | null
   setSelectedPlanDay: (day: number | null) => void
+  /** Messaggio recovery import media (reload a metà). */
+  mediaRecoveryMessage: string | null
+  clearMediaRecoveryMessage: () => void
   updateProfile: (patch: Partial<UserProfile>) => void
   completeOnboarding: (profile: UserProfile) => void
   getLogForDate: (date: string) => DailyLog
@@ -94,10 +114,18 @@ type AppContextValue = {
   updateWaist: (id: string, patch: Partial<WaistEntry>) => void
   deleteWaist: (id: string) => void
   exportJson: () => string
+  /** Backup V4+media (JSON con mediaBundle base64). */
+  exportJsonWithMedia: () => Promise<string>
   exportCsv: () => string
   /** Valida un backup senza modificare lo stato corrente. */
   validateImport: (json: string) => ImportResult
-  /** Applica uno stato già validato (sostituzione atomica). */
+  /**
+   * Import staged con media IndexedDB.
+   * Compatibile con V1–V4 e con backup v4-media.
+   * Non atomico assoluto tra localStorage e IndexedDB: usa snapshot + rollback.
+   */
+  importBackupWithMediaAsync: (json: string) => Promise<MediaImportResult>
+  /** Applica uno stato già validato (sostituzione atomica localStorage). */
   applyImportedState: (next: AppState) => void
   resetAll: () => void
   startNewCycle: () => void
@@ -207,6 +235,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(() => loadState())
   const [tab, setTab] = useState<TabId>('oggi')
   const [selectedPlanDay, setSelectedPlanDay] = useState<number | null>(null)
+  const [mediaRecoveryMessage, setMediaRecoveryMessage] = useState<string | null>(
+    null,
+  )
   // Se il load ha usato i default per corruzione, non sovrascrivere subito
   // la chiave originale (resta disponibile la copia .corrupt).
   const skipInitialSave = useRef(didLoadUseFallback())
@@ -218,6 +249,31 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }
     saveState(state)
   }, [state])
+
+  /** Ripresa import media interrotto (reload / crash a metà). */
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const result = await recoverInterruptedMediaImport({
+          fromStored: normalizeMediaRecord,
+          replaceAllMediaAssets,
+        })
+        if (cancelled) return
+        const msg = journalUserMessage(result)
+        if (msg) setMediaRecoveryMessage(msg)
+        if (result.ok && result.action === 'applied_pending_state' && result.state) {
+          skipInitialSave.current = false
+          setState(result.state)
+        }
+      } catch {
+        /* non bloccare l’app */
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const updateProfile = useCallback((patch: Partial<UserProfile>) => {
     setState((prev) => ({
@@ -344,11 +400,51 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const exportJson = useCallback(() => exportStateJson(state), [state])
+  const exportJsonWithMedia = useCallback(async () => {
+    return buildMediaEnrichedBackup(exportStateJson(state))
+  }, [state])
   const exportCsv = useCallback(() => exportWeightsCsv(state), [state])
 
   const validateImport = useCallback((json: string): ImportResult => {
     return importBackupJson(json)
   }, [])
+
+  const importBackupWithMediaAsync = useCallback(
+    async (json: string): Promise<MediaImportResult> => {
+      let previous: Awaited<ReturnType<typeof exportAllMediaRecords>> = []
+      try {
+        previous = await exportAllMediaRecords()
+      } catch {
+        previous = []
+      }
+      const result = await importBackupWithMedia(json, { previousMedia: previous })
+      if (!result.ok) return result
+      try {
+        skipInitialSave.current = false
+        setState(result.state)
+        setSelectedPlanDay(null)
+        // saveState parte dall’effect; finalizziamo journal dopo aver
+        // scritto subito anche localStorage per ridurre la finestra di crash.
+        saveState(result.state)
+        await finalizeMediaImportStateCommit()
+        return { ...result, stage: 'state_committed' }
+      } catch (err) {
+        const rb = await rollbackMediaImport(previous)
+        return {
+          ok: false,
+          error: rb.ok
+            ? err instanceof Error
+              ? err.message
+              : 'Applicazione stato fallita; immagini ripristinate.'
+            : `Applicazione stato fallita e rollback immagini non riuscito: ${rb.error}`,
+          stage: rb.ok ? 'rolled_back' : 'rollback_failed',
+          previousStatePreserved: rb.ok,
+          code: rb.ok ? 'state_apply' : 'rollback_failed',
+        }
+      }
+    },
+    [],
+  )
 
   const applyImportedState = useCallback((next: AppState) => {
     skipInitialSave.current = false
@@ -358,6 +454,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const resetAll = useCallback(() => {
     clearState()
+    void wipeMediaLibrary().catch(() => {
+      /* IndexedDB assente: ignora */
+    })
     setState(createDefaultState())
     setTab('oggi')
     setSelectedPlanDay(null)
@@ -1187,6 +1286,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const clearMediaRecoveryMessage = useCallback(() => {
+    setMediaRecoveryMessage(null)
+  }, [])
+
   const value = useMemo<AppContextValue>(
     () => ({
       state,
@@ -1194,6 +1297,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setTab,
       selectedPlanDay,
       setSelectedPlanDay,
+      mediaRecoveryMessage,
+      clearMediaRecoveryMessage,
       updateProfile,
       completeOnboarding,
       getLogForDate,
@@ -1206,8 +1311,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       updateWaist,
       deleteWaist,
       exportJson,
+      exportJsonWithMedia,
       exportCsv,
       validateImport,
+      importBackupWithMediaAsync,
       applyImportedState,
       resetAll,
       startNewCycle,
@@ -1238,6 +1345,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       state,
       tab,
       selectedPlanDay,
+      mediaRecoveryMessage,
+      clearMediaRecoveryMessage,
       updateProfile,
       completeOnboarding,
       getLogForDate,
@@ -1250,8 +1359,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       updateWaist,
       deleteWaist,
       exportJson,
+      exportJsonWithMedia,
       exportCsv,
       validateImport,
+      importBackupWithMediaAsync,
       applyImportedState,
       resetAll,
       startNewCycle,

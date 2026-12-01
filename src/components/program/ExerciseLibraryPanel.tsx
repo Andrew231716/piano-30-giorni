@@ -9,6 +9,7 @@ import {
   type UserExerciseDifficulty,
   type UserExerciseStatus,
 } from '../../lib/personalization/types'
+import { MediaAssetField } from '../media/MediaAssetField'
 import { Modal } from '../Modal'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
@@ -67,6 +68,7 @@ type Draft = {
   limitations: string
   safetyNotes: string[]
   constraintsRespected: ExerciseConstraint[]
+  mediaAssetId?: string
 }
 
 const emptyDraft = (): Draft => ({
@@ -85,6 +87,7 @@ const emptyDraft = (): Draft => ({
   limitations: '',
   safetyNotes: [''],
   constraintsRespected: [...ALL_CONSTRAINTS],
+  mediaAssetId: undefined,
 })
 
 function exerciseToDraft(ex: UserExercise): Draft {
@@ -106,6 +109,7 @@ function exerciseToDraft(ex: UserExercise): Draft {
     limitations: ex.limitations ?? '',
     safetyNotes: ex.safetyNotes.length ? [...ex.safetyNotes] : [''],
     constraintsRespected: [...ex.constraintsRespected],
+    mediaAssetId: ex.mediaAssetId,
   }
 }
 
@@ -217,6 +221,7 @@ export function ExerciseLibraryPanel() {
       category: draft.category,
       notes: draft.notes.trim() || undefined,
       limitations: draft.limitations.trim() || undefined,
+      mediaAssetId: draft.mediaAssetId,
     })
     if (!result.ok) {
       setErrors(result.errors)
@@ -636,6 +641,11 @@ export function ExerciseLibraryPanel() {
               </select>
             </label>
           </div>
+          <MediaAssetField
+            label="Illustrazione esercizio"
+            mediaAssetId={draft.mediaAssetId}
+            onChange={(mediaAssetId) => setDraft({ ...draft, mediaAssetId })}
+          />
           <label className="field">
             Note
             <textarea
