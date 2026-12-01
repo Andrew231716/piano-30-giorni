@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useAppState } from '../../context/AppStateContext'
 import {
   computeRecipeNutritionFromFoods,
@@ -8,6 +8,10 @@ import type {
   UserRecipeIngredient,
   UserRecipeStatus,
 } from '../../lib/personalization/types'
+import {
+  captureBaseline,
+  isDirtyAgainstBaseline,
+} from '../../lib/ux/dirtySnapshot'
 import { MediaAssetField } from '../media/MediaAssetField'
 import { Modal } from '../Modal'
 import { Badge } from '../ui/Badge'
@@ -16,6 +20,7 @@ import { EmptyState } from '../ui/EmptyState'
 import { Expandable } from '../ui/Expandable'
 import { LibraryMediaCard } from '../ui/LibraryMediaCard'
 import { SectionHeader } from '../ui/SectionHeader'
+import { UnsavedChangesDialog } from '../ui/UnsavedChangesDialog'
 
 const EDITOR_STEPS = [
   { id: 'info', label: 'Generale' },
@@ -108,10 +113,12 @@ export function RecipeLibraryPanel() {
     'all',
   )
   const [editorOpen, setEditorOpen] = useState(false)
+  const [confirmCloseOpen, setConfirmCloseOpen] = useState(false)
   const [editorStep, setEditorStep] = useState<EditorStepId>('info')
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [errors, setErrors] = useState<string[]>([])
   const [success, setSuccess] = useState<string | null>(null)
+  const draftBaselineRef = useRef('')
 
   const foodsById = useMemo(
     () => new Map(state.userFoodLibrary.map((f) => [f.id, f])),
@@ -139,17 +146,45 @@ export function RecipeLibraryPanel() {
   }, [state.userRecipeLibrary, query, statusFilter])
 
   function openCreate() {
-    setDraft(emptyDraft())
+    const next = emptyDraft()
+    setDraft(next)
+    draftBaselineRef.current = captureBaseline(next)
     setErrors([])
+    setConfirmCloseOpen(false)
     setEditorStep('info')
     setEditorOpen(true)
   }
 
   function openEdit(r: UserRecipe) {
-    setDraft(recipeToDraft(r))
+    const next = recipeToDraft(r)
+    setDraft(next)
+    draftBaselineRef.current = captureBaseline(next)
     setErrors([])
+    setConfirmCloseOpen(false)
     setEditorStep('info')
     setEditorOpen(true)
+  }
+
+  function isEditorDirty(): boolean {
+    return isDirtyAgainstBaseline(draft, draftBaselineRef.current)
+  }
+
+  function requestCloseEditor() {
+    if (!editorOpen) return
+    if (!isEditorDirty()) {
+      discardEditor()
+      return
+    }
+    setConfirmCloseOpen(true)
+  }
+
+  function discardEditor() {
+    setConfirmCloseOpen(false)
+    setEditorOpen(false)
+    setDraft(emptyDraft())
+    draftBaselineRef.current = ''
+    setErrors([])
+    setEditorStep('info')
   }
 
   const completenessLabel =
@@ -227,7 +262,12 @@ export function RecipeLibraryPanel() {
           ? 'Ricetta pubblicata.'
           : 'Ricetta aggiornata.',
     )
+    draftBaselineRef.current = captureBaseline(draft)
+    setConfirmCloseOpen(false)
     setEditorOpen(false)
+    setDraft(emptyDraft())
+    draftBaselineRef.current = ''
+    setEditorStep('info')
   }
 
   return (
@@ -378,7 +418,7 @@ export function RecipeLibraryPanel() {
       <Modal
         open={editorOpen}
         title={draft.id ? 'Modifica ricetta' : 'Nuova ricetta'}
-        onClose={() => setEditorOpen(false)}
+        onClose={confirmCloseOpen ? () => undefined : requestCloseEditor}
         size="wide"
       >
         <div className="stack">
@@ -803,13 +843,19 @@ export function RecipeLibraryPanel() {
                 Vai a pubblicazione
               </Button>
             ) : null}
-            <Button variant="ghost" onClick={() => setEditorOpen(false)}>
+            <Button variant="ghost" onClick={requestCloseEditor}>
               Chiudi
             </Button>
           </div>
         </div>
       </Modal>
 
+      <UnsavedChangesDialog
+        open={confirmCloseOpen}
+        message="La ricetta ha modifiche non salvate. Se esci ora andranno perse."
+        onDiscard={discardEditor}
+        onContinue={() => setConfirmCloseOpen(false)}
+      />
     </div>
   )
 }

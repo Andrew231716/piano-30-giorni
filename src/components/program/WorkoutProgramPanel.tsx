@@ -2,6 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { EXERCISE_BY_ID, getActiveExercises } from '../../content/exerciseCatalog'
 import { useAppState } from '../../context/AppStateContext'
 import { createDebouncedScheduler } from '../../lib/personalization/debouncedSave'
+import {
+  consumeDeferredAutosaveErrors,
+  notifyAutosaveFailure,
+  onProgramAutosaveFailure,
+  registerProgramAutosaveFlush,
+  type ProgramAutosaveFlushResult,
+} from '../../lib/personalization/programAutosaveRegistry'
 import type {
   CustomProgram,
   CustomProgramStatus,
@@ -9,6 +16,8 @@ import type {
   CustomWorkoutBlock,
   ExerciseRef,
 } from '../../lib/personalization/types'
+
+type SaveResult = { ok: true } | { ok: false; errors: string[] }
 import { Modal } from '../Modal'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
@@ -84,13 +93,19 @@ export function WorkoutProgramPanel() {
   const [rename, setRename] = useState('')
   const [saveHint, setSaveHint] = useState<string | null>(null)
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const dayScheduler = useRef(createDebouncedScheduler(420))
-  const renameScheduler = useRef(createDebouncedScheduler(450))
+  const dayScheduler = useRef(createDebouncedScheduler<SaveResult>(420))
+  const renameScheduler = useRef(createDebouncedScheduler<SaveResult>(450))
   const dayDraftRef = useRef<CustomProgramWorkoutDay | null>(null)
   const renameRef = useRef('')
   const editorIdRef = useRef<string | null>(null)
   const editDayRef = useRef(1)
   const mountedRef = useRef(true)
+  const updateTrainingProgramRef = useRef(updateTrainingProgram)
+  const customProgramsRef = useRef(state.customPrograms)
+  const editorRef = useRef(editor)
+  const flushRef = useRef<(opts?: { allowUi?: boolean }) => ProgramAutosaveFlushResult>(
+    () => ({ ok: true, errors: [], hadPending: false }),
+  )
 
   useEffect(() => {
     dayDraftRef.current = dayDraft
@@ -100,21 +115,50 @@ export function WorkoutProgramPanel() {
   }, [rename])
   useEffect(() => {
     editorIdRef.current = editor?.id ?? null
-  }, [editor?.id])
+    editorRef.current = editor
+  }, [editor])
   useEffect(() => {
     editDayRef.current = editDay
   }, [editDay])
+  useEffect(() => {
+    updateTrainingProgramRef.current = updateTrainingProgram
+  }, [updateTrainingProgram])
+  useEffect(() => {
+    customProgramsRef.current = state.customPrograms
+  }, [state.customPrograms])
+
+  useEffect(() => {
+    const deferred = consumeDeferredAutosaveErrors()
+    if (deferred?.length) {
+      setErrors(deferred)
+      setSuccess(null)
+      setSaveHint(null)
+    }
+    const off = onProgramAutosaveFailure((errs) => {
+      if (!mountedRef.current) return
+      setErrors(errs)
+      setSuccess(null)
+      setSaveHint(null)
+    })
+    return off
+  }, [])
 
   useEffect(() => {
     mountedRef.current = true
     const daySched = dayScheduler.current
     const renameSched = renameScheduler.current
+    registerProgramAutosaveFlush(() => flushRef.current())
+
     return () => {
+      const orphan = flushRef.current({ allowUi: false })
+      if (!orphan.ok) {
+        notifyAutosaveFailure(orphan.errors)
+      }
+      registerProgramAutosaveFlush(null)
       mountedRef.current = false
-      // Flush pending day/rename before unmount; avoid setState dopo unmount.
-      daySched.flush()
-      renameSched.flush()
       if (hintTimer.current) clearTimeout(hintTimer.current)
+      daySched.cancel()
+      renameSched.cancel()
     }
   }, [])
 
@@ -153,7 +197,11 @@ export function WorkoutProgramPanel() {
   }
 
   function openEditor(p: CustomProgram) {
-    flushEditorPending()
+    const flushed = flushEditorPendingWithResult()
+    if (!flushed.ok) {
+      flashErr(flushed.errors)
+      return
+    }
     setEditor(p)
     setRename(p.name)
     setEditDay(1)
@@ -163,7 +211,11 @@ export function WorkoutProgramPanel() {
   }
 
   function closeEditor() {
-    flushEditorPending()
+    const flushed = flushEditorPendingWithResult()
+    if (!flushed.ok) {
+      flashErr(flushed.errors)
+      return
+    }
     setEditor(null)
     setDayDraft(null)
     setSaveHint(null)
@@ -203,32 +255,108 @@ export function WorkoutProgramPanel() {
   function commitDay(
     programId: string,
     day: CustomProgramWorkoutDay,
-    options?: { quiet?: boolean },
-  ) {
+    options?: { quiet?: boolean; allowUi?: boolean },
+  ): SaveResult {
+    const allowUi = options?.allowUi !== false
+    const programs = customProgramsRef.current
     const program =
-      state.customPrograms.find((p) => p.id === programId) ??
-      (editorIdRef.current === programId ? editor : null)
-    if (!program) return
+      programs.find((p) => p.id === programId) ??
+      (editorIdRef.current === programId ? editorRef.current : null)
+    if (!program) {
+      return { ok: false, errors: ['Programma non trovato.'] }
+    }
+    if (program.status === 'archived') {
+      return {
+        ok: false,
+        errors: ['Un programma archiviato non può essere modificato.'],
+      }
+    }
     const days = ensureDays(program)
     const idx = days.findIndex((d) => d.dayNumber === day.dayNumber)
     const nextDays =
       idx >= 0
         ? days.map((d, i) => (i === idx ? day : d))
         : [...days, day].sort((a, b) => a.dayNumber - b.dayNumber)
-    const result = updateTrainingProgram(programId, {
+    const result = updateTrainingProgramRef.current(programId, {
       trainingDays: nextDays,
     })
     if (!result.ok) {
-      if (mountedRef.current) flashErr(result.errors)
-    } else if (!options?.quiet && mountedRef.current) {
+      if (allowUi && mountedRef.current) flashErr(result.errors)
+      return { ok: false, errors: result.errors }
+    }
+    if (!options?.quiet && allowUi && mountedRef.current) {
       noteSaved()
+    }
+    return { ok: true }
+  }
+
+  function commitRename(
+    programId: string,
+    name: string,
+    options?: { allowUi?: boolean },
+  ): SaveResult {
+    const allowUi = options?.allowUi !== false
+    const result = updateTrainingProgramRef.current(programId, { name })
+    if (!result.ok) {
+      if (allowUi && mountedRef.current) flashErr(result.errors)
+      return { ok: false, errors: result.errors }
+    }
+    if (allowUi && mountedRef.current) noteSaved('Nome aggiornato')
+    return { ok: true }
+  }
+
+  function mergeSaveResults(parts: Array<SaveResult | undefined>): SaveResult {
+    const errors: string[] = []
+    for (const part of parts) {
+      if (part && !part.ok) errors.push(...part.errors)
+    }
+    return errors.length > 0 ? { ok: false, errors } : { ok: true }
+  }
+
+  function flushEditorPendingWithResult(options?: {
+    allowUi?: boolean
+  }): ProgramAutosaveFlushResult {
+    const allowUi = options?.allowUi !== false
+    const hadDay = dayScheduler.current.hasPending()
+    const hadRename = renameScheduler.current.hasPending()
+    const hadPending = hadDay || hadRename
+
+    // Annulla i timer e committa dai ref con allowUi esplicito:
+    // così unmount non mostra «salvato» e non fa setState.
+    dayScheduler.current.cancel()
+    renameScheduler.current.cancel()
+
+    const parts: SaveResult[] = []
+    const programId = editorIdRef.current
+    if (hadDay && programId && dayDraftRef.current) {
+      parts.push(
+        commitDay(programId, dayDraftRef.current, {
+          allowUi,
+          quiet: !allowUi,
+        }),
+      )
+    }
+    if (hadRename && programId) {
+      parts.push(
+        commitRename(programId, renameRef.current, { allowUi }),
+      )
+    }
+
+    const merged = mergeSaveResults(parts)
+    if (!merged.ok && allowUi && mountedRef.current) {
+      flashErr(merged.errors)
+      setSaveHint(null)
+    }
+    return {
+      ok: merged.ok,
+      errors: merged.ok ? [] : merged.errors,
+      hadPending,
     }
   }
 
-  function flushEditorPending() {
-    dayScheduler.current.flush()
-    renameScheduler.current.flush()
-  }
+  useEffect(() => {
+    flushRef.current = (opts) => flushEditorPendingWithResult(opts)
+  })
 
   function scheduleDayCommit(nextDay: CustomProgramWorkoutDay) {
     const programId = editorIdRef.current
@@ -236,9 +364,7 @@ export function WorkoutProgramPanel() {
     setDayDraft(nextDay)
     dayDraftRef.current = nextDay
     if (mountedRef.current) setSaveHint('Salvataggio…')
-    dayScheduler.current.schedule(() => {
-      commitDay(programId, nextDay)
-    })
+    dayScheduler.current.schedule(() => commitDay(programId, nextDay))
   }
 
   function patchDayDraft(
@@ -252,14 +378,23 @@ export function WorkoutProgramPanel() {
       setDayDraft(nextDay)
       dayDraftRef.current = nextDay
       dayScheduler.current.cancel()
-      if (programId) commitDay(programId, nextDay)
+      if (programId) {
+        const result = commitDay(programId, nextDay)
+        if (!result.ok && mountedRef.current) {
+          // flash già in commitDay
+        }
+      }
       return
     }
     scheduleDayCommit(nextDay)
   }
 
   function changeEditDay(nextDayNumber: number) {
-    flushEditorPending()
+    const flushed = flushEditorPendingWithResult()
+    if (!flushed.ok) {
+      flashErr(flushed.errors)
+      return
+    }
     const program = liveEditor
     if (!program) return
     setEditDay(nextDayNumber)
@@ -538,14 +673,9 @@ export function WorkoutProgramPanel() {
                   renameRef.current = next
                   const programId = liveEditor.id
                   if (mountedRef.current) setSaveHint('Salvataggio nome…')
-                  renameScheduler.current.schedule(() => {
-                    const r = updateTrainingProgram(programId, { name: next })
-                    if (!r.ok) {
-                      if (mountedRef.current) flashErr(r.errors)
-                    } else if (mountedRef.current) {
-                      noteSaved('Nome aggiornato')
-                    }
-                  })
+                  renameScheduler.current.schedule(() =>
+                    commitRename(programId, next),
+                  )
                 }}
               />
             </label>

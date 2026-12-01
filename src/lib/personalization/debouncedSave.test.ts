@@ -10,8 +10,12 @@ describe('createDebouncedScheduler', () => {
     vi.useFakeTimers()
     const commits: string[] = []
     const s = createDebouncedScheduler(400)
-    s.schedule(() => commits.push('a'))
-    s.schedule(() => commits.push('b'))
+    s.schedule(() => {
+      commits.push('a')
+    })
+    s.schedule(() => {
+      commits.push('b')
+    })
     expect(commits).toEqual([])
     vi.advanceTimersByTime(399)
     expect(commits).toEqual([])
@@ -20,24 +24,30 @@ describe('createDebouncedScheduler', () => {
     expect(s.hasPending()).toBe(false)
   })
 
-  it('flush esegue subito il pending e azzera il timer', () => {
+  it('flush esegue subito il pending e restituisce l’esito', () => {
     vi.useFakeTimers()
-    const commits: string[] = []
-    const s = createDebouncedScheduler(500)
-    s.schedule(() => commits.push('flush-me'))
+    const s = createDebouncedScheduler<{ ok: boolean }>(500)
+    s.schedule(() => ({ ok: true }))
     expect(s.hasPending()).toBe(true)
-    s.flush()
-    expect(commits).toEqual(['flush-me'])
+    expect(s.flush()).toEqual({ ok: true })
     expect(s.hasPending()).toBe(false)
     vi.advanceTimersByTime(500)
-    expect(commits).toEqual(['flush-me'])
+    expect(s.flush()).toBeUndefined()
+  })
+
+  it('flush propaga ok:false del commit', () => {
+    const s = createDebouncedScheduler<{ ok: false; errors: string[] }>(300)
+    s.schedule(() => ({ ok: false, errors: ['fallito'] }))
+    expect(s.flush()).toEqual({ ok: false, errors: ['fallito'] })
   })
 
   it('cancel scarta il pending senza eseguire', () => {
     vi.useFakeTimers()
     const commits: string[] = []
     const s = createDebouncedScheduler(300)
-    s.schedule(() => commits.push('nope'))
+    s.schedule(() => {
+      commits.push('nope')
+    })
     s.cancel()
     vi.advanceTimersByTime(300)
     expect(commits).toEqual([])

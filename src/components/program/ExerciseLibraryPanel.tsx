@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { ExerciseConstraint } from '../../content/programTypes'
 import { useAppState } from '../../context/AppStateContext'
 import { explainExerciseNotExecutable } from '../../lib/personalization/exerciseValidation'
@@ -9,6 +9,10 @@ import {
   type UserExerciseDifficulty,
   type UserExerciseStatus,
 } from '../../lib/personalization/types'
+import {
+  captureBaseline,
+  isDirtyAgainstBaseline,
+} from '../../lib/ux/dirtySnapshot'
 import { MediaAssetField } from '../media/MediaAssetField'
 import { Modal } from '../Modal'
 import { Badge } from '../ui/Badge'
@@ -17,6 +21,7 @@ import { EmptyState } from '../ui/EmptyState'
 import { LibraryMediaCard } from '../ui/LibraryMediaCard'
 import { MediaImage } from '../ui/MediaImage'
 import { SectionHeader } from '../ui/SectionHeader'
+import { UnsavedChangesDialog } from '../ui/UnsavedChangesDialog'
 
 const CONSTRAINT_LABELS: Record<string, string> = {
   'no-jump': 'Niente salti',
@@ -151,6 +156,7 @@ export function ExerciseLibraryPanel() {
     UserExerciseCategory | 'all'
   >('all')
   const [editorOpen, setEditorOpen] = useState(false)
+  const [confirmCloseOpen, setConfirmCloseOpen] = useState(false)
   const [detailOpen, setDetailOpen] = useState(false)
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [detail, setDetail] = useState<UserExercise | null>(null)
@@ -158,6 +164,7 @@ export function ExerciseLibraryPanel() {
   const [success, setSuccess] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<UserExercise | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const draftBaselineRef = useRef('')
 
   const exercises = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -175,17 +182,44 @@ export function ExerciseLibraryPanel() {
   }, [state.userExerciseLibrary, query, statusFilter, categoryFilter])
 
   function openCreate() {
-    setDraft(emptyDraft())
+    const next = emptyDraft()
+    setDraft(next)
+    draftBaselineRef.current = captureBaseline(next)
     setErrors([])
     setSuccess(null)
+    setConfirmCloseOpen(false)
     setEditorOpen(true)
   }
 
   function openEdit(ex: UserExercise) {
-    setDraft(exerciseToDraft(ex))
+    const next = exerciseToDraft(ex)
+    setDraft(next)
+    draftBaselineRef.current = captureBaseline(next)
     setErrors([])
     setSuccess(null)
+    setConfirmCloseOpen(false)
     setEditorOpen(true)
+  }
+
+  function isEditorDirty(): boolean {
+    return isDirtyAgainstBaseline(draft, draftBaselineRef.current)
+  }
+
+  function requestCloseEditor() {
+    if (!editorOpen) return
+    if (!isEditorDirty()) {
+      discardEditor()
+      return
+    }
+    setConfirmCloseOpen(true)
+  }
+
+  function discardEditor() {
+    setConfirmCloseOpen(false)
+    setEditorOpen(false)
+    setDraft(emptyDraft())
+    draftBaselineRef.current = ''
+    setErrors([])
   }
 
   function openDetail(ex: UserExercise) {
@@ -241,7 +275,10 @@ export function ExerciseLibraryPanel() {
     }
     setErrors([])
     setSuccess(draft.id ? 'Esercizio aggiornato.' : 'Esercizio creato come bozza.')
+    setConfirmCloseOpen(false)
     setEditorOpen(false)
+    setDraft(emptyDraft())
+    draftBaselineRef.current = ''
   }
 
   function runAction(
@@ -503,7 +540,7 @@ export function ExerciseLibraryPanel() {
       <Modal
         open={editorOpen}
         title={draft.id ? 'Modifica esercizio' : 'Nuovo esercizio'}
-        onClose={() => setEditorOpen(false)}
+        onClose={confirmCloseOpen ? () => undefined : requestCloseEditor}
         size="wide"
       >
         <div className="stack">
@@ -762,12 +799,19 @@ export function ExerciseLibraryPanel() {
             <Button variant="primary" onClick={saveDraft}>
               Salva
             </Button>
-            <Button variant="secondary" onClick={() => setEditorOpen(false)}>
+            <Button variant="secondary" onClick={requestCloseEditor}>
               Annulla
             </Button>
           </div>
         </div>
       </Modal>
+
+      <UnsavedChangesDialog
+        open={confirmCloseOpen}
+        message="L’esercizio ha modifiche non salvate. Se esci ora andranno perse."
+        onDiscard={discardEditor}
+        onContinue={() => setConfirmCloseOpen(false)}
+      />
 
       <Modal
         open={detailOpen}

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useAppState } from '../context/AppStateContext'
+import { flushProgramAutosave } from '../lib/personalization/programAutosaveRegistry'
 import type { TabId } from '../types'
 
 const TABS: { id: TabId; label: string; icon: typeof SunMedium }[] = [
@@ -23,6 +24,14 @@ export function Layout({ children }: { children: ReactNode }) {
   const { tab, setTab, setSelectedPlanDay } = useAppState()
 
   const go = (id: TabId) => {
+    // Flush autosave programmi prima di smontare Allenamento.
+    if (tab === 'allenamento' && id !== 'allenamento') {
+      const flushed = flushProgramAutosave()
+      if (!flushed.ok) {
+        // Resta su Allenamento; il panel mostra gli errori via registry.
+        return
+      }
+    }
     setSelectedPlanDay(null)
     setTab(id)
   }

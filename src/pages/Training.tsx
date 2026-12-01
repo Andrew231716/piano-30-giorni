@@ -17,6 +17,7 @@ import { WORKOUT_PLAN_30 } from '../content/workoutPlan30'
 import { useAppState } from '../context/AppStateContext'
 import { getProgramDay } from '../lib/calculations'
 import { explainExerciseNotExecutable } from '../lib/personalization/exerciseValidation'
+import { flushProgramAutosave } from '../lib/personalization/programAutosaveRegistry'
 import { addDays, todayIso } from '../lib/dates'
 
 const TAB_DEFS = [
@@ -47,6 +48,7 @@ export function Training() {
   const { state } = useAppState()
   const { profile } = state
   const [tab, setTab] = useState<TrainingTab>('Programma 30 giorni')
+  const [navErrors, setNavErrors] = useState<string[]>([])
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const today = todayIso()
   const program = getProgramDay(profile.startDate, today)
@@ -91,6 +93,18 @@ export function Training() {
     }).length
   }, [profile.startDate, state.program?.workoutSessions])
 
+  function selectTrainingTab(next: TrainingTab) {
+    if (tab === 'Programmi' && next !== 'Programmi') {
+      const flushed = flushProgramAutosave()
+      if (!flushed.ok) {
+        setNavErrors(flushed.errors)
+        return
+      }
+    }
+    setNavErrors([])
+    setTab(next)
+  }
+
   function onTabKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const idx = TAB_DEFS.findIndex((t) => t.label === tab)
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -99,7 +113,7 @@ export function Training() {
         e.key === 'ArrowRight'
           ? (idx + 1) % TAB_DEFS.length
           : (idx - 1 + TAB_DEFS.length) % TAB_DEFS.length
-      setTab(TAB_DEFS[next]!.label)
+      selectTrainingTab(TAB_DEFS[next]!.label)
       tabRefs.current[next]?.focus()
     }
   }
@@ -174,12 +188,20 @@ export function Training() {
             aria-selected={tab === t.label}
             tabIndex={tab === t.label ? 0 : -1}
             className={`pw-section-tab${tab === t.label ? ' is-active' : ''}`}
-            onClick={() => setTab(t.label)}
+            onClick={() => selectTrainingTab(t.label)}
           >
             {t.label}
           </button>
         ))}
       </div>
+
+      {navErrors.length > 0 ? (
+        <ul className="banner danger" role="alert">
+          {navErrors.map((err) => (
+            <li key={err}>{err}</li>
+          ))}
+        </ul>
+      ) : null}
 
       {tab === 'Programma 30 giorni' ? (
         <div
