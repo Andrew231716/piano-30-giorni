@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useAppState } from '../../context/AppStateContext'
+import { createMediaFromFile } from '../../lib/mediaLibrary/mediaRepository'
+import { classifyStorageError } from '../../lib/mediaLibrary/mediaQuota'
 import {
   FOOD_CATEGORIES,
   type FoodCategory,
@@ -12,6 +14,8 @@ import { EmptyState } from '../ui/EmptyState'
 import { Badge } from '../ui/Badge'
 import { LibraryMediaCard } from '../ui/LibraryMediaCard'
 import { SectionHeader } from '../ui/SectionHeader'
+import { ContentImageAssist } from './ContentImageAssist'
+import { FoodSmartAssist } from './FoodSmartAssist'
 
 const CATEGORY_LABELS: Record<FoodCategory, string> = {
   protein: 'Proteine',
@@ -70,6 +74,7 @@ export function FoodLibraryPanel() {
   const [success, setSuccess] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<FoodItem | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [plateLockedMedia, setPlateLockedMedia] = useState(false)
 
   const foods = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -83,6 +88,7 @@ export function FoodLibraryPanel() {
     setDraft(emptyDraft())
     setErrors([])
     setSuccess(null)
+    setPlateLockedMedia(false)
     setEditorOpen(true)
   }
 
@@ -90,6 +96,7 @@ export function FoodLibraryPanel() {
     setDraft(foodToDraft(f))
     setErrors([])
     setSuccess(null)
+    setPlateLockedMedia(Boolean(f.mediaAssetId))
     setEditorOpen(true)
   }
 
@@ -140,8 +147,9 @@ export function FoodLibraryPanel() {
           meta={`${state.userFoodLibrary.length} elementi`}
         />
         <p className="lede">
-          Inserisci solo valori che conosci (per 100 g). Non inventiamo calorie
-          o macro.
+          Puoi inserire i valori a mano oppure usare stima gratuita, barcode
+          Open Food Facts e foto piatto on-device. Le stime vanno sempre
+          verificate.
         </p>
 
         <div className="pw-library-toolbar">
@@ -291,10 +299,60 @@ export function FoodLibraryPanel() {
           <p className="muted tiny" style={{ margin: 0 }}>
             Porzione di riferimento: valori nutrizionali per 100 g.
           </p>
-          <MediaAssetField
-            label="Foto alimento"
+          <FoodSmartAssist
+            mode="food"
+            onApply={(patch) => {
+              setDraft((d) => ({
+                ...d,
+                name: patch.name || d.name,
+                category: patch.category,
+                description: patch.description,
+                caloriesPer100g: patch.caloriesPer100g,
+                proteinPer100g: patch.proteinPer100g,
+                carbsPer100g: patch.carbsPer100g,
+                fatPer100g: patch.fatPer100g,
+              }))
+              if (patch.plateImageFile) {
+                void (async () => {
+                  try {
+                    const record = await createMediaFromFile(
+                      patch.plateImageFile!,
+                      {
+                        source: 'upload',
+                        replaceId: draft.mediaAssetId,
+                      },
+                    )
+                    setDraft((d) => ({ ...d, mediaAssetId: record.id }))
+                    setPlateLockedMedia(true)
+                    setSuccess(
+                      'Foto piatto originale associata come immagine alimento.',
+                    )
+                  } catch (e) {
+                    setErrors([classifyStorageError(e).message])
+                  }
+                })()
+              }
+            }}
+          />
+          <ContentImageAssist
+            kind="food"
+            title={draft.name}
+            description={draft.description}
+            category={draft.category}
             mediaAssetId={draft.mediaAssetId}
-            onChange={(mediaAssetId) => setDraft({ ...draft, mediaAssetId })}
+            hasManualOrPlateImage={plateLockedMedia}
+            onChange={(mediaAssetId) => {
+              setDraft((d) => ({ ...d, mediaAssetId }))
+              if (!mediaAssetId) setPlateLockedMedia(false)
+            }}
+          />
+          <MediaAssetField
+            label="Foto alimento (upload manuale)"
+            mediaAssetId={draft.mediaAssetId}
+            onChange={(mediaAssetId) => {
+              setDraft({ ...draft, mediaAssetId })
+              setPlateLockedMedia(Boolean(mediaAssetId))
+            }}
           />
           <div className="grid-2">
             {(
