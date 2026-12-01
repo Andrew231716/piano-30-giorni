@@ -8,6 +8,7 @@
 | Audit Sprint 5 | `cursor/sprint-5-personalization-ux-986a` @ `747d18b` |
 | Branch | `cursor/sprint-5-1-personalization-ux-986a` |
 | Partenza | creato da Sprint 5 (già basato su `04c2548`) |
+| HEAD | `f7eeb09` — feat(ux): Sprint 5.1 personalization polish |
 
 ## 2. File modificati (delta 5.1 rispetto a Sprint 5)
 
