@@ -9,7 +9,7 @@
 ## 2. Branch e commit finale
 
 - Branch: `cursor/sprint-4-1-media-reliability-986a`
-- `4e34be7`
+- `390d099` (hardening `4e34be7` + docs pin)
 
 ## 3. Architettura import/rollback
 
