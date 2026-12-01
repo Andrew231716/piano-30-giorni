@@ -14,7 +14,7 @@
 | Voce | Valore |
 |------|--------|
 | Branch | `cursor/sprint-5-2-ux-hardening-986a` |
-| HEAD | `e74305e` |
+| HEAD | `6c4903f` (feat `e74305e` + docs) |
 
 ## 3. File modificati
 
