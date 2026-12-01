@@ -281,13 +281,14 @@ describe('Riferimenti e orfani', () => {
 describe('Object URL lifecycle', () => {
   it('retain/release senza leak', () => {
     const blob = new Blob([new Uint8Array([9])], { type: 'image/png' })
-    const u1 = retainMediaObjectUrl('media-1', blob)
-    const u2 = retainMediaObjectUrl('media-1', blob)
+    const key = 'media-1::t0::full'
+    const u1 = retainMediaObjectUrl(key, blob)
+    const u2 = retainMediaObjectUrl(key, blob)
     expect(u1).toBe(u2)
     expect(mediaObjectUrlCacheSize()).toBe(1)
-    releaseMediaObjectUrl('media-1')
+    releaseMediaObjectUrl(key)
     expect(mediaObjectUrlCacheSize()).toBe(1)
-    releaseMediaObjectUrl('media-1')
+    releaseMediaObjectUrl(key)
     expect(mediaObjectUrlCacheSize()).toBe(0)
   })
 })

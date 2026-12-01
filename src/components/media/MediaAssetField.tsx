@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import { createMediaFromFile } from '../../lib/mediaLibrary/mediaRepository'
-import { humanMediaError } from '../../lib/mediaLibrary/mediaValidation'
+import { classifyStorageError } from '../../lib/mediaLibrary/mediaQuota'
 import { MEDIA_LIMITS } from '../../lib/mediaLibrary/mediaTypes'
 import { Button } from '../ui/Button'
 import { MediaImage } from '../ui/MediaImage'
@@ -40,7 +40,7 @@ export function MediaAssetField({
       })
       onChange(record.id)
     } catch (err) {
-      setError(humanMediaError(err))
+      setError(classifyStorageError(err).message)
     } finally {
       setBusy(false)
       if (fileRef.current) fileRef.current.value = ''

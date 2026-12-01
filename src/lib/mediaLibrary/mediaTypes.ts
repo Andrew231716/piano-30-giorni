@@ -5,8 +5,12 @@
 
 export const MEDIA_ASSET_ID_PREFIX = 'media-'
 export const MEDIA_DB_NAME = 'piano30-media-v1'
-export const MEDIA_DB_VERSION = 1
+/** v2: store `recovery` per snapshot pre-import (Sprint 4.1). */
+export const MEDIA_DB_VERSION = 2
 export const MEDIA_STORE = 'assets'
+export const MEDIA_RECOVERY_STORE = 'recovery'
+/** Journal localStorage (non Schema 5): stato import cross-storage. */
+export const MEDIA_IMPORT_JOURNAL_KEY = 'piano30.mediaImport.journal.v1'
 
 /** Formato asset (versionato per future migrazioni IndexedDB). */
 export const MEDIA_ASSET_FORMAT_VERSION = 1 as const

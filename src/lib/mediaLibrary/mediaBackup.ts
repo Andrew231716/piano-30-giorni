@@ -16,12 +16,25 @@
 
 import type { AppState } from '../../types'
 import { importBackupJson } from '../backupImport'
+import {
+  beginImportJournal,
+  clearMediaImportJournal,
+  clearRecoveryMediaSnapshot,
+  markJournalMediaCommitted,
+  markJournalRollbackFailed,
+  markJournalStateCommitted,
+  saveRecoveryMediaSnapshot,
+  writeMediaImportJournal,
+} from './mediaImportJournal'
+import { MediaDbError } from './mediaDatabase'
 import { base64ToBlob, blobToBase64 } from './mediaProcessing'
+import { classifyStorageError } from './mediaQuota'
 import {
   clearAllMediaAssets,
   exportAllMediaRecords,
   putMediaAsset,
   replaceAllMediaAssets,
+  serializeMediaAsset,
 } from './mediaRepository'
 import {
   referencedMediaAssetIds,
@@ -46,6 +59,7 @@ export type MediaImportStage =
   | 'media_committed'
   | 'state_committed'
   | 'rolled_back'
+  | 'rollback_failed'
   | 'recovered'
 
 export type MediaImportResult =
@@ -60,9 +74,25 @@ export type MediaImportResult =
       ok: false
       error: string
       stage: MediaImportStage
-      /** True se lo stato precedente è stato ripristinato. */
+      /** True se lo stato precedente è stato ripristinato / non toccato. */
       previousStatePreserved: boolean
+      /** Codice distinguibile per recovery UI. */
+      code?:
+        | 'parse'
+        | 'state_invalid'
+        | 'media_invalid'
+        | 'idb_write'
+        | 'quota'
+        | 'rollback_failed'
+        | 'state_apply'
     }
+
+/** Hook test: forza errore dopo validazione / durante replace. */
+export type MediaImportTestHooks = {
+  beforeMediaCommit?: () => void | Promise<void>
+  afterMediaCommit?: () => void | Promise<void>
+  failMediaCommit?: boolean | Error
+}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -278,21 +308,22 @@ export function validateMediaBundle(
 }
 
 /**
- * Import staged.
- * 1) Parse + validate state (importBackupJson dry — senza applicare).
+ * Import staged con journal (Sprint 4.1).
+ * 1) Parse + validate state (senza applicare localStorage).
  * 2) Validate media bundle.
- * 3) Snapshot media attuale.
+ * 3) Snapshot media → recovery store + journal preparing.
  * 4) Commit media (replaceAll).
- * 5) Caller applica state; se fallisce → rollback media dallo snapshot.
+ * 5) Journal media_committed + pendingStateJson.
+ * 6) Caller applica state; poi finalizeMediaImportStateCommit / rollback.
  *
- * Questa funzione applica solo i media dopo validazione dello state JSON.
- * Lo state AppState viene restituito al caller (Profile / storage) per il commit localStorage.
+ * Non dichiara atomicità assoluta tra localStorage e IndexedDB.
  */
 export async function importBackupWithMedia(
   json: string,
   opts?: {
     /** Snapshot media corrente per rollback (default: export attuale). */
     previousMedia?: MediaAssetRecord[] | null
+    hooks?: MediaImportTestHooks
   },
 ): Promise<MediaImportResult> {
   let parsed: unknown
@@ -301,9 +332,10 @@ export async function importBackupWithMedia(
   } catch {
     return {
       ok: false,
-      error: 'JSON non valido.',
+      error: 'Il file selezionato non è un JSON valido.',
       stage: 'validated',
       previousStatePreserved: true,
+      code: 'parse',
     }
   }
 
@@ -312,12 +344,10 @@ export async function importBackupWithMedia(
   let mediaRaw: unknown
 
   if (kind === 'v4-media' && isObject(parsed)) {
-    // Se ha piano30BackupKind, lo state è in .state
     if (parsed.piano30BackupKind === 'v4-media' && parsed.state !== undefined) {
       stateJson = JSON.stringify(parsed.state)
       mediaRaw = isObject(parsed.mediaBundle) ? parsed.mediaBundle : undefined
     } else if (isObject(parsed.mediaBundle)) {
-      // state inline + mediaBundle (senza wrapper kind)
       const { mediaBundle, piano30BackupKind: _k, ...rest } = parsed
       void _k
       void mediaBundle
@@ -328,7 +358,6 @@ export async function importBackupWithMedia(
       mediaRaw = undefined
     }
   } else {
-    // Legacy V1–V4 senza media
     stateJson = json
     mediaRaw = undefined
   }
@@ -340,6 +369,7 @@ export async function importBackupWithMedia(
       error: stateResult.error,
       stage: 'validated',
       previousStatePreserved: true,
+      code: 'state_invalid',
     }
   }
 
@@ -351,10 +381,10 @@ export async function importBackupWithMedia(
       error: mediaCheck.error,
       stage: 'validated',
       previousStatePreserved: true,
+      code: 'media_invalid',
     }
   }
 
-  // Strip dangling refs before commit
   const assetIdSet = new Set(mediaCheck.value.assets.map((a) => a.id))
   const cleanedState = stripMissingMediaRefs(stateResult.state, assetIdSet)
 
@@ -362,25 +392,66 @@ export async function importBackupWithMedia(
     opts?.previousMedia === undefined
       ? await exportAllMediaRecords().catch(() => [] as MediaAssetRecord[])
       : opts.previousMedia
-
   if (previous === null) previous = []
 
+  beginImportJournal({ mediaCount: mediaCheck.value.assets.length })
   try {
-    await replaceAllMediaAssets(mediaCheck.value.assets)
+    await saveRecoveryMediaSnapshot(previous, serializeMediaAsset)
   } catch (err) {
+    clearMediaImportJournal()
+    const classified = classifyStorageError(err)
     return {
       ok: false,
-      error:
-        err instanceof Error
-          ? err.message
-          : 'Scrittura IndexedDB fallita durante l’import.',
+      error: classified.message,
       stage: 'validated',
       previousStatePreserved: true,
+      code: classified.kind === 'browser_quota' ? 'quota' : 'idb_write',
     }
   }
 
-  // Media committed. State commit is caller's responsibility; we return cleaned state.
-  // If caller fails to apply state, they should call rollbackMediaImport(previous).
+  try {
+    if (opts?.hooks?.beforeMediaCommit) {
+      await opts.hooks.beforeMediaCommit()
+    }
+    if (opts?.hooks?.failMediaCommit) {
+      throw opts.hooks.failMediaCommit instanceof Error
+        ? opts.hooks.failMediaCommit
+        : new MediaDbError('transaction_failed', 'Injected media commit failure.')
+    }
+    await replaceAllMediaAssets(mediaCheck.value.assets)
+  } catch (err) {
+    clearMediaImportJournal()
+    await clearRecoveryMediaSnapshot().catch(() => undefined)
+    // Se replaceAll fallisce a metà, la TX dovrebbe abortire; previous resta.
+    // Tentiamo comunque restore esplicito dallo snapshot in memoria.
+    try {
+      await replaceAllMediaAssets(previous)
+    } catch {
+      /* best effort */
+    }
+    const classified = classifyStorageError(err)
+    return {
+      ok: false,
+      error:
+        classified.kind === 'other' && err instanceof Error
+          ? err.message
+          : classified.message,
+      stage: 'validated',
+      previousStatePreserved: true,
+      code: classified.kind === 'browser_quota' ? 'quota' : 'idb_write',
+    }
+  }
+
+  markJournalMediaCommitted(cleanedState, mediaCheck.value.assets.length)
+
+  if (opts?.hooks?.afterMediaCommit) {
+    try {
+      await opts.hooks.afterMediaCommit()
+    } catch {
+      /* hook test: non maschera il commit riuscito */
+    }
+  }
+
   return {
     ok: true,
     state: cleanedState,
@@ -390,21 +461,35 @@ export async function importBackupWithMedia(
   }
 }
 
+/** Dopo setState + save localStorage: chiude il journal. */
+export async function finalizeMediaImportStateCommit(): Promise<void> {
+  markJournalStateCommitted()
+  await clearRecoveryMediaSnapshot()
+}
+
 /** Ripristina lo snapshot media precedente (best-effort recovery). */
 export async function rollbackMediaImport(
   previous: MediaAssetRecord[],
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  const now = new Date().toISOString()
+  writeMediaImportJournal({
+    version: 1,
+    phase: 'rolling_back',
+    startedAt: now,
+    updatedAt: now,
+  })
   try {
     await replaceAllMediaAssets(previous)
+    clearMediaImportJournal()
+    await clearRecoveryMediaSnapshot()
     return { ok: true }
   } catch (err) {
-    return {
-      ok: false,
-      error:
-        err instanceof Error
-          ? err.message
-          : 'Rollback media fallito. Esporta un backup e contatta il supporto.',
-    }
+    const msg =
+      err instanceof Error
+        ? err.message
+        : 'Rollback media fallito. Esporta un backup prima di riprovare.'
+    markJournalRollbackFailed(msg)
+    return { ok: false, error: msg }
   }
 }
 

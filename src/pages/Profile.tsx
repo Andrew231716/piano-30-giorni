@@ -21,6 +21,8 @@ export function Profile() {
     validateImport,
     importBackupWithMediaAsync,
     resetAll,
+    mediaRecoveryMessage,
+    clearMediaRecoveryMessage,
   } = useAppState()
   const { profile } = state
   const fileRef = useRef<HTMLInputElement>(null)
@@ -79,6 +81,18 @@ export function Profile() {
             {message}
           </div>
         )}
+        {mediaRecoveryMessage ? (
+          <div className="banner info" role="status">
+            {mediaRecoveryMessage}{' '}
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={clearMediaRecoveryMessage}
+            >
+              Chiudi
+            </button>
+          </div>
+        ) : null}
       </header>
 
       <section className="panel">

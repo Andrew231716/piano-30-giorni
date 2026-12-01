@@ -3,7 +3,12 @@
  * Se IndexedDB non è disponibile, le operazioni falliscono in modo controllato.
  */
 
-import { MEDIA_DB_NAME, MEDIA_DB_VERSION, MEDIA_STORE } from './mediaTypes'
+import {
+  MEDIA_DB_NAME,
+  MEDIA_DB_VERSION,
+  MEDIA_RECOVERY_STORE,
+  MEDIA_STORE,
+} from './mediaTypes'
 
 export type MediaDbErrorCode =
   | 'unavailable'
@@ -11,6 +16,7 @@ export type MediaDbErrorCode =
   | 'transaction_failed'
   | 'not_found'
   | 'quota'
+  | 'blocked'
 
 export class MediaDbError extends Error {
   readonly code: MediaDbErrorCode
@@ -44,6 +50,15 @@ export function resetMediaDbConnection(): void {
   dbPromise = null
 }
 
+function ensureStores(db: IDBDatabase): void {
+  if (!db.objectStoreNames.contains(MEDIA_STORE)) {
+    db.createObjectStore(MEDIA_STORE, { keyPath: 'id' })
+  }
+  if (!db.objectStoreNames.contains(MEDIA_RECOVERY_STORE)) {
+    db.createObjectStore(MEDIA_RECOVERY_STORE, { keyPath: 'id' })
+  }
+}
+
 export async function openMediaDatabase(): Promise<IDBDatabase> {
   if (!isIndexedDbAvailable()) {
     throw new MediaDbError(
@@ -67,19 +82,37 @@ export async function openMediaDatabase(): Promise<IDBDatabase> {
         return
       }
       req.onupgradeneeded = () => {
-        const db = req.result
-        if (!db.objectStoreNames.contains(MEDIA_STORE)) {
-          db.createObjectStore(MEDIA_STORE, { keyPath: 'id' })
-        }
+        ensureStores(req.result)
       }
       req.onsuccess = () => {
-        dbInstance = req.result
-        dbInstance.onversionchange = () => {
-          dbInstance?.close()
+        const db = req.result
+        dbInstance = db
+        // Migrazione difensiva se lo store manca (aperture anomale)
+        try {
+          if (
+            !db.objectStoreNames.contains(MEDIA_STORE) ||
+            !db.objectStoreNames.contains(MEDIA_RECOVERY_STORE)
+          ) {
+            db.close()
+            dbInstance = null
+            dbPromise = null
+            reject(
+              new MediaDbError(
+                'open_failed',
+                'Schema IndexedDB media incompleto.',
+              ),
+            )
+            return
+          }
+        } catch {
+          /* ignore */
+        }
+        db.onversionchange = () => {
+          db.close()
           dbInstance = null
           dbPromise = null
         }
-        resolve(dbInstance)
+        resolve(db)
       }
       req.onerror = () =>
         reject(
@@ -91,7 +124,7 @@ export async function openMediaDatabase(): Promise<IDBDatabase> {
       req.onblocked = () =>
         reject(
           new MediaDbError(
-            'open_failed',
+            'blocked',
             'Apertura IndexedDB bloccata da un’altra scheda.',
           ),
         )
@@ -108,12 +141,13 @@ export async function openMediaDatabase(): Promise<IDBDatabase> {
 export async function runMediaTransaction<T>(
   mode: IDBTransactionMode,
   fn: (store: IDBObjectStore, tx: IDBTransaction) => Promise<T>,
+  storeName: string = MEDIA_STORE,
 ): Promise<T> {
   const db = await openMediaDatabase()
   return new Promise<T>((resolve, reject) => {
     let tx: IDBTransaction
     try {
-      tx = db.transaction(MEDIA_STORE, mode)
+      tx = db.transaction(storeName, mode)
     } catch (err) {
       reject(
         new MediaDbError(
@@ -123,7 +157,7 @@ export async function runMediaTransaction<T>(
       )
       return
     }
-    const store = tx.objectStore(MEDIA_STORE)
+    const store = tx.objectStore(storeName)
     let result: T
     let settled = false
 
@@ -136,9 +170,12 @@ export async function runMediaTransaction<T>(
     tx.onerror = () => {
       if (!settled) {
         settled = true
+        const quota =
+          tx.error?.name === 'QuotaExceededError' ||
+          (tx.error?.message ?? '').includes('Quota')
         reject(
           new MediaDbError(
-            'transaction_failed',
+            quota ? 'quota' : 'transaction_failed',
             tx.error?.message ?? 'Transazione IndexedDB fallita.',
           ),
         )
@@ -147,9 +184,12 @@ export async function runMediaTransaction<T>(
     tx.onabort = () => {
       if (!settled) {
         settled = true
+        const quota =
+          tx.error?.name === 'QuotaExceededError' ||
+          (tx.error?.message ?? '').includes('Quota')
         reject(
           new MediaDbError(
-            'transaction_failed',
+            quota ? 'quota' : 'transaction_failed',
             tx.error?.message ?? 'Transazione IndexedDB interrotta.',
           ),
         )
@@ -168,6 +208,15 @@ export async function runMediaTransaction<T>(
           } catch {
             /* ignore */
           }
+          if (err instanceof DOMException && err.name === 'QuotaExceededError') {
+            reject(
+              new MediaDbError(
+                'quota',
+                'Spazio di archiviazione insufficiente.',
+              ),
+            )
+            return
+          }
           reject(err)
         }
       })
@@ -177,13 +226,17 @@ export async function runMediaTransaction<T>(
 export function idbRequest<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result)
-    req.onerror = () =>
+    req.onerror = () => {
+      const quota =
+        req.error?.name === 'QuotaExceededError' ||
+        (req.error?.message ?? '').includes('Quota')
       reject(
         new MediaDbError(
-          'transaction_failed',
+          quota ? 'quota' : 'transaction_failed',
           req.error?.message ?? 'Operazione IndexedDB fallita.',
         ),
       )
+    }
   })
 }
 

@@ -55,7 +55,9 @@ async function blobToArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
   })
 }
 
-async function toStored(record: MediaAssetRecord): Promise<MediaAssetStored> {
+export async function serializeMediaAsset(
+  record: MediaAssetRecord,
+): Promise<MediaAssetStored> {
   const blobBuffer = await blobToArrayBuffer(record.blob)
   const thumbnailBuffer = record.thumbnailBlob
     ? await blobToArrayBuffer(record.thumbnailBlob)
@@ -76,7 +78,9 @@ async function toStored(record: MediaAssetRecord): Promise<MediaAssetStored> {
   }
 }
 
-function fromStored(row: MediaAssetStored): MediaAssetRecord {
+const toStored = serializeMediaAsset
+
+export function deserializeMediaAsset(row: MediaAssetStored): MediaAssetRecord {
   return {
     id: row.id,
     mimeType: row.mimeType,
@@ -95,6 +99,13 @@ function fromStored(row: MediaAssetStored): MediaAssetRecord {
         })
       : undefined,
   }
+}
+
+const fromStored = deserializeMediaAsset
+
+/** Normalizza un record letto da IDB (recovery o assets). */
+export function normalizeMediaRecord(row: unknown): MediaAssetRecord {
+  return normalizeRecord(row)
 }
 
 function isArrayBufferLike(value: unknown): value is ArrayBuffer {

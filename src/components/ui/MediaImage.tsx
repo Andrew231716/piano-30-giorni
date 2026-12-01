@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   mediaAlt,
   resolveMediaSrc,
@@ -7,6 +7,7 @@ import {
 } from '../../lib/media'
 import { isIndexedDbAvailable } from '../../lib/mediaLibrary/mediaDatabase'
 import {
+  mediaObjectCacheKey,
   releaseMediaObjectUrl,
   retainMediaObjectUrl,
 } from '../../lib/mediaLibrary/mediaObjectUrl'
@@ -88,19 +89,22 @@ function AssetMediaImage({
   const [loading, setLoading] = useState(Boolean(assetId))
   const fallbackText = fallback ?? label
   const alt = label
+  const loadGen = useRef(0)
 
   useEffect(() => {
+    const gen = ++loadGen.current
+    let retainedKey: string | null = null
     let cancelled = false
-    let retainedId: string | null = null
 
     async function load() {
       setFailed(false)
-      setSrc(null)
       if (!assetId || !isMediaAssetId(assetId)) {
+        setSrc(null)
         setLoading(false)
         return
       }
       if (!isIndexedDbAvailable()) {
+        setSrc(null)
         setLoading(false)
         setFailed(true)
         return
@@ -108,20 +112,27 @@ function AssetMediaImage({
       setLoading(true)
       try {
         const asset = await getMediaAsset(assetId)
-        if (cancelled) return
+        if (cancelled || gen !== loadGen.current) return
         if (!asset) {
+          setSrc(null)
           setFailed(true)
           setLoading(false)
           return
         }
-        const blob =
-          preferThumb && asset.thumbnailBlob ? asset.thumbnailBlob : asset.blob
-        const url = retainMediaObjectUrl(assetId, blob)
-        retainedId = assetId
+        const useThumb = preferThumb && Boolean(asset.thumbnailBlob)
+        const blob = useThumb ? asset.thumbnailBlob! : asset.blob
+        const cacheKey = mediaObjectCacheKey(
+          asset.id,
+          asset.updatedAt,
+          useThumb ? 'thumb' : 'full',
+        )
+        const url = retainMediaObjectUrl(cacheKey, blob)
+        retainedKey = cacheKey
         setSrc(url)
         setLoading(false)
       } catch {
-        if (!cancelled) {
+        if (!cancelled && gen === loadGen.current) {
+          setSrc(null)
           setFailed(true)
           setLoading(false)
         }
@@ -131,7 +142,7 @@ function AssetMediaImage({
     void load()
     return () => {
       cancelled = true
-      if (retainedId) releaseMediaObjectUrl(retainedId)
+      if (retainedKey) releaseMediaObjectUrl(retainedKey)
     }
   }, [assetId, preferThumb])
 
