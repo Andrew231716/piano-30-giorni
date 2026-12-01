@@ -9,7 +9,7 @@
 | Ahead / behind vs `main` | **21 ahead / 0 behind** (poi +commit review) |
 | Working tree kickoff | pulito |
 | PR esistente | **nessuna** (lista `gh pr` vuota) |
-| SHA finale review | *(tip dopo push)* |
+| SHA finale review | `43d0c7f` |
 
 **main non modificato. Nessun merge. Nessun deploy. Nessun force-push.**
 
