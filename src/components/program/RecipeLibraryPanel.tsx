@@ -8,6 +8,7 @@ import type {
   UserRecipeIngredient,
   UserRecipeStatus,
 } from '../../lib/personalization/types'
+import { MediaAssetField } from '../media/MediaAssetField'
 import { Modal } from '../Modal'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
@@ -24,6 +25,7 @@ type Draft = {
   ingredients: UserRecipeIngredient[]
   steps: string[]
   status: UserRecipeStatus
+  mediaAssetId?: string
   /** Macro dichiarati manualmente (usati se calcolo incompleto / bozza). */
   macrosKcal: string
   macrosProtein: string
@@ -41,6 +43,7 @@ const emptyDraft = (): Draft => ({
   ingredients: [{ name: '', amount: '100 g' }],
   steps: [''],
   status: 'draft',
+  mediaAssetId: undefined,
   macrosKcal: '',
   macrosProtein: '',
   macrosCarbs: '',
@@ -59,6 +62,7 @@ function recipeToDraft(r: UserRecipe): Draft {
     ingredients: r.ingredients.map((i) => ({ ...i })),
     steps: [...r.steps],
     status: r.status,
+    mediaAssetId: r.mediaAssetId,
     macrosKcal: String(r.macros.kcal),
     macrosProtein: String(r.macros.proteinG),
     macrosCarbs: String(r.macros.carbsG),
@@ -184,6 +188,7 @@ export function RecipeLibraryPanel() {
       steps: draft.steps.map((s) => s.trim()).filter(Boolean),
       macros,
       status,
+      mediaAssetId: draft.mediaAssetId,
     })
     if (!result.ok) {
       setErrors(result.errors)
@@ -374,6 +379,11 @@ export function RecipeLibraryPanel() {
               }
             />
           </label>
+          <MediaAssetField
+            label="Foto ricetta"
+            mediaAssetId={draft.mediaAssetId}
+            onChange={(mediaAssetId) => setDraft({ ...draft, mediaAssetId })}
+          />
           <div className="grid-2">
             <label className="field">
               Categoria

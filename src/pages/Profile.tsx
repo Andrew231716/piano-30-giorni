@@ -16,13 +16,15 @@ export function Profile() {
     state,
     updateProfile,
     exportJson,
+    exportJsonWithMedia,
     exportCsv,
     validateImport,
-    applyImportedState,
+    importBackupWithMediaAsync,
     resetAll,
   } = useAppState()
   const { profile } = state
   const fileRef = useRef<HTMLInputElement>(null)
+  const [importBusy, setImportBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [allowedText, setAllowedText] = useState(
     profile.health.allowedActivities.join(', '),
@@ -295,6 +297,26 @@ export function Profile() {
           <button
             type="button"
             className="btn btn-secondary"
+            onClick={async () => {
+              try {
+                const json = await exportJsonWithMedia()
+                download(
+                  json,
+                  'piano30-backup-media.json',
+                  'application/json',
+                )
+              } catch {
+                setMessage(
+                  'Esportazione media non riuscita. Puoi comunque esportare il JSON senza immagini.',
+                )
+              }
+            }}
+          >
+            Esporta con immagini
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
             onClick={() => download(exportCsv(), 'piano30-misure.csv', 'text/csv')}
           >
             Esporta CSV
@@ -302,6 +324,7 @@ export function Profile() {
           <button
             type="button"
             className="btn btn-ghost"
+            disabled={importBusy}
             onClick={() => fileRef.current?.click()}
           >
             Importa backup
@@ -315,14 +338,32 @@ export function Profile() {
               const file = e.target.files?.[0]
               if (!file) return
               const text = await file.text()
-              const preview = validateImport(text)
-              if (!preview.ok) {
+              // Preview sync dello stato (senza media) per messaggi chiari su JSON corrotti.
+              let looksLikeMedia = false
+              try {
+                const parsed = JSON.parse(text) as { piano30BackupKind?: string; mediaBundle?: unknown }
+                looksLikeMedia =
+                  parsed.piano30BackupKind === 'v4-media' ||
+                  Boolean(parsed.mediaBundle)
+              } catch {
                 setMessage(
-                  `${preview.error} Importazione annullata. I dati attuali non sono stati modificati.`,
+                  'Il file selezionato non è un JSON valido. Importazione annullata. I dati attuali non sono stati modificati.',
                 )
                 e.target.value = ''
                 return
               }
+
+              if (!looksLikeMedia) {
+                const preview = validateImport(text)
+                if (!preview.ok) {
+                  setMessage(
+                    `${preview.error} Importazione annullata. I dati attuali non sono stati modificati.`,
+                  )
+                  e.target.value = ''
+                  return
+                }
+              }
+
               const ok = window.confirm(
                 'Importare questo backup sovrascriverà i dati attuali. Continuare?',
               )
@@ -333,9 +374,31 @@ export function Profile() {
                 e.target.value = ''
                 return
               }
-              applyImportedState(preview.state)
-              setMessage('Backup importato correttamente.')
-              e.target.value = ''
+
+              setImportBusy(true)
+              try {
+                const result = await importBackupWithMediaAsync(text)
+                if (!result.ok) {
+                  setMessage(
+                    `${result.error} Importazione annullata. I dati attuali non sono stati modificati.`,
+                  )
+                } else {
+                  const warn =
+                    result.warnings.length > 0
+                      ? ` Avvisi: ${result.warnings.join(' ')}`
+                      : ''
+                  setMessage(
+                    `Backup importato correttamente${result.mediaCount ? ` (${result.mediaCount} immagini)` : ''}.${warn}`,
+                  )
+                }
+              } catch {
+                setMessage(
+                  'Importazione fallita. I dati attuali dovrebbero essere invariati; verifica con un export.',
+                )
+              } finally {
+                setImportBusy(false)
+                e.target.value = ''
+              }
             }}
           />
           <button

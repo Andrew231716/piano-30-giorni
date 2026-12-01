@@ -15,6 +15,14 @@ import {
 import { startNewCycleState } from '../lib/cycleArchive'
 import type { ImportResult } from '../lib/backupImport'
 import {
+  buildMediaEnrichedBackup,
+  importBackupWithMedia,
+  rollbackMediaImport,
+  wipeMediaLibrary,
+  type MediaImportResult,
+} from '../lib/mediaLibrary/mediaBackup'
+import { exportAllMediaRecords } from '../lib/mediaLibrary/mediaRepository'
+import {
   clearState,
   createDefaultState,
   didLoadUseFallback,
@@ -94,10 +102,18 @@ type AppContextValue = {
   updateWaist: (id: string, patch: Partial<WaistEntry>) => void
   deleteWaist: (id: string) => void
   exportJson: () => string
+  /** Backup V4+media (JSON con mediaBundle base64). */
+  exportJsonWithMedia: () => Promise<string>
   exportCsv: () => string
   /** Valida un backup senza modificare lo stato corrente. */
   validateImport: (json: string) => ImportResult
-  /** Applica uno stato già validato (sostituzione atomica). */
+  /**
+   * Import staged con media IndexedDB.
+   * Compatibile con V1–V4 e con backup v4-media.
+   * Non atomico assoluto tra localStorage e IndexedDB: usa snapshot + rollback.
+   */
+  importBackupWithMediaAsync: (json: string) => Promise<MediaImportResult>
+  /** Applica uno stato già validato (sostituzione atomica localStorage). */
   applyImportedState: (next: AppState) => void
   resetAll: () => void
   startNewCycle: () => void
@@ -344,11 +360,45 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const exportJson = useCallback(() => exportStateJson(state), [state])
+  const exportJsonWithMedia = useCallback(async () => {
+    return buildMediaEnrichedBackup(exportStateJson(state))
+  }, [state])
   const exportCsv = useCallback(() => exportWeightsCsv(state), [state])
 
   const validateImport = useCallback((json: string): ImportResult => {
     return importBackupJson(json)
   }, [])
+
+  const importBackupWithMediaAsync = useCallback(
+    async (json: string): Promise<MediaImportResult> => {
+      let previous: Awaited<ReturnType<typeof exportAllMediaRecords>> = []
+      try {
+        previous = await exportAllMediaRecords()
+      } catch {
+        previous = []
+      }
+      const result = await importBackupWithMedia(json, { previousMedia: previous })
+      if (!result.ok) return result
+      try {
+        skipInitialSave.current = false
+        setState(result.state)
+        setSelectedPlanDay(null)
+        return { ...result, stage: 'state_committed' }
+      } catch (err) {
+        await rollbackMediaImport(previous)
+        return {
+          ok: false,
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Applicazione stato fallita; media ripristinati.',
+          stage: 'rolled_back',
+          previousStatePreserved: true,
+        }
+      }
+    },
+    [],
+  )
 
   const applyImportedState = useCallback((next: AppState) => {
     skipInitialSave.current = false
@@ -358,6 +408,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const resetAll = useCallback(() => {
     clearState()
+    void wipeMediaLibrary().catch(() => {
+      /* IndexedDB assente: ignora */
+    })
     setState(createDefaultState())
     setTab('oggi')
     setSelectedPlanDay(null)
@@ -1206,8 +1259,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       updateWaist,
       deleteWaist,
       exportJson,
+      exportJsonWithMedia,
       exportCsv,
       validateImport,
+      importBackupWithMediaAsync,
       applyImportedState,
       resetAll,
       startNewCycle,
@@ -1250,8 +1305,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       updateWaist,
       deleteWaist,
       exportJson,
+      exportJsonWithMedia,
       exportCsv,
       validateImport,
+      importBackupWithMediaAsync,
       applyImportedState,
       resetAll,
       startNewCycle,

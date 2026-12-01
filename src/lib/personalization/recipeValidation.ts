@@ -151,6 +151,9 @@ export function validateUserRecipe(
 
   if (!isIsoTimestamp(raw.createdAt)) errors.push('Ricetta: createdAt non valido.')
   if (!isIsoTimestamp(raw.updatedAt)) errors.push('Ricetta: updatedAt non valido.')
+  if (raw.mediaAssetId !== undefined && typeof raw.mediaAssetId !== 'string') {
+    errors.push('Ricetta: mediaAssetId non valido.')
+  }
 
   if (
     opts?.checkAtwater !== false &&
@@ -181,6 +184,10 @@ export function validateUserRecipe(
       macros: macros as MacroTotals,
       category: (raw.category as string).trim(),
       status: raw.status as UserRecipeStatus,
+      mediaAssetId:
+        typeof raw.mediaAssetId === 'string' && raw.mediaAssetId.length > 0
+          ? raw.mediaAssetId
+          : undefined,
       createdAt: raw.createdAt as string,
       updatedAt: raw.updatedAt as string,
     },
