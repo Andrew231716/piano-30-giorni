@@ -38,7 +38,15 @@ export function userRecipeToResolvedMeal(recipe: UserRecipe): ResolvedMeal {
 }
 
 export function builtinToResolvedMeal(meal: MealRecipe): ResolvedMeal {
-  return { ...meal, source: 'builtin' }
+  // Copia superficiale + array/macros clonati: evita mutazioni accidentali del built-in.
+  return {
+    ...meal,
+    ingredients: meal.ingredients.map((i) => ({ ...i })),
+    steps: [...meal.steps],
+    macros: { ...meal.macros },
+    tags: [...meal.tags],
+    source: 'builtin',
+  }
 }
 
 /** Lookup ricetta per ID (built-in o utente active/draft se includeDraft). */
@@ -55,8 +63,9 @@ export function resolveMealById(
   if (!recipe) return undefined
   if (recipe.status === 'archived' && !opts?.includeArchived) return undefined
   if (recipe.status === 'draft' && !opts?.includeDraft) {
-    // Override già salvati devono comunque risolversi in visualizzazione.
-    // Per swap/selezione usiamo solo active; per display override includiamo draft.
+    // Per swap/selezione: solo active. Per display override già salvati
+    // i caller passano includeDraft: true.
+    return undefined
   }
   return userRecipeToResolvedMeal(recipe)
 }

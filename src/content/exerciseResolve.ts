@@ -92,7 +92,7 @@ export function resolveWorkoutDayPlan(
   return { plan: getWorkoutDay(dayNumber), source: 'builtin' }
 }
 
-/** Esercizi referenziati da programmi custom (per blocco delete). */
+/** Esercizi referenziati da programmi custom (per blocco delete/archivio). */
 export function findProgramsReferencingExercise(
   exerciseId: string,
   programs: CustomProgram[],
@@ -104,4 +104,36 @@ export function findProgramsReferencingExercise(
       ),
     )
     .map((p) => ({ id: p.id, name: p.name }))
+}
+
+/** Ricette referenziate da programmi custom nutrizione. */
+export function findProgramsReferencingRecipe(
+  recipeId: string,
+  programs: CustomProgram[],
+): { id: string; name: string }[] {
+  return programs
+    .filter((p) =>
+      p.nutritionDays.some((d) => {
+        const inMeals = Object.values(d.meals).some((ref) => ref?.id === recipeId)
+        const inAlts = Object.values(d.alternatives).some((list) =>
+          (list ?? []).some((ref) => ref.id === recipeId),
+        )
+        return inMeals || inAlts
+      }),
+    )
+    .map((p) => ({ id: p.id, name: p.name }))
+}
+
+/** Override pasti che puntano a una ricetta. */
+export function findMealOverridesReferencingRecipe(
+  recipeId: string,
+  overrides: Record<string, Partial<Record<string, string>>>,
+): string[] {
+  const dates: string[] = []
+  for (const [date, slots] of Object.entries(overrides)) {
+    if (Object.values(slots).some((id) => id === recipeId)) {
+      dates.push(date)
+    }
+  }
+  return dates
 }

@@ -302,26 +302,35 @@ export function activateCustomProgram(
       }
     }
 
-    // evaluateProgramSafety richiede length 30 per il piano built-in;
-    // per programmi custom usiamo solo check catalogo/blocchi se durata diversa.
-    if (program.durationDays === 30 && plan.length === 30) {
-      errors.push(...evaluateProgramSafety({ catalog, plan }))
-    } else {
-      const byId = Object.fromEntries(catalog.map((e) => [e.id, e]))
-      for (const day of plan) {
-        for (const block of day.blocks) {
-          const ex = byId[block.exerciseId]
-          if (!ex) {
-            errors.push(
-              `Giorno ${day.dayNumber}: esercizio inesistente «${block.exerciseId}»`,
-            )
-          } else if (ex.status !== 'active') {
-            errors.push(
-              `Giorno ${day.dayNumber}: esercizio non active «${block.exerciseId}»`,
-            )
-          }
+    // Struttura giorni/blocchi sempre verificata; il check calendari 30 giorni
+    // di evaluateProgramSafety resta solo per piani lunghi come il built-in.
+    const byId = Object.fromEntries(catalog.map((e) => [e.id, e]))
+    for (const day of plan) {
+      if (!day.title?.trim()) {
+        errors.push(`Giorno ${day.dayNumber}: titolo mancante`)
+      }
+      if (!(day.durationMinutes > 0)) {
+        errors.push(`Giorno ${day.dayNumber}: durata non valida`)
+      }
+      if (!Array.isArray(day.blocks) || day.blocks.length === 0) {
+        errors.push(`Giorno ${day.dayNumber}: nessun blocco esercizio`)
+        continue
+      }
+      for (const block of day.blocks) {
+        const ex = byId[block.exerciseId]
+        if (!ex) {
+          errors.push(
+            `Giorno ${day.dayNumber}: esercizio inesistente «${block.exerciseId}»`,
+          )
+        } else if (ex.status !== 'active') {
+          errors.push(
+            `Giorno ${day.dayNumber}: esercizio non active «${block.exerciseId}»`,
+          )
         }
       }
+    }
+    if (program.durationDays === 30 && plan.length === 30) {
+      errors.push(...evaluateProgramSafety({ catalog, plan }))
     }
   }
 

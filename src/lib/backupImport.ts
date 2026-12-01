@@ -21,6 +21,7 @@ import {
   isUserRecipeId,
 } from '../types'
 import { addDays, daysBetween } from './dates'
+import { activateCustomProgram } from './personalization/customPrograms'
 import { parsePersonalizationLibrariesStrict } from './personalization/parseLibraries'
 import { isValidWellbeingScore, NOTE_MAX_LENGTH } from './wellbeing'
 import { validateDate } from './validation'
@@ -749,6 +750,37 @@ export function parseBackupStrict(raw: unknown): ImportResult {
     const parsedLibs = parsePersonalizationLibrariesStrict(raw)
     if (!parsedLibs.ok) return fail(parsedLibs.error)
     libraries = parsedLibs.value
+
+    // Nessun bypass delle gate di attivazione esercizio via import:
+    // senza clinicianClearedActivity gli active diventano pending_review.
+    if (profile.health.clinicianClearedActivity !== true) {
+      libraries = {
+        ...libraries,
+        userExerciseLibrary: libraries.userExerciseLibrary.map((ex) =>
+          ex.status === 'active'
+            ? { ...ex, status: 'pending_review' as const }
+            : ex,
+        ),
+      }
+    }
+
+    // Programmi marcati active devono superare le stesse regole di activateCustomProgram.
+    for (const program of libraries.customPrograms) {
+      if (program.status !== 'active') continue
+      const checked = activateCustomProgram(program, {
+        userRecipes: libraries.userRecipeLibrary,
+        userExercises: libraries.userExerciseLibrary,
+        clinicianClearedActivity: profile.health.clinicianClearedActivity,
+      })
+      if (!checked.ok) {
+        return fail(
+          `Programma attivo «${program.name}» non importabile: ${checked.errors[0]}`,
+        )
+      }
+    }
+
+    // Override pasti: qualsiasi ricetta presente in libreria (anche draft per
+    // storico); la selezione UI resta solo active.
     allowedUserRecipeIds = new Set(libraries.userRecipeLibrary.map((r) => r.id))
   }
   const programOptions: StrictProgramOptions = { allowedUserRecipeIds }

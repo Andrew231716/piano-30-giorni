@@ -1,8 +1,12 @@
 import type { PersonalizationLibraries } from './types'
 import { createEmptyPersonalizationLibraries } from './types'
-import { validateFoodLibrary } from './foodValidation'
-import { validateUserRecipeLibrary } from './recipeValidation'
-import { validateUserExerciseLibrary } from './exerciseValidation'
+import { validateFoodItem, validateFoodLibrary } from './foodValidation'
+import { validateUserRecipe, validateUserRecipeLibrary } from './recipeValidation'
+import {
+  validateUserExercise,
+  validateUserExerciseLibrary,
+} from './exerciseValidation'
+import type { FoodItem } from './types'
 import {
   USER_PROGRAM_ID_PREFIX,
   type CustomProgram,
@@ -31,6 +35,52 @@ function isIsoTimestamp(value: unknown): value is string {
 const PROGRAM_TYPES: CustomProgramType[] = ['nutrition', 'training', 'combined']
 const PROGRAM_STATUSES: CustomProgramStatus[] = ['draft', 'active', 'archived']
 
+/** Keep-valid: un elemento corrotto non cancella il resto della libreria. */
+function keepValidFoods(raw: unknown): FoodItem[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const out: FoodItem[] = []
+  for (const item of raw) {
+    const result = validateFoodItem(item, { existingIds: seen })
+    if (!result.ok) continue
+    seen.add(result.value.id)
+    out.push(result.value)
+  }
+  return out
+}
+
+function keepValidRecipes(
+  raw: unknown,
+  knownFoodIds: ReadonlySet<string>,
+): UserRecipe[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const out: UserRecipe[] = []
+  for (const item of raw) {
+    const result = validateUserRecipe(item, {
+      existingIds: seen,
+      knownFoodIds,
+    })
+    if (!result.ok) continue
+    seen.add(result.value.id)
+    out.push(result.value)
+  }
+  return out
+}
+
+function keepValidExercises(raw: unknown): UserExercise[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const out: UserExercise[] = []
+  for (const item of raw) {
+    const result = validateUserExercise(item, { existingIds: seen })
+    if (!result.ok) continue
+    seen.add(result.value.id)
+    out.push(result.value)
+  }
+  return out
+}
+
 /**
  * Parser tollerante per loadState: librerie assenti/malformate → vuote.
  * Non elimina dati validi; scarta solo elementi invalidi.
@@ -40,18 +90,15 @@ export function parsePersonalizationLibrariesTolerant(
 ): PersonalizationLibraries {
   if (!isObject(raw)) return createEmptyPersonalizationLibraries()
 
-  const foods = validateFoodLibrary(raw.userFoodLibrary ?? [])
-  const recipes = validateUserRecipeLibrary(raw.userRecipeLibrary ?? [])
-  const exercises = validateUserExerciseLibrary(raw.userExerciseLibrary ?? [])
+  const foods = keepValidFoods(raw.userFoodLibrary ?? [])
+  const knownFoodIds = new Set(foods.map((f) => f.id))
+  const recipes = keepValidRecipes(raw.userRecipeLibrary ?? [], knownFoodIds)
+  const exercises = keepValidExercises(raw.userExerciseLibrary ?? [])
 
   let programs: CustomProgram[] = []
   if (Array.isArray(raw.customPrograms)) {
-    const recipeIds = new Set(
-      (recipes.ok ? recipes.value : []).map((r) => r.id),
-    )
-    const exerciseIds = new Set(
-      (exercises.ok ? exercises.value : []).map((e) => e.id),
-    )
+    const recipeIds = new Set(recipes.map((r) => r.id))
+    const exerciseIds = new Set(exercises.map((e) => e.id))
     for (const item of raw.customPrograms) {
       const parsed = parseCustomProgramLoose(item, recipeIds, exerciseIds)
       if (parsed) programs.push(parsed)
@@ -59,9 +106,9 @@ export function parsePersonalizationLibrariesTolerant(
   }
 
   return {
-    userFoodLibrary: foods.ok ? foods.value : [],
-    userRecipeLibrary: recipes.ok ? recipes.value : [],
-    userExerciseLibrary: exercises.ok ? exercises.value : [],
+    userFoodLibrary: foods,
+    userRecipeLibrary: recipes,
+    userExerciseLibrary: exercises,
     customPrograms: programs,
   }
 }
@@ -338,7 +385,10 @@ function parseCustomProgramStrict(
     trainingDays.push(day)
   }
 
-  return {
+  const source = parseSourceStrict(raw.source)
+  if (typeof source === 'string') return source
+
+  const program: CustomProgram = {
     id: raw.id,
     name: raw.name,
     description: raw.description,
@@ -347,21 +397,73 @@ function parseCustomProgramStrict(
     durationDays: raw.durationDays,
     nutritionDays,
     trainingDays,
-    source: parseSourceStrict(raw.source),
+    source,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   }
+
+  // Programmi active: stessi vincoli di activateCustomProgram (ref active).
+  // clinicianClearedActivity è verificato a livello import (ha il profilo).
+  if (program.status === 'active') {
+    for (const day of program.nutritionDays) {
+      for (const slot of Object.keys(day.meals) as (keyof typeof day.meals)[]) {
+        const ref = day.meals[slot]
+        if (!ref) continue
+        const err = assertRecipeRef(ref, recipes, `Giorno ${day.dayNumber}/${slot}`, {
+          requireActive: true,
+        })
+        if (err) return err
+      }
+      for (const slot of Object.keys(day.alternatives) as (keyof typeof day.alternatives)[]) {
+        for (const ref of day.alternatives[slot] ?? []) {
+          const err = assertRecipeRef(
+            ref,
+            recipes,
+            `Giorno ${day.dayNumber}/alt/${slot}`,
+            { requireActive: true },
+          )
+          if (err) return err
+        }
+      }
+    }
+    for (const day of program.trainingDays) {
+      for (const block of day.blocks) {
+        const err = assertExerciseRef(
+          block.exercise,
+          exercises,
+          `Giorno ${day.dayNumber}`,
+          { requireActive: true },
+        )
+        if (err) return err
+      }
+    }
+  }
+
+  return program
 }
 
-function parseSourceStrict(raw: unknown): CustomProgramSource | never {
-  const loose = parseSourceLoose(raw)
-  return loose
+function parseSourceStrict(raw: unknown): CustomProgramSource | string {
+  if (!isObject(raw)) {
+    return 'Il backup contiene un source programma non valido.'
+  }
+  if (raw.kind === 'blank') return { kind: 'blank' }
+  if (raw.kind === 'builtin-meal-plan' && raw.id === 'MEAL_PLAN_30') {
+    return { kind: 'builtin-meal-plan', id: 'MEAL_PLAN_30' }
+  }
+  if (raw.kind === 'builtin-workout-plan' && raw.id === 'WORKOUT_PLAN_30') {
+    return { kind: 'builtin-workout-plan', id: 'WORKOUT_PLAN_30' }
+  }
+  if (raw.kind === 'custom' && typeof raw.id === 'string' && raw.id.length > 0) {
+    return { kind: 'custom', id: raw.id }
+  }
+  return 'Il backup contiene un source programma non riconosciuto.'
 }
 
 function assertRecipeRef(
   ref: RecipeRef,
   recipes: Map<string, UserRecipe>,
   context: string,
+  opts?: { requireActive?: boolean },
 ): string | null {
   if (ref.source === 'builtin') {
     if (!isKnownMealId(ref.id)) {
@@ -369,8 +471,12 @@ function assertRecipeRef(
     }
     return null
   }
-  if (!recipes.has(ref.id)) {
+  const recipe = recipes.get(ref.id)
+  if (!recipe) {
     return `${context}: ricetta utente inesistente «${ref.id}».`
+  }
+  if (opts?.requireActive && recipe.status !== 'active') {
+    return `${context}: ricetta utente non active «${ref.id}» (status=${recipe.status}).`
   }
   return null
 }
@@ -379,15 +485,24 @@ function assertExerciseRef(
   ref: ExerciseRef,
   exercises: Map<string, UserExercise>,
   context: string,
+  opts?: { requireActive?: boolean },
 ): string | null {
   if (ref.source === 'builtin') {
-    if (!EXERCISE_BY_ID[ref.id]) {
+    const ex = EXERCISE_BY_ID[ref.id]
+    if (!ex) {
       return `${context}: esercizio built-in sconosciuto «${ref.id}».`
+    }
+    if (opts?.requireActive && ex.status !== 'active') {
+      return `${context}: esercizio built-in non active «${ref.id}».`
     }
     return null
   }
-  if (!exercises.has(ref.id)) {
+  const exercise = exercises.get(ref.id)
+  if (!exercise) {
     return `${context}: esercizio utente inesistente «${ref.id}».`
+  }
+  if (opts?.requireActive && exercise.status !== 'active') {
+    return `${context}: esercizio utente non active «${ref.id}» (status=${exercise.status}).`
   }
   return null
 }
@@ -417,6 +532,11 @@ function parseMealDayStrict(
     const err = assertRecipeRef(ref, recipes, `Giorno ${raw.dayNumber}/${slot}`)
     if (err) return err
     meals[slot] = ref
+  }
+  for (const key of Object.keys(raw.alternatives)) {
+    if (!MEAL_SLOTS.includes(key as MealSlot)) {
+      return `Giorno nutrizione: alternatives slot non ammesso «${key}».`
+    }
   }
   const alternatives: CustomProgramMealDay['alternatives'] = {}
   for (const slot of MEAL_SLOTS) {

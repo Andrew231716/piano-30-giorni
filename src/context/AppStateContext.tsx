@@ -40,7 +40,11 @@ import type {
   WorkoutSessionStatus,
 } from '../types'
 import { EMPTY_HABITS, createEmptyProgramState } from '../types'
-import { findProgramsReferencingExercise } from '../content/exerciseResolve'
+import {
+  findMealOverridesReferencingRecipe,
+  findProgramsReferencingExercise,
+  findProgramsReferencingRecipe,
+} from '../content/exerciseResolve'
 import {
   activateCustomProgram,
   archiveCustomProgram,
@@ -57,7 +61,10 @@ import {
   submitUserExerciseForReview,
   validateUserExercise,
 } from '../lib/personalization/exerciseValidation'
-import { findRecipesReferencingFood } from '../lib/personalization/foodNutrition'
+import {
+  computeRecipeNutritionFromFoods,
+  findRecipesReferencingFood,
+} from '../lib/personalization/foodNutrition'
 import { validateFoodItem } from '../lib/personalization/foodValidation'
 import { validateUserRecipe } from '../lib/personalization/recipeValidation'
 import {
@@ -477,10 +484,32 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         const others = prev.userFoodLibrary.filter(
           (f) => f.id !== validated.value.id,
         )
+        const nextFoods = [...others, validated.value]
+        const foodsById = new Map(nextFoods.map((f) => [f.id, f]))
+        // Ricalcola macro delle ricette collegate (per porzione) se il calcolo è completo.
+        const nextRecipes = prev.userRecipeLibrary.map((recipe) => {
+          if (
+            !recipe.ingredients.some((i) => i.foodItemId === validated.value.id)
+          ) {
+            return recipe
+          }
+          const nutrition = computeRecipeNutritionFromFoods(
+            recipe.ingredients,
+            foodsById,
+            recipe.servings,
+          )
+          if (nutrition.completeness !== 'complete') return recipe
+          return {
+            ...recipe,
+            macros: nutrition.perServing,
+            updatedAt: now,
+          }
+        })
         result = { ok: true, value: validated.value }
         return {
           ...prev,
-          userFoodLibrary: [...others, validated.value],
+          userFoodLibrary: nextFoods,
+          userRecipeLibrary: nextRecipes,
         }
       })
       return result
@@ -541,6 +570,25 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
             prev.userRecipeLibrary.find((r) => r.id === input.id)?.createdAt ??
             now,
           updatedAt: now,
+        }
+        if (candidate.status === 'active') {
+          const foodsById = new Map(
+            prev.userFoodLibrary.map((f) => [f.id, f]),
+          )
+          const nutrition = computeRecipeNutritionFromFoods(
+            candidate.ingredients,
+            foodsById,
+            candidate.servings,
+          )
+          if (nutrition.completeness !== 'complete') {
+            result = {
+              ok: false,
+              errors: [
+                'Ricetta active: calcolo nutrizionale incompleto (collega tutti gli alimenti).',
+              ],
+            }
+            return prev
+          }
         }
         const validated = validateUserRecipe(candidate, {
           existingIds,
@@ -610,6 +658,47 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setState((prev) => {
         const source = prev.userRecipeLibrary.find((r) => r.id === id)
         if (!source) return prev
+
+        if (status === 'archived') {
+          const inPrograms = findProgramsReferencingRecipe(
+            id,
+            prev.customPrograms,
+          )
+          const inOverrides = findMealOverridesReferencingRecipe(
+            id,
+            prev.program?.mealOverridesByDate ?? {},
+          )
+          if (inPrograms.length > 0 || inOverrides.length > 0) {
+            result = {
+              ok: false,
+              errors: [
+                'Impossibile archiviare: ricetta ancora referenziata in programmi o sostituzioni pasti.',
+              ],
+            }
+            return prev
+          }
+        }
+
+        if (status === 'active') {
+          const foodsById = new Map(
+            prev.userFoodLibrary.map((f) => [f.id, f]),
+          )
+          const nutrition = computeRecipeNutritionFromFoods(
+            source.ingredients,
+            foodsById,
+            source.servings,
+          )
+          if (nutrition.completeness !== 'complete') {
+            result = {
+              ok: false,
+              errors: [
+                'Attivazione rifiutata: calcolo nutrizionale incompleto (collega tutti gli alimenti con quantità in g).',
+              ],
+            }
+            return prev
+          }
+        }
+
         const next = {
           ...source,
           status,
@@ -802,6 +891,19 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setState((prev) => {
       const source = prev.userExerciseLibrary.find((e) => e.id === id)
       if (!source) return prev
+      const referencedBy = findProgramsReferencingExercise(
+        id,
+        prev.customPrograms,
+      )
+      if (referencedBy.length > 0) {
+        result = {
+          ok: false,
+          errors: [
+            `Impossibile archiviare: esercizio usato in ${referencedBy.map((p) => p.name).join(', ')}.`,
+          ],
+        }
+        return prev
+      }
       const next = archiveUserExercise(source)
       if (!next.ok) {
         result = next

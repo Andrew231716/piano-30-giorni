@@ -139,7 +139,8 @@ export function RecipeLibraryPanel() {
 
   function buildMacros() {
     if (draft.useComputedMacros && nutrition.completeness === 'complete') {
-      return nutrition.totals
+      // Persisti per porzione: i totali giornalieri trattano meal.macros come dose.
+      return nutrition.perServing
     }
     return {
       kcal: Number(draft.macrosKcal.replace(',', '.')),
@@ -156,6 +157,12 @@ export function RecipeLibraryPanel() {
     ) {
       setErrors([
         'Calcolo da alimenti incompleto: collega tutti gli ingredienti a un FoodItem con quantità in grammi, oppure inserisci i macro dichiarati e disattiva il calcolo automatico.',
+      ])
+      return
+    }
+    if (status === 'active' && nutrition.completeness !== 'complete') {
+      setErrors([
+        'Una ricetta attiva richiede calcolo nutrizionale completo da alimenti collegati (nessun dato inventato). Completa i collegamenti oppure lascia la ricetta in bozza.',
       ])
       return
     }
