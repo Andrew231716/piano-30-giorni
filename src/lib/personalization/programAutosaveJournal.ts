@@ -180,24 +180,64 @@ export function readProgramAutosaveJournal(
   }
 }
 
+export type JournalWriteError =
+  | 'unavailable'
+  | 'quota'
+  | 'security'
+  | 'unknown'
+
+export type JournalWriteResult =
+  | { ok: true }
+  | { ok: false; error: JournalWriteError }
+
+export const JOURNAL_NOT_PERSISTED_MESSAGE =
+  'Modifica solo in memoria: non sarà recuperabile dopo aggiornamento o chiusura della pagina. Riprova quando lo storage è disponibile.'
+
+/** True se localStorage è leggibile/scrivibile (probe non distruttivo). */
+export function isProgramAutosaveJournalStorageAvailable(
+  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage,
+): boolean {
+  const probeKey = `${PROGRAM_AUTOSAVE_JOURNAL_KEY}.__probe`
+  try {
+    storage.setItem(probeKey, '1')
+    storage.removeItem(probeKey)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function classifyStorageError(err: unknown): JournalWriteError {
+  const name =
+    err && typeof err === 'object' && 'name' in err
+      ? String((err as { name: unknown }).name)
+      : ''
+  const message = err instanceof Error ? err.message : String(err ?? '')
+  if (name === 'QuotaExceededError' || /quota/i.test(message)) return 'quota'
+  if (name === 'SecurityError' || /securityerror/i.test(message)) return 'security'
+  return 'unknown'
+}
+
 export function writeProgramAutosaveJournal(
   journal: ProgramAutosaveJournal,
   storage: Pick<Storage, 'setItem'> = localStorage,
-): void {
+): JournalWriteResult {
   try {
     storage.setItem(PROGRAM_AUTOSAVE_JOURNAL_KEY, JSON.stringify(journal))
-  } catch {
-    // Quota / storage assente: non bloccare l’UI autosave.
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: classifyStorageError(err) }
   }
 }
 
 export function clearProgramAutosaveJournal(
   storage: Pick<Storage, 'removeItem'> = localStorage,
-): void {
+): JournalWriteResult {
   try {
     storage.removeItem(PROGRAM_AUTOSAVE_JOURNAL_KEY)
-  } catch {
-    // ignore
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: classifyStorageError(err) }
   }
 }
 
@@ -225,13 +265,20 @@ function upsertOp(
   }
 }
 
+export type JournalUpsertResult<T extends ProgramAutosaveJournalOp> = {
+  op: T
+  /** False se lo storage non ha accettato la scrittura: solo in memoria. */
+  persisted: boolean
+  write: JournalWriteResult
+}
+
 export function journalUpsertDayPending(input: {
   programId: string
   day: CustomProgramWorkoutDay
   programUpdatedAt: string
   existingId?: string
   storage?: Pick<Storage, 'getItem' | 'setItem'>
-}): ProgramAutosaveJournalDayOp {
+}): JournalUpsertResult<ProgramAutosaveJournalDayOp> {
   const storage = input.storage ?? localStorage
   const current = readProgramAutosaveJournal(storage) ?? emptyJournal()
   const existing = current.operations.find(
@@ -250,8 +297,8 @@ export function journalUpsertDayPending(input: {
     programUpdatedAt: input.programUpdatedAt,
     day: input.day,
   }
-  writeProgramAutosaveJournal(upsertOp(current, op), storage)
-  return op
+  const write = writeProgramAutosaveJournal(upsertOp(current, op), storage)
+  return { op, persisted: write.ok, write }
 }
 
 export function journalUpsertRenamePending(input: {
@@ -260,7 +307,7 @@ export function journalUpsertRenamePending(input: {
   programUpdatedAt: string
   existingId?: string
   storage?: Pick<Storage, 'getItem' | 'setItem'>
-}): ProgramAutosaveJournalRenameOp {
+}): JournalUpsertResult<ProgramAutosaveJournalRenameOp> {
   const storage = input.storage ?? localStorage
   const current = readProgramAutosaveJournal(storage) ?? emptyJournal()
   const existing = current.operations.find(
@@ -279,8 +326,8 @@ export function journalUpsertRenamePending(input: {
     programUpdatedAt: input.programUpdatedAt,
     name: input.name,
   }
-  writeProgramAutosaveJournal(upsertOp(current, op), storage)
-  return op
+  const write = writeProgramAutosaveJournal(upsertOp(current, op), storage)
+  return { op, persisted: write.ok, write }
 }
 
 export function journalRemoveOp(
@@ -321,8 +368,49 @@ export function journalRemoveByType(
 }
 
 /**
+ * Rimuove l’op giorno solo se il payload journal coincide con quello appena committato.
+ * Evita di cancellare un mark più recente arrivato durante il commit.
+ */
+export function journalRemoveDayIfPayloadMatches(
+  programId: string,
+  day: CustomProgramWorkoutDay,
+  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage,
+): void {
+  const current = readProgramAutosaveJournal(storage)
+  if (!current) return
+  const op = current.operations.find(
+    (item) => item.type === 'day' && item.programId === programId,
+  )
+  if (!op || op.type !== 'day') return
+  if (JSON.stringify(op.day) !== JSON.stringify(day)) return
+  journalRemoveOp(op.id, storage)
+}
+
+export function journalRemoveRenameIfPayloadMatches(
+  programId: string,
+  name: string,
+  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage,
+): void {
+  const current = readProgramAutosaveJournal(storage)
+  if (!current) return
+  const op = current.operations.find(
+    (item) => item.type === 'rename' && item.programId === programId,
+  )
+  if (!op || op.type !== 'rename') return
+  if (op.name !== name) return
+  journalRemoveOp(op.id, storage)
+}
+
+function dayContentEquals(
+  a: CustomProgramWorkoutDay,
+  b: CustomProgramWorkoutDay,
+): boolean {
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+
+/**
  * Decide se un’operazione journal è ancora applicabile rispetto allo stato programmi.
- * Non muta storage.
+ * Preferisce confronto contenuto; il timestamp è solo segnale secondario.
  */
 export function disposeJournalOp(
   op: ProgramAutosaveJournalOp,
@@ -341,22 +429,27 @@ export function disposeJournalOp(
   if (op.type === 'rename' && typeof op.name !== 'string') {
     return { kind: 'discard', opId: op.id, reason: 'invalid_payload' }
   }
-  // Programma salvato più di recente del mark: non sovrascrivere con payload stale.
+
+  if (op.type === 'rename') {
+    if (program.name === op.name) {
+      // Già applicato / idempotente: non ripetere il commit.
+      return { kind: 'discard', opId: op.id, reason: 'stale_vs_program' }
+    }
+    if (program.updatedAt > op.programUpdatedAt) {
+      // Nome diverso e programma più recente → non sovrascrivere.
+      return { kind: 'discard', opId: op.id, reason: 'stale_vs_program' }
+    }
+    return { kind: 'apply', op }
+  }
+
+  const currentDay = program.trainingDays.find(
+    (d) => d.dayNumber === op.day.dayNumber,
+  )
+  if (currentDay && dayContentEquals(currentDay, op.day)) {
+    return { kind: 'discard', opId: op.id, reason: 'stale_vs_program' }
+  }
   if (program.updatedAt > op.programUpdatedAt) {
-    if (op.type === 'rename' && program.name === op.name) {
-      // Stesso nome già presente → safe discard (già applicato / idempotente).
-      return { kind: 'discard', opId: op.id, reason: 'stale_vs_program' }
-    }
-    if (op.type === 'day') {
-      const current = program.trainingDays.find(
-        (d) => d.dayNumber === op.day.dayNumber,
-      )
-      if (current && JSON.stringify(current) === JSON.stringify(op.day)) {
-        return { kind: 'discard', opId: op.id, reason: 'stale_vs_program' }
-      }
-      // Stato più recente con contenuto diverso: non applicare il journal.
-      return { kind: 'discard', opId: op.id, reason: 'stale_vs_program' }
-    }
+    // Contenuto diverso e stato più recente: non ripristinare A sopra B.
     return { kind: 'discard', opId: op.id, reason: 'stale_vs_program' }
   }
   return { kind: 'apply', op }

@@ -72,23 +72,30 @@ export function createProgramAutosaveLedger<TDay>(): ProgramAutosaveLedger<TDay>
       let dayCommitted = false
       let renameCommitted = false
 
-      if (pendingDay) {
-        const result = commits.commitDay(pendingDay.programId, pendingDay.day)
+      // Snapshot: se durante il commit arriva un mark più nuovo, non azzerarlo.
+      const daySnapshot = pendingDay
+      if (daySnapshot) {
+        const result = commits.commitDay(daySnapshot.programId, daySnapshot.day)
         if (result.ok) {
-          pendingDay = null
+          if (pendingDay === daySnapshot) {
+            pendingDay = null
+          }
           dayCommitted = true
         } else {
           nextErrors.push(...result.errors)
         }
       }
 
-      if (pendingRename) {
+      const renameSnapshot = pendingRename
+      if (renameSnapshot) {
         const result = commits.commitRename(
-          pendingRename.programId,
-          pendingRename.name,
+          renameSnapshot.programId,
+          renameSnapshot.name,
         )
         if (result.ok) {
-          pendingRename = null
+          if (pendingRename === renameSnapshot) {
+            pendingRename = null
+          }
           renameCommitted = true
         } else {
           nextErrors.push(...result.errors)

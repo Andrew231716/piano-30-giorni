@@ -7,7 +7,9 @@ import {
   type SaveResult,
 } from '../../lib/personalization/programAutosaveLedger'
 import {
-  journalRemoveByType,
+  JOURNAL_NOT_PERSISTED_MESSAGE,
+  journalRemoveDayIfPayloadMatches,
+  journalRemoveRenameIfPayloadMatches,
   journalUpsertDayPending,
   journalUpsertRenamePending,
   recoverProgramAutosaveJournal,
@@ -412,25 +414,37 @@ export function WorkoutProgramPanel() {
     )
   }
 
+  function warnJournalNotPersisted() {
+    if (!mountedRef.current) return
+    setErrors((prev) =>
+      prev.includes(JOURNAL_NOT_PERSISTED_MESSAGE)
+        ? prev
+        : [...prev, JOURNAL_NOT_PERSISTED_MESSAGE],
+    )
+    setSuccess(null)
+  }
+
   function markDayPendingPersisted(
     programId: string,
     nextDay: CustomProgramWorkoutDay,
   ) {
     ledgerRef.current.markDayPending(programId, nextDay)
-    journalUpsertDayPending({
+    const { persisted } = journalUpsertDayPending({
       programId,
       day: nextDay,
       programUpdatedAt: programUpdatedAt(programId),
     })
+    if (!persisted) warnJournalNotPersisted()
   }
 
   function markRenamePendingPersisted(programId: string, name: string) {
     ledgerRef.current.markRenamePending(programId, name)
-    journalUpsertRenamePending({
+    const { persisted } = journalUpsertRenamePending({
       programId,
       name,
       programUpdatedAt: programUpdatedAt(programId),
     })
+    if (!persisted) warnJournalNotPersisted()
   }
 
   function flushEditorPendingWithResult(options?: {
@@ -451,10 +465,13 @@ export function WorkoutProgramPanel() {
     })
 
     if (result.dayCommitted && pendingDay) {
-      journalRemoveByType(pendingDay.programId, 'day')
+      journalRemoveDayIfPayloadMatches(pendingDay.programId, pendingDay.day)
     }
     if (result.renameCommitted && pendingRename) {
-      journalRemoveByType(pendingRename.programId, 'rename')
+      journalRemoveRenameIfPayloadMatches(
+        pendingRename.programId,
+        pendingRename.name,
+      )
     }
 
     if (result.ok) {

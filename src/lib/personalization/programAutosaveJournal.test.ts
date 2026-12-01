@@ -123,7 +123,7 @@ describe('programAutosaveJournal', () => {
 
   it('recupero dopo commit fallito mantiene il journal', () => {
     const storage = memoryStorage()
-    const op = journalUpsertDayPending({
+    const { op } = journalUpsertDayPending({
       programId: 'p1',
       day: day('Fail'),
       programUpdatedAt: '2026-01-01T00:00:00.000Z',
@@ -160,7 +160,7 @@ describe('programAutosaveJournal', () => {
 
   it('commit riuscito rimuove l’operazione dal journal', () => {
     const storage = memoryStorage()
-    const op = journalUpsertRenamePending({
+    const { op } = journalUpsertRenamePending({
       programId: 'p1',
       name: 'X',
       programUpdatedAt: '2026-01-01T00:00:00.000Z',
@@ -318,7 +318,7 @@ describe('programAutosaveJournal', () => {
   })
 
   it('disposeJournalOp: apply quando programma allineato', () => {
-    const op = journalUpsertDayPending({
+    const { op } = journalUpsertDayPending({
       programId: 'p1',
       day: day('Live'),
       programUpdatedAt: '2026-01-01T00:00:00.000Z',
