@@ -7,7 +7,7 @@
 | Branch di partenza | `cursor/sprint-5-2-2-crash-recovery-audit-986a` |
 | SHA di partenza (verificato) | `25942f0` |
 | Branch di lavoro | `cursor/sprint-5-2-3-release-readiness-986a` |
-| SHA finale (tip) | *(branch HEAD dopo push)* |
+| SHA finale (tip) | `6bdb761` |
 
 ## 2. File modificati
 
