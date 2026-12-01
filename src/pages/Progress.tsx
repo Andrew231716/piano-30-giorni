@@ -266,6 +266,10 @@ export function Progress() {
                   ).length
                 }
               </li>
+              <li className="muted tiny">
+                Lo storico conta le registrazioni salvate; non viene riscritto
+                quando cambi programma attivo.
+              </li>
               <li>
                 Giorni di recupero nel piano:{' '}
                 {WORKOUT_PLAN_30.filter((d) => d.kind === 'recovery').length}{' '}

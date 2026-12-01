@@ -12,6 +12,7 @@ import type {
   WorkoutSession,
 } from '../types'
 import { EMPTY_HABITS, SCHEMA_VERSION, createEmptyProgramState } from '../types'
+import { migrateStateToSchema4 } from './personalization/migrate'
 import { isValidWellbeingScore, NOTE_MAX_LENGTH } from './wellbeing'
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -334,16 +335,22 @@ export function parseAppState(raw: unknown, fallback: AppState): AppState | null
   if (!isObject(raw)) return null
   try {
     const profile = parseProfile(raw.profile, fallback.profile)
-    return {
+    const base = {
       profile: { ...profile, schemaVersion: SCHEMA_VERSION },
       weightEntries: parseWeightEntries(raw.weightEntries),
       waistEntries: parseWaistEntries(raw.waistEntries),
       dailyLogs: parseDailyLogs(raw.dailyLogs),
       // Legacy V1 backups have no archive collection; their data remains intact.
       cycleArchives: parseCycleArchives(raw.cycleArchives, fallback.profile),
-      // V1/V2 senza program → stato vuoto (migrazione esplicita a schema 3).
+      // V1/V2 senza program → stato vuoto (migrazione esplicita a schema 3+).
       program: parseProgramState(raw.program),
+      userFoodLibrary: raw.userFoodLibrary,
+      userRecipeLibrary: raw.userRecipeLibrary,
+      userExerciseLibrary: raw.userExerciseLibrary,
+      customPrograms: raw.customPrograms,
     }
+    // Migrazione deterministica idempotente → schema 4 (librerie vuote se assenti).
+    return migrateStateToSchema4(base)
   } catch {
     return null
   }

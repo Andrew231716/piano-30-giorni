@@ -1,5 +1,10 @@
 import type { AppState, UserProfile } from '../types'
-import { SCHEMA_VERSION, STORAGE_KEY, createEmptyProgramState } from '../types'
+import {
+  SCHEMA_VERSION,
+  STORAGE_KEY,
+  createEmptyPersonalizationLibraries,
+  createEmptyProgramState,
+} from '../types'
 import { importBackupJson } from './backupImport'
 import { todayIso } from './dates'
 import { parseAppState } from './validation'
@@ -51,6 +56,7 @@ export function createDefaultProfile(): UserProfile {
 
 export function createDefaultState(): AppState {
   const profile = createDefaultProfile()
+  const libraries = createEmptyPersonalizationLibraries()
   return {
     profile,
     weightEntries: [
@@ -65,6 +71,7 @@ export function createDefaultState(): AppState {
     dailyLogs: [],
     cycleArchives: [],
     program: createEmptyProgramState(),
+    ...libraries,
   }
 }
 

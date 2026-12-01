@@ -27,10 +27,12 @@ import {
 import type {
   AppState,
   DailyLog,
+  FoodItem,
   Habits,
   MealSlot,
   TabId,
   UserProfile,
+  UserRecipe,
   WaistEntry,
   WeightEntry,
   WellbeingEntry,
@@ -38,6 +40,41 @@ import type {
   WorkoutSessionStatus,
 } from '../types'
 import { EMPTY_HABITS, createEmptyProgramState } from '../types'
+import {
+  findMealOverridesReferencingRecipe,
+  findProgramsReferencingExercise,
+  findProgramsReferencingRecipe,
+} from '../content/exerciseResolve'
+import {
+  activateCustomProgram,
+  archiveCustomProgram,
+  createEmptyCustomProgram,
+  duplicateBuiltinWorkoutPlan,
+  duplicateCustomProgram,
+} from '../lib/personalization/customPrograms'
+import {
+  activateUserExercise,
+  archiveUserExercise,
+  createDraftUserExercise,
+  duplicateUserExercise,
+  reopenUserExerciseAsDraft,
+  submitUserExerciseForReview,
+  validateUserExercise,
+} from '../lib/personalization/exerciseValidation'
+import {
+  computeRecipeNutritionFromFoods,
+  findRecipesReferencingFood,
+} from '../lib/personalization/foodNutrition'
+import { validateFoodItem } from '../lib/personalization/foodValidation'
+import { validateUserRecipe } from '../lib/personalization/recipeValidation'
+import {
+  newUserFoodId,
+  newUserRecipeId,
+  type CustomProgram,
+  type CustomProgramWorkoutDay,
+  type UserExercise,
+  type UserRecipeStatus,
+} from '../lib/personalization/types'
 
 type AppContextValue = {
   state: AppState
@@ -66,6 +103,76 @@ type AppContextValue = {
   startNewCycle: () => void
   setMealCompleted: (date: string, slot: MealSlot, done: boolean) => void
   setMealOverride: (date: string, slot: MealSlot, mealId: string | null) => void
+  upsertFoodItem: (
+    input: Omit<FoodItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
+  ) => { ok: true; value: FoodItem } | { ok: false; errors: string[] }
+  deleteFoodItem: (
+    id: string,
+  ) => { ok: true } | { ok: false; errors: string[]; referencedBy: { id: string; name: string }[] }
+  upsertUserRecipe: (
+    input: Omit<UserRecipe, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
+  ) => { ok: true; value: UserRecipe } | { ok: false; errors: string[] }
+  duplicateUserRecipe: (
+    id: string,
+  ) => { ok: true; value: UserRecipe } | { ok: false; errors: string[] }
+  setUserRecipeStatus: (
+    id: string,
+    status: UserRecipeStatus,
+  ) => { ok: true; value: UserRecipe } | { ok: false; errors: string[] }
+  upsertUserExercise: (
+    input: Omit<UserExercise, 'id' | 'status' | 'createdAt' | 'updatedAt'> & {
+      id?: string
+    },
+  ) => { ok: true; value: UserExercise } | { ok: false; errors: string[] }
+  duplicateUserExerciseById: (
+    id: string,
+  ) => { ok: true; value: UserExercise } | { ok: false; errors: string[] }
+  submitUserExerciseReview: (
+    id: string,
+  ) => { ok: true; value: UserExercise } | { ok: false; errors: string[] }
+  activateUserExerciseById: (
+    id: string,
+  ) => { ok: true; value: UserExercise } | { ok: false; errors: string[] }
+  archiveUserExerciseById: (
+    id: string,
+  ) => { ok: true; value: UserExercise } | { ok: false; errors: string[] }
+  reopenUserExerciseById: (
+    id: string,
+  ) => { ok: true; value: UserExercise } | { ok: false; errors: string[] }
+  deleteUserExercise: (
+    id: string,
+  ) =>
+    | { ok: true }
+    | {
+        ok: false
+        errors: string[]
+        referencedBy: { id: string; name: string }[]
+      }
+  createTrainingProgram: (input: {
+    name: string
+    description?: string
+  }) => { ok: true; value: CustomProgram } | { ok: false; errors: string[] }
+  duplicateBuiltinTrainingProgram: (
+    name?: string,
+  ) => { ok: true; value: CustomProgram } | { ok: false; errors: string[] }
+  duplicateTrainingProgram: (
+    id: string,
+    name?: string,
+  ) => { ok: true; value: CustomProgram } | { ok: false; errors: string[] }
+  updateTrainingProgram: (
+    id: string,
+    patch: {
+      name?: string
+      description?: string
+      trainingDays?: CustomProgramWorkoutDay[]
+    },
+  ) => { ok: true; value: CustomProgram } | { ok: false; errors: string[] }
+  activateTrainingProgram: (
+    id: string,
+  ) => { ok: true; value: CustomProgram } | { ok: false; errors: string[] }
+  archiveTrainingProgram: (
+    id: string,
+  ) => { ok: true; value: CustomProgram } | { ok: false; errors: string[] }
   recordWorkoutSession: (input: {
     date: string
     dayNumber: number
@@ -344,6 +451,686 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [],
   )
 
+  const upsertFoodItem = useCallback(
+    (
+      input: Omit<FoodItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
+    ) => {
+      const now = new Date().toISOString()
+      let result:
+        | { ok: true; value: FoodItem }
+        | { ok: false; errors: string[] } = {
+        ok: false,
+        errors: ['Errore sconosciuto'],
+      }
+      setState((prev) => {
+        const existingIds = new Set(
+          prev.userFoodLibrary
+            .filter((f) => f.id !== input.id)
+            .map((f) => f.id),
+        )
+        const candidate: FoodItem = {
+          ...input,
+          id: input.id ?? newUserFoodId(),
+          createdAt:
+            prev.userFoodLibrary.find((f) => f.id === input.id)?.createdAt ??
+            now,
+          updatedAt: now,
+        }
+        const validated = validateFoodItem(candidate, { existingIds })
+        if (!validated.ok) {
+          result = validated
+          return prev
+        }
+        const others = prev.userFoodLibrary.filter(
+          (f) => f.id !== validated.value.id,
+        )
+        const nextFoods = [...others, validated.value]
+        const foodsById = new Map(nextFoods.map((f) => [f.id, f]))
+        // Ricalcola macro delle ricette collegate (per porzione) se il calcolo è completo.
+        const nextRecipes = prev.userRecipeLibrary.map((recipe) => {
+          if (
+            !recipe.ingredients.some((i) => i.foodItemId === validated.value.id)
+          ) {
+            return recipe
+          }
+          const nutrition = computeRecipeNutritionFromFoods(
+            recipe.ingredients,
+            foodsById,
+            recipe.servings,
+          )
+          if (nutrition.completeness !== 'complete') return recipe
+          return {
+            ...recipe,
+            macros: nutrition.perServing,
+            updatedAt: now,
+          }
+        })
+        result = { ok: true, value: validated.value }
+        return {
+          ...prev,
+          userFoodLibrary: nextFoods,
+          userRecipeLibrary: nextRecipes,
+        }
+      })
+      return result
+    },
+    [],
+  )
+
+  const deleteFoodItem = useCallback((id: string) => {
+    let result:
+      | { ok: true }
+      | {
+          ok: false
+          errors: string[]
+          referencedBy: { id: string; name: string }[]
+        } = { ok: true }
+    setState((prev) => {
+      const referencedBy = findRecipesReferencingFood(id, prev.userRecipeLibrary)
+      if (referencedBy.length > 0) {
+        result = {
+          ok: false,
+          errors: [
+            'Impossibile eliminare: alimento usato in una o più ricette.',
+          ],
+          referencedBy,
+        }
+        return prev
+      }
+      return {
+        ...prev,
+        userFoodLibrary: prev.userFoodLibrary.filter((f) => f.id !== id),
+      }
+    })
+    return result
+  }, [])
+
+  const upsertUserRecipe = useCallback(
+    (
+      input: Omit<UserRecipe, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
+    ) => {
+      const now = new Date().toISOString()
+      let result:
+        | { ok: true; value: UserRecipe }
+        | { ok: false; errors: string[] } = {
+        ok: false,
+        errors: ['Errore sconosciuto'],
+      }
+      setState((prev) => {
+        const existingIds = new Set(
+          prev.userRecipeLibrary
+            .filter((r) => r.id !== input.id)
+            .map((r) => r.id),
+        )
+        const knownFoodIds = new Set(prev.userFoodLibrary.map((f) => f.id))
+        const candidate: UserRecipe = {
+          ...input,
+          id: input.id ?? newUserRecipeId(),
+          createdAt:
+            prev.userRecipeLibrary.find((r) => r.id === input.id)?.createdAt ??
+            now,
+          updatedAt: now,
+        }
+        if (candidate.status === 'active') {
+          const foodsById = new Map(
+            prev.userFoodLibrary.map((f) => [f.id, f]),
+          )
+          const nutrition = computeRecipeNutritionFromFoods(
+            candidate.ingredients,
+            foodsById,
+            candidate.servings,
+          )
+          if (nutrition.completeness !== 'complete') {
+            result = {
+              ok: false,
+              errors: [
+                'Ricetta active: calcolo nutrizionale incompleto (collega tutti gli alimenti).',
+              ],
+            }
+            return prev
+          }
+        }
+        const validated = validateUserRecipe(candidate, {
+          existingIds,
+          knownFoodIds,
+        })
+        if (!validated.ok) {
+          result = validated
+          return prev
+        }
+        const others = prev.userRecipeLibrary.filter(
+          (r) => r.id !== validated.value.id,
+        )
+        result = { ok: true, value: validated.value }
+        return {
+          ...prev,
+          userRecipeLibrary: [...others, validated.value],
+        }
+      })
+      return result
+    },
+    [],
+  )
+
+  const duplicateUserRecipe = useCallback((id: string) => {
+    let result:
+      | { ok: true; value: UserRecipe }
+      | { ok: false; errors: string[] } = {
+      ok: false,
+      errors: ['Ricetta non trovata.'],
+    }
+    setState((prev) => {
+      const source = prev.userRecipeLibrary.find((r) => r.id === id)
+      if (!source) return prev
+      const now = new Date().toISOString()
+      const copy: UserRecipe = {
+        ...structuredClone(source),
+        id: newUserRecipeId(),
+        name: `${source.name} (copia)`,
+        status: 'draft',
+        createdAt: now,
+        updatedAt: now,
+      }
+      const validated = validateUserRecipe(copy, {
+        knownFoodIds: new Set(prev.userFoodLibrary.map((f) => f.id)),
+      })
+      if (!validated.ok) {
+        result = validated
+        return prev
+      }
+      result = { ok: true, value: validated.value }
+      return {
+        ...prev,
+        userRecipeLibrary: [...prev.userRecipeLibrary, validated.value],
+      }
+    })
+    return result
+  }, [])
+
+  const setUserRecipeStatus = useCallback(
+    (id: string, status: UserRecipeStatus) => {
+      let result:
+        | { ok: true; value: UserRecipe }
+        | { ok: false; errors: string[] } = {
+        ok: false,
+        errors: ['Ricetta non trovata.'],
+      }
+      setState((prev) => {
+        const source = prev.userRecipeLibrary.find((r) => r.id === id)
+        if (!source) return prev
+
+        if (status === 'archived') {
+          const inPrograms = findProgramsReferencingRecipe(
+            id,
+            prev.customPrograms,
+          )
+          const inOverrides = findMealOverridesReferencingRecipe(
+            id,
+            prev.program?.mealOverridesByDate ?? {},
+          )
+          if (inPrograms.length > 0 || inOverrides.length > 0) {
+            result = {
+              ok: false,
+              errors: [
+                'Impossibile archiviare: ricetta ancora referenziata in programmi o sostituzioni pasti.',
+              ],
+            }
+            return prev
+          }
+        }
+
+        if (status === 'active') {
+          const foodsById = new Map(
+            prev.userFoodLibrary.map((f) => [f.id, f]),
+          )
+          const nutrition = computeRecipeNutritionFromFoods(
+            source.ingredients,
+            foodsById,
+            source.servings,
+          )
+          if (nutrition.completeness !== 'complete') {
+            result = {
+              ok: false,
+              errors: [
+                'Attivazione rifiutata: calcolo nutrizionale incompleto (collega tutti gli alimenti con quantità in g).',
+              ],
+            }
+            return prev
+          }
+        }
+
+        const next = {
+          ...source,
+          status,
+          updatedAt: new Date().toISOString(),
+        }
+        const validated = validateUserRecipe(next, {
+          knownFoodIds: new Set(prev.userFoodLibrary.map((f) => f.id)),
+        })
+        if (!validated.ok) {
+          result = validated
+          return prev
+        }
+        result = { ok: true, value: validated.value }
+        return {
+          ...prev,
+          userRecipeLibrary: prev.userRecipeLibrary.map((r) =>
+            r.id === id ? validated.value : r,
+          ),
+        }
+      })
+      return result
+    },
+    [],
+  )
+
+  const upsertUserExercise = useCallback(
+    (
+      input: Omit<UserExercise, 'id' | 'status' | 'createdAt' | 'updatedAt'> & {
+        id?: string
+      },
+    ) => {
+      let result:
+        | { ok: true; value: UserExercise }
+        | { ok: false; errors: string[] } = {
+        ok: false,
+        errors: ['Errore sconosciuto'],
+      }
+      setState((prev) => {
+        const existing = input.id
+          ? prev.userExerciseLibrary.find((e) => e.id === input.id)
+          : undefined
+        if (existing?.status === 'active' || existing?.status === 'pending_review') {
+          // Modifica contenuto senza cambiare status; safety ricalcolata.
+          const candidate: UserExercise = {
+            ...existing,
+            ...input,
+            id: existing.id,
+            status: existing.status,
+            createdAt: existing.createdAt,
+            updatedAt: new Date().toISOString(),
+          }
+          const validated = validateUserExercise(candidate, {
+            requireSafety: true,
+          })
+          if (!validated.ok) {
+            result = validated
+            return prev
+          }
+          result = { ok: true, value: validated.value }
+          return {
+            ...prev,
+            userExerciseLibrary: prev.userExerciseLibrary.map((e) =>
+              e.id === validated.value.id ? validated.value : e,
+            ),
+          }
+        }
+        if (existing) {
+          const candidate: UserExercise = {
+            ...existing,
+            ...input,
+            id: existing.id,
+            status: existing.status === 'archived' ? 'archived' : 'draft',
+            createdAt: existing.createdAt,
+            updatedAt: new Date().toISOString(),
+          }
+          const validated = validateUserExercise(candidate, {
+            requireSafety: false,
+          })
+          if (!validated.ok) {
+            result = validated
+            return prev
+          }
+          result = { ok: true, value: validated.value }
+          return {
+            ...prev,
+            userExerciseLibrary: prev.userExerciseLibrary.map((e) =>
+              e.id === validated.value.id ? validated.value : e,
+            ),
+          }
+        }
+        const created = createDraftUserExercise(input)
+        if (!created.ok) {
+          result = created
+          return prev
+        }
+        result = created
+        return {
+          ...prev,
+          userExerciseLibrary: [...prev.userExerciseLibrary, created.value],
+        }
+      })
+      return result
+    },
+    [],
+  )
+
+  const duplicateUserExerciseById = useCallback((id: string) => {
+    let result:
+      | { ok: true; value: UserExercise }
+      | { ok: false; errors: string[] } = {
+      ok: false,
+      errors: ['Esercizio non trovato.'],
+    }
+    setState((prev) => {
+      const source = prev.userExerciseLibrary.find((e) => e.id === id)
+      if (!source) return prev
+      const dup = duplicateUserExercise(source)
+      if (!dup.ok) {
+        result = dup
+        return prev
+      }
+      result = dup
+      return {
+        ...prev,
+        userExerciseLibrary: [...prev.userExerciseLibrary, dup.value],
+      }
+    })
+    return result
+  }, [])
+
+  const submitUserExerciseReview = useCallback((id: string) => {
+    let result:
+      | { ok: true; value: UserExercise }
+      | { ok: false; errors: string[] } = {
+      ok: false,
+      errors: ['Esercizio non trovato.'],
+    }
+    setState((prev) => {
+      const source = prev.userExerciseLibrary.find((e) => e.id === id)
+      if (!source) return prev
+      const next = submitUserExerciseForReview(source)
+      if (!next.ok) {
+        result = next
+        return prev
+      }
+      result = next
+      return {
+        ...prev,
+        userExerciseLibrary: prev.userExerciseLibrary.map((e) =>
+          e.id === id ? next.value : e,
+        ),
+      }
+    })
+    return result
+  }, [])
+
+  const activateUserExerciseById = useCallback((id: string) => {
+    let result:
+      | { ok: true; value: UserExercise }
+      | { ok: false; errors: string[] } = {
+      ok: false,
+      errors: ['Esercizio non trovato.'],
+    }
+    setState((prev) => {
+      const source = prev.userExerciseLibrary.find((e) => e.id === id)
+      if (!source) return prev
+      const next = activateUserExercise(source, prev.profile.health)
+      if (!next.ok) {
+        result = next
+        return prev
+      }
+      result = next
+      return {
+        ...prev,
+        userExerciseLibrary: prev.userExerciseLibrary.map((e) =>
+          e.id === id ? next.value : e,
+        ),
+      }
+    })
+    return result
+  }, [])
+
+  const archiveUserExerciseById = useCallback((id: string) => {
+    let result:
+      | { ok: true; value: UserExercise }
+      | { ok: false; errors: string[] } = {
+      ok: false,
+      errors: ['Esercizio non trovato.'],
+    }
+    setState((prev) => {
+      const source = prev.userExerciseLibrary.find((e) => e.id === id)
+      if (!source) return prev
+      const referencedBy = findProgramsReferencingExercise(
+        id,
+        prev.customPrograms,
+      )
+      if (referencedBy.length > 0) {
+        result = {
+          ok: false,
+          errors: [
+            `Impossibile archiviare: esercizio usato in ${referencedBy.map((p) => p.name).join(', ')}.`,
+          ],
+        }
+        return prev
+      }
+      const next = archiveUserExercise(source)
+      if (!next.ok) {
+        result = next
+        return prev
+      }
+      result = next
+      return {
+        ...prev,
+        userExerciseLibrary: prev.userExerciseLibrary.map((e) =>
+          e.id === id ? next.value : e,
+        ),
+      }
+    })
+    return result
+  }, [])
+
+  const reopenUserExerciseById = useCallback((id: string) => {
+    let result:
+      | { ok: true; value: UserExercise }
+      | { ok: false; errors: string[] } = {
+      ok: false,
+      errors: ['Esercizio non trovato.'],
+    }
+    setState((prev) => {
+      const source = prev.userExerciseLibrary.find((e) => e.id === id)
+      if (!source) return prev
+      const next = reopenUserExerciseAsDraft(source)
+      if (!next.ok) {
+        result = next
+        return prev
+      }
+      result = next
+      return {
+        ...prev,
+        userExerciseLibrary: prev.userExerciseLibrary.map((e) =>
+          e.id === id ? next.value : e,
+        ),
+      }
+    })
+    return result
+  }, [])
+
+  const deleteUserExercise = useCallback((id: string) => {
+    let result:
+      | { ok: true }
+      | {
+          ok: false
+          errors: string[]
+          referencedBy: { id: string; name: string }[]
+        } = { ok: true }
+    setState((prev) => {
+      const referencedBy = findProgramsReferencingExercise(
+        id,
+        prev.customPrograms,
+      )
+      if (referencedBy.length > 0) {
+        result = {
+          ok: false,
+          errors: [
+            'Impossibile eliminare: esercizio usato in uno o più programmi.',
+          ],
+          referencedBy,
+        }
+        return prev
+      }
+      return {
+        ...prev,
+        userExerciseLibrary: prev.userExerciseLibrary.filter((e) => e.id !== id),
+      }
+    })
+    return result
+  }, [])
+
+  const createTrainingProgram = useCallback(
+    (input: { name: string; description?: string }) => {
+      const program = createEmptyCustomProgram({
+        name: input.name,
+        description: input.description,
+        type: 'training',
+        durationDays: 30,
+      })
+      setState((prev) => ({
+        ...prev,
+        customPrograms: [...prev.customPrograms, program],
+      }))
+      return { ok: true as const, value: program }
+    },
+    [],
+  )
+
+  const duplicateBuiltinTrainingProgram = useCallback((name?: string) => {
+    const program = duplicateBuiltinWorkoutPlan(name)
+    setState((prev) => ({
+      ...prev,
+      customPrograms: [...prev.customPrograms, program],
+    }))
+    return { ok: true as const, value: program }
+  }, [])
+
+  const duplicateTrainingProgram = useCallback((id: string, name?: string) => {
+    let result:
+      | { ok: true; value: CustomProgram }
+      | { ok: false; errors: string[] } = {
+      ok: false,
+      errors: ['Programma non trovato.'],
+    }
+    setState((prev) => {
+      const source = prev.customPrograms.find((p) => p.id === id)
+      if (!source) return prev
+      const copy = duplicateCustomProgram(source, name)
+      result = { ok: true, value: copy }
+      return { ...prev, customPrograms: [...prev.customPrograms, copy] }
+    })
+    return result
+  }, [])
+
+  const updateTrainingProgram = useCallback(
+    (
+      id: string,
+      patch: {
+        name?: string
+        description?: string
+        trainingDays?: CustomProgramWorkoutDay[]
+      },
+    ) => {
+      let result:
+        | { ok: true; value: CustomProgram }
+        | { ok: false; errors: string[] } = {
+        ok: false,
+        errors: ['Programma non trovato.'],
+      }
+      setState((prev) => {
+        const source = prev.customPrograms.find((p) => p.id === id)
+        if (!source) return prev
+        if (source.status === 'archived') {
+          result = {
+            ok: false,
+            errors: ['Un programma archiviato non può essere modificato.'],
+          }
+          return prev
+        }
+        const next: CustomProgram = {
+          ...source,
+          name: patch.name?.trim() || source.name,
+          description:
+            patch.description !== undefined
+              ? patch.description.trim()
+              : source.description,
+          trainingDays: patch.trainingDays ?? source.trainingDays,
+          // Modifiche ai giorni riportano a draft se era active (ri-validazione obbligatoria).
+          status:
+            patch.trainingDays && source.status === 'active'
+              ? 'draft'
+              : source.status,
+          updatedAt: new Date().toISOString(),
+        }
+        result = { ok: true, value: next }
+        return {
+          ...prev,
+          customPrograms: prev.customPrograms.map((p) =>
+            p.id === id ? next : p,
+          ),
+        }
+      })
+      return result
+    },
+    [],
+  )
+
+  const activateTrainingProgram = useCallback((id: string) => {
+    let result:
+      | { ok: true; value: CustomProgram }
+      | { ok: false; errors: string[] } = {
+      ok: false,
+      errors: ['Programma non trovato.'],
+    }
+    setState((prev) => {
+      const source = prev.customPrograms.find((p) => p.id === id)
+      if (!source) return prev
+      const activated = activateCustomProgram(source, {
+        userRecipes: prev.userRecipeLibrary,
+        userExercises: prev.userExerciseLibrary,
+        clinicianClearedActivity: prev.profile.health.clinicianClearedActivity,
+      })
+      if (!activated.ok) {
+        result = activated
+        return prev
+      }
+      result = activated
+      // Un solo programma training/combined active alla volta.
+      const demoted = prev.customPrograms.map((p) => {
+        if (p.id === id) return activated.value
+        if (
+          p.status === 'active' &&
+          (p.type === 'training' || p.type === 'combined')
+        ) {
+          return { ...p, status: 'draft' as const, updatedAt: activated.value.updatedAt }
+        }
+        return p
+      })
+      return { ...prev, customPrograms: demoted }
+    })
+    return result
+  }, [])
+
+  const archiveTrainingProgram = useCallback((id: string) => {
+    let result:
+      | { ok: true; value: CustomProgram }
+      | { ok: false; errors: string[] } = {
+      ok: false,
+      errors: ['Programma non trovato.'],
+    }
+    setState((prev) => {
+      const source = prev.customPrograms.find((p) => p.id === id)
+      if (!source) return prev
+      const next = archiveCustomProgram(source)
+      result = { ok: true, value: next }
+      return {
+        ...prev,
+        customPrograms: prev.customPrograms.map((p) =>
+          p.id === id ? next : p,
+        ),
+      }
+    })
+    return result
+  }, [])
+
   const setWellbeing = useCallback((date: string, patch: Partial<WellbeingEntry>) => {
     setState((prev) => {
       const program = prev.program ?? createEmptyProgramState()
@@ -426,6 +1213,24 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       startNewCycle,
       setMealCompleted,
       setMealOverride,
+      upsertFoodItem,
+      deleteFoodItem,
+      upsertUserRecipe,
+      duplicateUserRecipe,
+      setUserRecipeStatus,
+      upsertUserExercise,
+      duplicateUserExerciseById,
+      submitUserExerciseReview,
+      activateUserExerciseById,
+      archiveUserExerciseById,
+      reopenUserExerciseById,
+      deleteUserExercise,
+      createTrainingProgram,
+      duplicateBuiltinTrainingProgram,
+      duplicateTrainingProgram,
+      updateTrainingProgram,
+      activateTrainingProgram,
+      archiveTrainingProgram,
       recordWorkoutSession,
       setWellbeing,
     }),
@@ -452,6 +1257,24 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       startNewCycle,
       setMealCompleted,
       setMealOverride,
+      upsertFoodItem,
+      deleteFoodItem,
+      upsertUserRecipe,
+      duplicateUserRecipe,
+      setUserRecipeStatus,
+      upsertUserExercise,
+      duplicateUserExerciseById,
+      submitUserExerciseReview,
+      activateUserExerciseById,
+      archiveUserExerciseById,
+      reopenUserExerciseById,
+      deleteUserExercise,
+      createTrainingProgram,
+      duplicateBuiltinTrainingProgram,
+      duplicateTrainingProgram,
+      updateTrainingProgram,
+      activateTrainingProgram,
+      archiveTrainingProgram,
       recordWorkoutSession,
       setWellbeing,
     ],

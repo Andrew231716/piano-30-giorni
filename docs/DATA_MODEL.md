@@ -94,3 +94,13 @@ type AppState = {
 - Esportazione JSON e CSV.
 - Importazione con validazione e conferma prima di sovrascrivere.
 - Nessuna telemetria, tracking o backend nella prima release.
+
+## Schema 4 (Sprint 1) — source of truth nel codice
+
+A partire da `SCHEMA_VERSION = 4` (`src/types.ts`), `AppState` include anche:
+
+- `program` (da schema 3): override pasti, completamenti, sessioni, wellbeing
+- `cycleArchives` (da schema 2)
+- `userFoodLibrary`, `userRecipeLibrary`, `userExerciseLibrary`, `customPrograms`
+
+Dettaglio tipi, migrazione 3→4 e regole backup: `docs/SPRINT-1-PERSONALIZATION-DATA-FOUNDATIONS.md` e `src/lib/personalization/`.

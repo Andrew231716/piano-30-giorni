@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { EXERCISE_BY_ID } from '../../content/exerciseCatalog'
-import type { DayWorkoutPlan, WorkoutBlock } from '../../content/programTypes'
+import type {
+  DayWorkoutPlan,
+  Exercise,
+  WorkoutBlock,
+} from '../../content/programTypes'
 import {
   explicitDurationSeconds,
   formatWorkoutBlockDose,
@@ -15,6 +18,8 @@ import { ProgressBar } from '../ui/ProgressBar'
 export type ActiveWorkoutBlock = {
   block: WorkoutBlock
   key: string
+  /** Solo esercizi già risolti come active. */
+  exercise: Exercise
 }
 
 type Phase = 'intro' | 'active' | 'summary'
@@ -74,7 +79,7 @@ function GuidedWorkoutSessionInner({
   const [saved, setSaved] = useState(false)
 
   const current = blocks[index]
-  const exercise = current ? EXERCISE_BY_ID[current.block.exerciseId] : undefined
+  const exercise = current?.exercise
   const timerSeconds = current
     ? explicitDurationSeconds(current.block)
     : null
@@ -179,8 +184,7 @@ function GuidedWorkoutSessionInner({
           </p>
           <ol className="pw-session__preview list-plain">
             {blocks.map((b, i) => {
-              const ex = EXERCISE_BY_ID[b.block.exerciseId]
-              if (!ex) return null
+              const ex = b.exercise
               return (
                 <li key={b.key} className="pw-session__preview-item">
                   <div className="pw-session__preview-thumb">
@@ -306,12 +310,10 @@ function GuidedWorkoutSessionInner({
           </p>
           <ul className="list-plain">
             {blocks.map((b) => {
-              const ex = EXERCISE_BY_ID[b.block.exerciseId]
-              if (!ex) return null
               const done = doneKeys.includes(b.key)
               return (
                 <li key={b.key}>
-                  {done ? '✓' : '○'} {ex.name}
+                  {done ? '✓' : '○'} {b.exercise.name}
                 </li>
               )
             })}

@@ -14,8 +14,15 @@ import type {
   WorkoutSession,
   WorkoutSessionStatus,
 } from '../types'
-import { SCHEMA_VERSION, createEmptyProgramState } from '../types'
+import {
+  SCHEMA_VERSION,
+  createEmptyPersonalizationLibraries,
+  createEmptyProgramState,
+  isUserRecipeId,
+} from '../types'
 import { addDays, daysBetween } from './dates'
+import { activateCustomProgram } from './personalization/customPrograms'
+import { parsePersonalizationLibrariesStrict } from './personalization/parseLibraries'
 import { isValidWellbeingScore, NOTE_MAX_LENGTH } from './wellbeing'
 import { validateDate } from './validation'
 
@@ -362,7 +369,10 @@ function parseStrictDailyLogs(raw: unknown): DailyLog[] | string {
   return logs
 }
 
-function parseStrictCycleArchive(raw: unknown): CycleArchive | string {
+function parseStrictCycleArchive(
+  raw: unknown,
+  programOptions: StrictProgramOptions = {},
+): CycleArchive | string {
   if (!isObject(raw)) return 'Il backup contiene archivi cicli non validi.'
   if (!isString(raw.id) || raw.id.length === 0) {
     return 'Il backup contiene archivi cicli non validi.'
@@ -397,7 +407,11 @@ function parseStrictCycleArchive(raw: unknown): CycleArchive | string {
       return 'Il backup contiene archivi cicli non validi.'
     }
     if (raw.program !== undefined) {
-      const parsed = parseStrictProgramState(raw.program, profile.startDate)
+      const parsed = parseStrictProgramState(
+        raw.program,
+        profile.startDate,
+        programOptions,
+      )
       if (typeof parsed === 'string') {
         return 'Il backup contiene archivi cicli non validi.'
       }
@@ -419,9 +433,15 @@ function parseStrictCycleArchive(raw: unknown): CycleArchive | string {
  * Parser rigoroso di ProgramState per importazione manuale.
  * Nessun filtro silenzioso: dati malformati → messaggio di errore.
  */
+export type StrictProgramOptions = {
+  /** ID ricette utente ammessi negli override (Schema 4). */
+  allowedUserRecipeIds?: ReadonlySet<string>
+}
+
 export function parseStrictProgramState(
   raw: unknown,
   programStartDate: string,
+  options: StrictProgramOptions = {},
 ): ProgramState | string {
   // null è un valore presente ma invalido: non equivale all’assenza del campo.
   if (raw === null) {
@@ -446,7 +466,10 @@ export function parseStrictProgramState(
     }
   }
 
-  const mealOverrides = parseStrictMealOverrides(raw.mealOverridesByDate)
+  const mealOverrides = parseStrictMealOverrides(
+    raw.mealOverridesByDate,
+    options.allowedUserRecipeIds,
+  )
   if (typeof mealOverrides === 'string') return mealOverrides
 
   const mealChecks = parseStrictMealChecks(raw.mealsCompletedByDate)
@@ -466,8 +489,18 @@ export function parseStrictProgramState(
   }
 }
 
+function isAllowedMealOverrideId(
+  mealId: string,
+  allowedUserRecipeIds?: ReadonlySet<string>,
+): boolean {
+  if (isKnownMealId(mealId)) return true
+  if (allowedUserRecipeIds?.has(mealId) && isUserRecipeId(mealId)) return true
+  return false
+}
+
 function parseStrictMealOverrides(
   raw: unknown,
+  allowedUserRecipeIds?: ReadonlySet<string>,
 ): Record<string, Partial<Record<MealSlot, string>>> | string {
   if (!isObject(raw)) {
     return 'Il backup contiene sostituzioni pasti non valide.'
@@ -492,7 +525,7 @@ function parseStrictMealOverrides(
       if (!isString(mealId) || mealId.length === 0) {
         return 'Il backup contiene sostituzioni pasti non valide.'
       }
-      if (!isKnownMealId(mealId)) {
+      if (!isAllowedMealOverrideId(mealId, allowedUserRecipeIds)) {
         return 'Il backup contiene un pasto sostitutivo sconosciuto.'
       }
       mapped[slot] = mealId
@@ -639,13 +672,16 @@ function parseStrictWellbeingMap(
   return out
 }
 
-function parseStrictCycleArchives(raw: unknown): CycleArchive[] | string {
+function parseStrictCycleArchives(
+  raw: unknown,
+  programOptions: StrictProgramOptions = {},
+): CycleArchive[] | string {
   if (!Array.isArray(raw)) {
     return 'Il backup contiene archivi cicli non validi.'
   }
   const archives: CycleArchive[] = []
   for (const item of raw) {
-    const parsed = parseStrictCycleArchive(item)
+    const parsed = parseStrictCycleArchive(item, programOptions)
     if (typeof parsed === 'string') return parsed
     archives.push(parsed)
   }
@@ -655,11 +691,12 @@ function parseStrictCycleArchives(raw: unknown): CycleArchive[] | string {
 function detectSchemaKind(
   raw: Record<string, unknown>,
   profile: Record<string, unknown>,
-): 'v1' | 'v2' | 'v3' | 'unknown' {
+): 'v1' | 'v2' | 'v3' | 'v4' | 'unknown' {
   const version = profile.schemaVersion
   if (version === 1) return 'v1'
   if (version === 2) return 'v2'
   if (version === 3) return 'v3'
+  if (version === 4) return 'v4'
   if (version === undefined || version === null) {
     return 'cycleArchives' in raw ? 'v2' : 'v1'
   }
@@ -705,6 +742,49 @@ export function parseBackupStrict(raw: unknown): ImportResult {
   const dailyLogs = parseStrictDailyLogs(raw.dailyLogs)
   if (typeof dailyLogs === 'string') return fail(dailyLogs)
 
+  // Librerie Schema 4 prima degli archivi (riferimenti override nei cicli).
+  // V1–V3 → migrazione esplicita a librerie vuote (compatibilità).
+  let libraries = createEmptyPersonalizationLibraries()
+  let allowedUserRecipeIds: ReadonlySet<string> | undefined
+  if (kind === 'v4') {
+    const parsedLibs = parsePersonalizationLibrariesStrict(raw)
+    if (!parsedLibs.ok) return fail(parsedLibs.error)
+    libraries = parsedLibs.value
+
+    // Nessun bypass delle gate di attivazione esercizio via import:
+    // senza clinicianClearedActivity gli active diventano pending_review.
+    if (profile.health.clinicianClearedActivity !== true) {
+      libraries = {
+        ...libraries,
+        userExerciseLibrary: libraries.userExerciseLibrary.map((ex) =>
+          ex.status === 'active'
+            ? { ...ex, status: 'pending_review' as const }
+            : ex,
+        ),
+      }
+    }
+
+    // Programmi marcati active devono superare le stesse regole di activateCustomProgram.
+    for (const program of libraries.customPrograms) {
+      if (program.status !== 'active') continue
+      const checked = activateCustomProgram(program, {
+        userRecipes: libraries.userRecipeLibrary,
+        userExercises: libraries.userExerciseLibrary,
+        clinicianClearedActivity: profile.health.clinicianClearedActivity,
+      })
+      if (!checked.ok) {
+        return fail(
+          `Programma attivo «${program.name}» non importabile: ${checked.errors[0]}`,
+        )
+      }
+    }
+
+    // Override pasti: qualsiasi ricetta presente in libreria (anche draft per
+    // storico); la selezione UI resta solo active.
+    allowedUserRecipeIds = new Set(libraries.userRecipeLibrary.map((r) => r.id))
+  }
+  const programOptions: StrictProgramOptions = { allowedUserRecipeIds }
+
   let cycleArchives: CycleArchive[]
   if (kind === 'v1') {
     // Migrazione esplicita V1 → schema corrente: nessun archivio.
@@ -713,21 +793,23 @@ export function parseBackupStrict(raw: unknown): ImportResult {
     if (!('cycleArchives' in raw) || raw.cycleArchives === undefined) {
       return fail('Il backup è incompleto: manca l’archivio cicli.')
     }
-    const archives = parseStrictCycleArchives(raw.cycleArchives)
+    const archives = parseStrictCycleArchives(raw.cycleArchives, programOptions)
     if (typeof archives === 'string') return fail(archives)
     cycleArchives = archives
   }
 
   // V1/V2 senza program → vuoto (migrazione esplicita).
-  // V3: proprietà assente → vuoto; program: null → REJECT; presente → rigoroso.
+  // V3/V4: proprietà assente → vuoto; program: null → REJECT; presente → rigoroso.
   let program = createEmptyProgramState()
-  if (kind === 'v3') {
+  if (kind === 'v3' || kind === 'v4') {
     if ('program' in raw) {
       if (raw.program === null) {
         return fail('Il backup contiene dati del programma non validi.')
       }
       if (raw.program !== undefined) {
-        const parsed = parseStrictProgramState(raw.program, profile.startDate)
+        const parsed = parseStrictProgramState(raw.program, profile.startDate, {
+          allowedUserRecipeIds,
+        })
         if (typeof parsed === 'string') return fail(parsed)
         program = parsed
       }
@@ -752,6 +834,7 @@ export function parseBackupStrict(raw: unknown): ImportResult {
       dailyLogs,
       cycleArchives,
       program,
+      ...libraries,
     },
   }
 }

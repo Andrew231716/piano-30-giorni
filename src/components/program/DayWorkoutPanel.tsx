@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react'
-import { EXERCISE_BY_ID } from '../../content/exerciseCatalog'
+import {
+  getActiveTrainingProgram,
+  resolveExerciseById,
+  resolveWorkoutDayPlan,
+} from '../../content/exerciseResolve'
 import { formatWorkoutBlockDose } from '../../content/workoutDose'
-import { getWorkoutDay } from '../../content/workoutPlan30'
 import { useAppState } from '../../context/AppStateContext'
 import { canShowPrescribedActivity } from '../../lib/calculations'
 import { COPY } from '../../lib/content'
@@ -35,7 +38,12 @@ function blockKey(dayNumber: number, blockIndex: number, exerciseId: string) {
 
 export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
   const { state, recordWorkoutSession } = useAppState()
-  const plan = getWorkoutDay(dayNumber)
+  const resolved = useMemo(
+    () => resolveWorkoutDayPlan(dayNumber, state.customPrograms),
+    [dayNumber, state.customPrograms],
+  )
+  const plan = resolved.plan
+  const activeProgram = getActiveTrainingProgram(state.customPrograms)
   const cleared = canShowPrescribedActivity(
     state.profile.health.clinicianClearedActivity,
   )
@@ -53,15 +61,53 @@ export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
     if (!plan) return []
     return plan.blocks
       .map((block, blockIndex) => {
-        const ex = EXERCISE_BY_ID[block.exerciseId]
+        const ex = resolveExerciseById(block.exerciseId, state.userExerciseLibrary)
         if (!ex || ex.status !== 'active') return null
         return {
           block,
           key: blockKey(dayNumber, blockIndex, block.exerciseId),
+          exercise: ex,
         }
       })
       .filter((b): b is ActiveWorkoutBlock => b != null)
-  }, [plan, dayNumber])
+  }, [plan, dayNumber, state.userExerciseLibrary])
+
+  const skippedNonActive = useMemo(() => {
+    if (!plan) return []
+    return plan.blocks
+      .map((block) => {
+        const ue = state.userExerciseLibrary.find(
+          (e) => e.id === block.exerciseId,
+        )
+        if (ue && ue.status !== 'active') {
+          return {
+            id: ue.id,
+            name: ue.name,
+            statusLabel:
+              ue.status === 'draft'
+                ? 'bozza'
+                : ue.status === 'pending_review'
+                  ? 'in revisione'
+                  : ue.status === 'archived'
+                    ? 'archiviato'
+                    : ue.status,
+          }
+        }
+        const ex = resolveExerciseById(
+          block.exerciseId,
+          state.userExerciseLibrary,
+          { includeNonActive: true },
+        )
+        if (!ex || ex.status === 'active') return null
+        return {
+          id: ex.id,
+          name: ex.name,
+          statusLabel:
+            ex.status === 'pending_review' ? 'in revisione' : ex.status,
+        }
+      })
+      .filter((e): e is NonNullable<typeof e> => e != null)
+  }, [plan, state.userExerciseLibrary])
 
   if (!plan) {
     return (
@@ -72,7 +118,11 @@ export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
     )
   }
 
-  const detail = detailId ? EXERCISE_BY_ID[detailId] : undefined
+  const detail = detailId
+    ? resolveExerciseById(detailId, state.userExerciseLibrary, {
+        includeNonActive: true,
+      })
+    : undefined
   const progressMax = Math.max(activeBlocks.length, 1)
   const progressValue =
     existing?.status === 'completed'
@@ -121,6 +171,11 @@ export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
             >
               {dayStatusLabel}
             </Badge>
+            <Badge tone={resolved.source === 'custom' ? 'ok' : 'neutral'}>
+              {resolved.source === 'custom'
+                ? activeProgram?.name ?? 'Programma personale'
+                : 'Programma built-in'}
+            </Badge>
             <span className="muted tiny">
               {activeBlocks.length} esercizi · ~{plan.durationMinutes} min
             </span>
@@ -154,8 +209,8 @@ export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
       <p className="muted tiny" style={{ marginTop: 8 }}>
         Programma orientativo da confrontare con le indicazioni del tuo medico o
         fisioterapista. L’app non dichiara che un esercizio sia clinicamente
-        sicuro. Gli esercizi in attesa di conferma professionale non vengono
-        proposti come attività da eseguire.
+        sicuro. Gli esercizi non attivi non vengono proposti nella sessione
+        guidata.
       </p>
 
       {!cleared ? (
@@ -165,22 +220,34 @@ export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
       ) : (
         <>
           <div className="pw-exercise-list" style={{ marginTop: 14 }}>
-            {activeBlocks.map(({ block, key }) => {
-              const ex = EXERCISE_BY_ID[block.exerciseId]
-              if (!ex) return null
-              return (
-                <ExerciseCard
-                  key={key}
-                  exerciseId={ex.id}
-                  title={ex.name}
-                  description={ex.description}
-                  dose={formatWorkoutBlockDose(block, ex)}
-                  status={cardStatus(ex.id)}
-                  onOpenDetail={() => setDetailId(ex.id)}
-                />
-              )
-            })}
+            {activeBlocks.map(({ block, key, exercise: ex }) => (
+              <ExerciseCard
+                key={key}
+                exerciseId={ex.id}
+                title={ex.name}
+                description={ex.description}
+                dose={formatWorkoutBlockDose(block, ex)}
+                status={cardStatus(ex.id)}
+                onOpenDetail={() => setDetailId(ex.id)}
+              />
+            ))}
           </div>
+
+          {skippedNonActive.length > 0 ? (
+            <div className="banner info" style={{ marginTop: 12 }} role="status">
+              <p className="tiny" style={{ margin: 0 }}>
+                {skippedNonActive.length} esercizi esclusi dalla sessione perché
+                non sono in stato attivo:
+              </p>
+              <ul className="list-plain" style={{ marginTop: 6 }}>
+                {skippedNonActive.map((ex) => (
+                  <li key={ex.id} className="tiny">
+                    <strong>{ex.name}</strong> — {ex.statusLabel}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
           <p className="muted tiny" style={{ marginTop: 10 }}>
             {plan.cooldownNote}
@@ -191,23 +258,45 @@ export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
               <CompletionFeedback
                 message={`Sessione registrata: ${existing.status}`}
               />
+              <p className="muted tiny" style={{ marginTop: 6 }} role="note">
+                Registrazione salvata per questa data (stato:{' '}
+                {existing.status}
+                {existing.completedAt
+                  ? ` · ${existing.completedAt.slice(0, 10)}`
+                  : ''}
+                ). Il badge del piano qui sopra indica solo il programma
+                attualmente attivo, non riscrive lo storico.
+              </p>
               {existing.discomfort ? (
                 <p className="muted tiny" style={{ marginTop: 6 }}>
                   Fastidio: {existing.discomfort}
+                </p>
+              ) : null}
+              {existing.notes ? (
+                <p className="muted tiny" style={{ marginTop: 4 }}>
+                  Note: {existing.notes}
                 </p>
               ) : null}
               <div className="btn-row" style={{ marginTop: 10 }}>
                 <Button variant="secondary" onClick={() => setLogOpen(true)}>
                   Aggiorna registrazione
                 </Button>
-                <Button variant="primary" onClick={() => setGuidedOpen(true)}>
+                <Button
+                  variant="primary"
+                  onClick={() => setGuidedOpen(true)}
+                  disabled={activeBlocks.length === 0}
+                >
                   Rivedi in modalità guidata
                 </Button>
               </div>
             </div>
           ) : (
             <div className="btn-row" style={{ marginTop: 14 }}>
-              <Button variant="primary" onClick={() => setGuidedOpen(true)}>
+              <Button
+                variant="primary"
+                onClick={() => setGuidedOpen(true)}
+                disabled={activeBlocks.length === 0}
+              >
                 Avvia sessione guidata
               </Button>
               <Button variant="secondary" onClick={() => setLogOpen(true)}>

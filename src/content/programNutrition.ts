@@ -3,6 +3,12 @@ import { getMealPlanDay } from './mealPlan30'
 import type { MacroTotals, MealSlot } from './programTypes'
 import { MEAL_SLOTS } from './programTypes'
 
+export type MealMacroLookup = (
+  id: string,
+) => { macros: MacroTotals } | undefined
+
+const defaultLookup: MealMacroLookup = (id) => MEAL_BY_ID[id]
+
 export function emptyMacros(): MacroTotals {
   return { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 }
 }
@@ -29,12 +35,13 @@ export function resolveMealId(
 export function dayMacroTotals(
   dayNumber: number,
   overrides?: Partial<Record<MealSlot, string>>,
+  lookup: MealMacroLookup = defaultLookup,
 ): MacroTotals {
   let total = emptyMacros()
   for (const slot of MEAL_SLOTS) {
     const id = resolveMealId(dayNumber, slot, overrides)
     if (!id) continue
-    const meal = MEAL_BY_ID[id]
+    const meal = lookup(id)
     if (!meal) continue
     total = addMacros(total, meal.macros)
   }
@@ -46,13 +53,14 @@ export function dayCompletedMacroTotals(
   dayNumber: number,
   overrides: Partial<Record<MealSlot, string>> | undefined,
   completed: Partial<Record<MealSlot, boolean>> | undefined,
+  lookup: MealMacroLookup = defaultLookup,
 ): MacroTotals {
   let total = emptyMacros()
   for (const slot of MEAL_SLOTS) {
     if (completed?.[slot] !== true) continue
     const id = resolveMealId(dayNumber, slot, overrides)
     if (!id) continue
-    const meal = MEAL_BY_ID[id]
+    const meal = lookup(id)
     if (!meal) continue
     total = addMacros(total, meal.macros)
   }
@@ -63,12 +71,13 @@ export function dayMealProgress(
   dayNumber: number,
   overrides: Partial<Record<MealSlot, string>> | undefined,
   completed: Partial<Record<MealSlot, boolean>> | undefined,
+  lookup: MealMacroLookup = defaultLookup,
 ): { done: number; total: number } {
   let total = 0
   let done = 0
   for (const slot of MEAL_SLOTS) {
     const id = resolveMealId(dayNumber, slot, overrides)
-    if (!id || !MEAL_BY_ID[id]) continue
+    if (!id || !lookup(id)) continue
     total += 1
     if (completed?.[slot] === true) done += 1
   }
