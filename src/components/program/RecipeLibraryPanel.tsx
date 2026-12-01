@@ -21,6 +21,7 @@ import { Expandable } from '../ui/Expandable'
 import { LibraryMediaCard } from '../ui/LibraryMediaCard'
 import { SectionHeader } from '../ui/SectionHeader'
 import { UnsavedChangesDialog } from '../ui/UnsavedChangesDialog'
+import { FoodSmartAssist } from './FoodSmartAssist'
 
 const EDITOR_STEPS = [
   { id: 'info', label: 'Generale' },
@@ -107,6 +108,7 @@ export function RecipeLibraryPanel() {
     upsertUserRecipe,
     duplicateUserRecipe,
     setUserRecipeStatus,
+    upsertFoodItem,
   } = useAppState()
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<UserRecipeStatus | 'all'>(
@@ -620,6 +622,83 @@ export function RecipeLibraryPanel() {
             >
               Aggiungi ingrediente
             </Button>
+
+            <div className="pw-card pw-card--quiet" style={{ marginTop: 12 }}>
+              <p className="muted tiny" style={{ marginTop: 0 }}>
+                Assistenza gratuita: stima, barcode o foto piatto. Crea gli
+                alimenti nella libreria e li collega come ingredienti (100 g
+                predefinito — regola le quantità).
+              </p>
+              <FoodSmartAssist
+                compact
+                onApply={(patch) => {
+                  const result = upsertFoodItem({
+                    name: patch.name,
+                    category: patch.category,
+                    description: patch.description,
+                    caloriesPer100g: Number(patch.caloriesPer100g.replace(',', '.')),
+                    proteinPer100g: Number(patch.proteinPer100g.replace(',', '.')),
+                    carbsPer100g: Number(patch.carbsPer100g.replace(',', '.')),
+                    fatPer100g: Number(patch.fatPer100g.replace(',', '.')),
+                  })
+                  if (!result.ok) {
+                    setErrors(result.errors)
+                    return
+                  }
+                  setErrors([])
+                  setDraft((d) => ({
+                    ...d,
+                    ingredients: [
+                      ...d.ingredients.filter((i) => i.name.trim() || i.foodItemId),
+                      {
+                        name: result.value.name,
+                        amount: '100 g',
+                        foodItemId: result.value.id,
+                      },
+                    ],
+                  }))
+                }}
+                onApplyMany={(patches) => {
+                  const created: UserRecipeIngredient[] = []
+                  const errs: string[] = []
+                  for (const patch of patches) {
+                    const result = upsertFoodItem({
+                      name: patch.name,
+                      category: patch.category,
+                      description: patch.description,
+                      caloriesPer100g: Number(
+                        patch.caloriesPer100g.replace(',', '.'),
+                      ),
+                      proteinPer100g: Number(
+                        patch.proteinPer100g.replace(',', '.'),
+                      ),
+                      carbsPer100g: Number(patch.carbsPer100g.replace(',', '.')),
+                      fatPer100g: Number(patch.fatPer100g.replace(',', '.')),
+                    })
+                    if (!result.ok) {
+                      errs.push(...result.errors)
+                      continue
+                    }
+                    created.push({
+                      name: result.value.name,
+                      amount: '100 g',
+                      foodItemId: result.value.id,
+                    })
+                  }
+                  if (errs.length) setErrors(errs)
+                  else setErrors([])
+                  if (created.length === 0) return
+                  setDraft((d) => ({
+                    ...d,
+                    ingredients: [
+                      ...d.ingredients.filter((i) => i.name.trim() || i.foodItemId),
+                      ...created,
+                    ],
+                  }))
+                }}
+              />
+            </div>
+
             <div className="btn-row" style={{ marginTop: 10 }}>
               <Button variant="ghost" onClick={() => setEditorStep('info')}>
                 Indietro

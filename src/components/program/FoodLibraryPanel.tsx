@@ -12,6 +12,7 @@ import { EmptyState } from '../ui/EmptyState'
 import { Badge } from '../ui/Badge'
 import { LibraryMediaCard } from '../ui/LibraryMediaCard'
 import { SectionHeader } from '../ui/SectionHeader'
+import { FoodSmartAssist } from './FoodSmartAssist'
 
 const CATEGORY_LABELS: Record<FoodCategory, string> = {
   protein: 'Proteine',
@@ -140,8 +141,9 @@ export function FoodLibraryPanel() {
           meta={`${state.userFoodLibrary.length} elementi`}
         />
         <p className="lede">
-          Inserisci solo valori che conosci (per 100 g). Non inventiamo calorie
-          o macro.
+          Puoi inserire i valori a mano oppure usare stima gratuita, barcode
+          Open Food Facts e foto piatto on-device. Le stime vanno sempre
+          verificate.
         </p>
 
         <div className="pw-library-toolbar">
@@ -291,6 +293,20 @@ export function FoodLibraryPanel() {
           <p className="muted tiny" style={{ margin: 0 }}>
             Porzione di riferimento: valori nutrizionali per 100 g.
           </p>
+          <FoodSmartAssist
+            onApply={(patch) =>
+              setDraft((d) => ({
+                ...d,
+                name: patch.name || d.name,
+                category: patch.category,
+                description: patch.description,
+                caloriesPer100g: patch.caloriesPer100g,
+                proteinPer100g: patch.proteinPer100g,
+                carbsPer100g: patch.carbsPer100g,
+                fatPer100g: patch.fatPer100g,
+              }))
+            }
+          />
           <MediaAssetField
             label="Foto alimento"
             mediaAssetId={draft.mediaAssetId}
