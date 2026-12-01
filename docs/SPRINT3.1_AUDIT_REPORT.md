@@ -21,7 +21,7 @@
 | Campo | Valore |
 |---|---|
 | Branch | `cursor/personalization-integration-audit-986a` |
-| Commit | *(vedi git log sul branch dopo push)* |
+| Commit | `b9bf2bc` |
 
 ## 3. Stato Git
 
