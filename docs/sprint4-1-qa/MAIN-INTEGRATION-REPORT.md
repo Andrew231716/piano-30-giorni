@@ -73,7 +73,7 @@ Non eseguita su device reale — resta `docs/sprint4-1-qa/SAFARI-IOS-CHECKLIST.m
 
 ## 13. Commit finale integrazione
 
-Vedere HEAD del branch `cursor/sprint-4-1-main-integration-986a` dopo push.
+`a59f7f9`
 
 ## 14. Giudizio
 
