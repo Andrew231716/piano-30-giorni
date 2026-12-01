@@ -9,6 +9,8 @@ import { MediaAssetField } from '../media/MediaAssetField'
 import { Modal } from '../Modal'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
+import { Badge } from '../ui/Badge'
+import { LibraryMediaCard } from '../ui/LibraryMediaCard'
 import { SectionHeader } from '../ui/SectionHeader'
 
 const CATEGORY_LABELS: Record<FoodCategory, string> = {
@@ -142,8 +144,8 @@ export function FoodLibraryPanel() {
           o macro.
         </p>
 
-        <div className="row" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-          <label className="field" style={{ flex: '1 1 160px', margin: 0 }}>
+        <div className="pw-library-toolbar">
+          <label className="field">
             <span className="sr-only">Cerca alimento</span>
             <input
               type="search"
@@ -153,7 +155,7 @@ export function FoodLibraryPanel() {
               aria-label="Cerca alimento per nome"
             />
           </label>
-          <label className="field" style={{ flex: '0 1 140px', margin: 0 }}>
+          <label className="field" style={{ flex: '0 1 140px' }}>
             <span className="sr-only">Filtra per categoria</span>
             <select
               value={category}
@@ -198,31 +200,39 @@ export function FoodLibraryPanel() {
             }
           />
         ) : (
-          <ul className="list-plain pw-food-list">
+          <ul className="pw-library-grid">
             {foods.map((f) => (
-              <li key={f.id} className="pw-food-row">
-                <div style={{ minWidth: 0 }}>
-                  <strong style={{ display: 'block' }}>{f.name}</strong>
-                  <span className="muted tiny">
-                    {CATEGORY_LABELS[f.category]} · {f.caloriesPer100g} kcal /
-                    100 g · P {f.proteinPer100g}g · C {f.carbsPer100g}g · G{' '}
-                    {f.fatPer100g}g
-                  </span>
-                </div>
-                <div className="row" style={{ gap: 6, flexShrink: 0 }}>
-                  <Button variant="ghost" onClick={() => openEdit(f)}>
-                    Modifica
-                  </Button>
-                  <Button
-                    variant="danger"
-                    onClick={() => {
-                      setDeleteTarget(f)
-                      setDeleteError(null)
-                    }}
-                  >
-                    Elimina
-                  </Button>
-                </div>
+              <li key={f.id}>
+                <LibraryMediaCard
+                  title={f.name}
+                  mediaAssetId={f.mediaAssetId}
+                  subtitle={CATEGORY_LABELS[f.category]}
+                  meta={`${f.caloriesPer100g} kcal / 100 g · P ${f.proteinPer100g}g · C ${f.carbsPer100g}g · G ${f.fatPer100g}g`}
+                  badge={
+                    !f.mediaAssetId ? (
+                      <Badge tone="partial">Senza foto</Badge>
+                    ) : !f.description?.trim() ? (
+                      <Badge tone="neutral">Senza note</Badge>
+                    ) : undefined
+                  }
+                  onOpen={() => openEdit(f)}
+                  actions={
+                    <div className="pw-library-card__actions-split">
+                      <Button variant="primary" onClick={() => openEdit(f)}>
+                        Modifica
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        onClick={() => {
+                          setDeleteTarget(f)
+                          setDeleteError(null)
+                        }}
+                      >
+                        Elimina
+                      </Button>
+                    </div>
+                  }
+                />
               </li>
             ))}
           </ul>
@@ -278,6 +288,9 @@ export function FoodLibraryPanel() {
               }
             />
           </label>
+          <p className="muted tiny" style={{ margin: 0 }}>
+            Porzione di riferimento: valori nutrizionali per 100 g.
+          </p>
           <MediaAssetField
             label="Foto alimento"
             mediaAssetId={draft.mediaAssetId}

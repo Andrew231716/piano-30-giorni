@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { ExerciseConstraint } from '../../content/programTypes'
 import { useAppState } from '../../context/AppStateContext'
 import { explainExerciseNotExecutable } from '../../lib/personalization/exerciseValidation'
@@ -9,12 +9,28 @@ import {
   type UserExerciseDifficulty,
   type UserExerciseStatus,
 } from '../../lib/personalization/types'
+import {
+  captureBaseline,
+  isDirtyAgainstBaseline,
+} from '../../lib/ux/dirtySnapshot'
 import { MediaAssetField } from '../media/MediaAssetField'
 import { Modal } from '../Modal'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
+import { LibraryMediaCard } from '../ui/LibraryMediaCard'
+import { MediaImage } from '../ui/MediaImage'
 import { SectionHeader } from '../ui/SectionHeader'
+import { UnsavedChangesDialog } from '../ui/UnsavedChangesDialog'
+
+const CONSTRAINT_LABELS: Record<string, string> = {
+  'no-jump': 'Niente salti',
+  'no-load': 'Niente carichi',
+  'no-twist': 'Niente torsioni',
+  'no-crunch': 'Niente crunch',
+  'no-run': 'Niente corsa',
+  'bodyweight-only': 'Solo corpo libero',
+}
 
 const ALL_CONSTRAINTS: ExerciseConstraint[] = [
   'no-jump',
@@ -140,6 +156,7 @@ export function ExerciseLibraryPanel() {
     UserExerciseCategory | 'all'
   >('all')
   const [editorOpen, setEditorOpen] = useState(false)
+  const [confirmCloseOpen, setConfirmCloseOpen] = useState(false)
   const [detailOpen, setDetailOpen] = useState(false)
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [detail, setDetail] = useState<UserExercise | null>(null)
@@ -147,6 +164,7 @@ export function ExerciseLibraryPanel() {
   const [success, setSuccess] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<UserExercise | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const draftBaselineRef = useRef('')
 
   const exercises = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -164,17 +182,44 @@ export function ExerciseLibraryPanel() {
   }, [state.userExerciseLibrary, query, statusFilter, categoryFilter])
 
   function openCreate() {
-    setDraft(emptyDraft())
+    const next = emptyDraft()
+    setDraft(next)
+    draftBaselineRef.current = captureBaseline(next)
     setErrors([])
     setSuccess(null)
+    setConfirmCloseOpen(false)
     setEditorOpen(true)
   }
 
   function openEdit(ex: UserExercise) {
-    setDraft(exerciseToDraft(ex))
+    const next = exerciseToDraft(ex)
+    setDraft(next)
+    draftBaselineRef.current = captureBaseline(next)
     setErrors([])
     setSuccess(null)
+    setConfirmCloseOpen(false)
     setEditorOpen(true)
+  }
+
+  function isEditorDirty(): boolean {
+    return isDirtyAgainstBaseline(draft, draftBaselineRef.current)
+  }
+
+  function requestCloseEditor() {
+    if (!editorOpen) return
+    if (!isEditorDirty()) {
+      discardEditor()
+      return
+    }
+    setConfirmCloseOpen(true)
+  }
+
+  function discardEditor() {
+    setConfirmCloseOpen(false)
+    setEditorOpen(false)
+    setDraft(emptyDraft())
+    draftBaselineRef.current = ''
+    setErrors([])
   }
 
   function openDetail(ex: UserExercise) {
@@ -230,7 +275,10 @@ export function ExerciseLibraryPanel() {
     }
     setErrors([])
     setSuccess(draft.id ? 'Esercizio aggiornato.' : 'Esercizio creato come bozza.')
+    setConfirmCloseOpen(false)
     setEditorOpen(false)
+    setDraft(emptyDraft())
+    draftBaselineRef.current = ''
   }
 
   function runAction(
@@ -280,8 +328,8 @@ export function ExerciseLibraryPanel() {
           attivazione esplicita — mai in automatico.
         </p>
 
-        <div className="row" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-          <label className="field" style={{ flex: '1 1 160px', margin: 0 }}>
+        <div className="pw-library-toolbar">
+          <label className="field">
             <span className="sr-only">Cerca esercizio</span>
             <input
               type="search"
@@ -291,7 +339,7 @@ export function ExerciseLibraryPanel() {
               aria-label="Cerca esercizio per nome"
             />
           </label>
-          <label className="field" style={{ flex: '0 1 140px', margin: 0 }}>
+          <label className="field">
             <span className="sr-only">Filtra per stato</span>
             <select
               value={statusFilter}
@@ -308,7 +356,7 @@ export function ExerciseLibraryPanel() {
               ))}
             </select>
           </label>
-          <label className="field" style={{ flex: '0 1 140px', margin: 0 }}>
+          <label className="field">
             <span className="sr-only">Filtra per categoria</span>
             <select
               value={categoryFilter}
@@ -362,117 +410,126 @@ export function ExerciseLibraryPanel() {
             }
           />
         ) : (
-          <ul className="list-plain pw-food-list">
+          <ul className="pw-library-grid">
             {exercises.map((ex) => {
               const why = explainExerciseNotExecutable(ex)
+              const dose = [
+                ex.durationMinutes != null ? `${ex.durationMinutes} min` : null,
+                ex.sets != null ? `${ex.sets} serie` : null,
+                ex.reps ? `${ex.reps} rip.` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')
               return (
-                <li key={ex.id} className="pw-food-row">
-                  <div style={{ minWidth: 0 }}>
-                    <strong style={{ display: 'block' }}>{ex.name}</strong>
-                    <span className="muted tiny">
-                      {CATEGORY_LABELS[ex.category ?? 'altro']} ·{' '}
-                      {ex.difficulty}
-                      {ex.equipment ? ` · ${ex.equipment}` : ''}
-                    </span>
-                    {why ? (
-                      <span
-                        className="muted tiny"
-                        style={{ display: 'block', marginTop: 4 }}
-                      >
-                        {why}
-                      </span>
-                    ) : (
-                      <span
-                        className="ok tiny"
-                        style={{ display: 'block', marginTop: 4 }}
-                      >
-                        Eseguibile nella sessione guidata (se incluso in un
-                        programma attivo).
-                      </span>
-                    )}
-                  </div>
-                  <div className="btn-row" style={{ flexWrap: 'wrap', gap: 6 }}>
-                    <Badge tone={STATUS_TONE[ex.status]}>
-                      {STATUS_LABEL[ex.status]}
-                    </Badge>
-                    <Button variant="ghost" onClick={() => openDetail(ex)}>
-                      Dettaglio
-                    </Button>
-                    <Button variant="secondary" onClick={() => openEdit(ex)}>
-                      Modifica
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      onClick={() =>
-                        runAction(
-                          () => duplicateUserExerciseById(ex.id),
-                          'Copia creata come bozza.',
-                        )
-                      }
-                    >
-                      Duplica
-                    </Button>
-                    {ex.status === 'draft' ? (
-                      <Button
-                        variant="secondary"
-                        onClick={() =>
-                          runAction(
-                            () => submitUserExerciseReview(ex.id),
-                            'Inviato in revisione.',
-                          )
-                        }
-                      >
-                        Invia in revisione
-                      </Button>
-                    ) : null}
-                    {ex.status === 'pending_review' ? (
-                      <Button
-                        variant="primary"
-                        onClick={() =>
-                          runAction(
-                            () => activateUserExerciseById(ex.id),
-                            'Esercizio attivato.',
-                          )
-                        }
-                      >
-                        Attiva
-                      </Button>
-                    ) : null}
-                    {ex.status === 'archived' ? (
-                      <Button
-                        variant="secondary"
-                        onClick={() =>
-                          runAction(
-                            () => reopenUserExerciseById(ex.id),
-                            'Riapertura come bozza.',
-                          )
-                        }
-                      >
-                        Riapri bozza
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="ghost"
-                        onClick={() =>
-                          runAction(
-                            () => archiveUserExerciseById(ex.id),
-                            'Esercizio archiviato.',
-                          )
-                        }
-                      >
-                        Archivia
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        setDeleteTarget(ex)
-                        setDeleteError(null)
-                      }}
-                    >
-                      Elimina
-                    </Button>
-                  </div>
+                <li key={ex.id}>
+                  <LibraryMediaCard
+                    title={ex.name}
+                    mediaAssetId={ex.mediaAssetId}
+                    subtitle={`${CATEGORY_LABELS[ex.category ?? 'altro']} · ${ex.difficulty}${dose ? ` · ${dose}` : ''}`}
+                    meta={
+                      why ? (
+                        <span className="pw-exec-hint pw-exec-hint--blocked">
+                          Non eseguibile nella sessione guidata — {why}
+                        </span>
+                      ) : (
+                        <span className="pw-exec-hint pw-exec-hint--ok">
+                          Eseguibile nella sessione guidata (se in un programma
+                          attivo). Non implica un parere clinico.
+                        </span>
+                      )
+                    }
+                    badge={
+                      <Badge tone={STATUS_TONE[ex.status]}>
+                        {STATUS_LABEL[ex.status]}
+                      </Badge>
+                    }
+                    onOpen={() => openDetail(ex)}
+                    actions={
+                      <div className="pw-library-card__actions-split">
+                        <div className="pw-library-card__actions-primary">
+                          <Button variant="primary" onClick={() => openEdit(ex)}>
+                            Modifica
+                          </Button>
+                          {ex.status === 'draft' ? (
+                            <Button
+                              variant="secondary"
+                              onClick={() =>
+                                runAction(
+                                  () => submitUserExerciseReview(ex.id),
+                                  'Inviato in revisione.',
+                                )
+                              }
+                            >
+                              Invia in revisione
+                            </Button>
+                          ) : null}
+                          {ex.status === 'pending_review' ? (
+                            <Button
+                              variant="secondary"
+                              onClick={() =>
+                                runAction(
+                                  () => activateUserExerciseById(ex.id),
+                                  'Esercizio attivato.',
+                                )
+                              }
+                            >
+                              Attiva
+                            </Button>
+                          ) : null}
+                        </div>
+                        <div className="pw-library-card__actions-secondary">
+                          <Button variant="ghost" onClick={() => openDetail(ex)}>
+                            Dettaglio
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            onClick={() =>
+                              runAction(
+                                () => duplicateUserExerciseById(ex.id),
+                                'Copia creata come bozza.',
+                              )
+                            }
+                          >
+                            Duplica
+                          </Button>
+                          {ex.status === 'archived' ? (
+                            <Button
+                              variant="ghost"
+                              onClick={() =>
+                                runAction(
+                                  () => reopenUserExerciseById(ex.id),
+                                  'Riapertura come bozza.',
+                                )
+                              }
+                            >
+                              Riapri bozza
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              onClick={() =>
+                                runAction(
+                                  () => archiveUserExerciseById(ex.id),
+                                  'Esercizio archiviato.',
+                                )
+                              }
+                            >
+                              Archivia
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            onClick={() => {
+                              setDeleteTarget(ex)
+                              setDeleteError(null)
+                            }}
+                          >
+                            Elimina
+                          </Button>
+                        </div>
+                      </div>
+                    }
+                  />
                 </li>
               )
             })}
@@ -483,7 +540,8 @@ export function ExerciseLibraryPanel() {
       <Modal
         open={editorOpen}
         title={draft.id ? 'Modifica esercizio' : 'Nuovo esercizio'}
-        onClose={() => setEditorOpen(false)}
+        onClose={confirmCloseOpen ? () => undefined : requestCloseEditor}
+        size="wide"
       >
         <div className="stack">
           <p className="muted tiny">
@@ -726,7 +784,7 @@ export function ExerciseLibraryPanel() {
                     setDraft({ ...draft, constraintsRespected: next })
                   }}
                 />
-                <span className="tiny">{c}</span>
+                <span className="tiny">{CONSTRAINT_LABELS[c] ?? c}</span>
               </label>
             ))}
           </fieldset>
@@ -741,12 +799,19 @@ export function ExerciseLibraryPanel() {
             <Button variant="primary" onClick={saveDraft}>
               Salva
             </Button>
-            <Button variant="secondary" onClick={() => setEditorOpen(false)}>
+            <Button variant="secondary" onClick={requestCloseEditor}>
               Annulla
             </Button>
           </div>
         </div>
       </Modal>
+
+      <UnsavedChangesDialog
+        open={confirmCloseOpen}
+        message="L’esercizio ha modifiche non salvate. Se esci ora andranno perse."
+        onDiscard={discardEditor}
+        onContinue={() => setConfirmCloseOpen(false)}
+      />
 
       <Modal
         open={detailOpen}
@@ -759,58 +824,63 @@ export function ExerciseLibraryPanel() {
               {STATUS_LABEL[detail.status]}
             </Badge>
             {explainExerciseNotExecutable(detail) ? (
-              <p className="banner info" role="status">
+              <p className="muted tiny" role="status">
                 {explainExerciseNotExecutable(detail)}
               </p>
             ) : (
               <p className="ok tiny" role="status">
-                Stato attivo: può entrare nella sessione guidata.
+                Disponibile per programmi attivi (non implica un parere clinico).
               </p>
             )}
-            <p className="lede">{detail.description}</p>
-            {detail.startingPosition ? (
-              <p className="tiny">
-                <strong>Posizione iniziale:</strong> {detail.startingPosition}
-              </p>
-            ) : null}
-            <ol style={{ paddingLeft: 18, margin: 0 }}>
-              {detail.instructions.map((s) => (
-                <li key={s} style={{ marginBottom: 6 }}>
-                  {s}
-                </li>
-              ))}
-            </ol>
-            <p className="muted tiny">
-              Dose indicativa:{' '}
+            <div
+              className="pw-media-asset-field__preview"
+              style={{ marginTop: 4 }}
+            >
+              <MediaImage
+                mode="asset"
+                assetId={detail.mediaAssetId}
+                label={detail.name}
+                preferThumb
+                fallback="Nessuna illustrazione"
+              />
+            </div>
+            <p className="tiny" style={{ margin: 0 }}>
+              {detail.description}
+            </p>
+            <p className="muted tiny" style={{ margin: 0 }}>
               {[
+                detail.category
+                  ? CATEGORY_LABELS[detail.category]
+                  : null,
+                detail.difficulty,
                 detail.sets != null ? `${detail.sets} serie` : null,
                 detail.reps ? `${detail.reps} rip.` : null,
                 detail.durationMinutes != null
                   ? `${detail.durationMinutes} min`
                   : null,
-                detail.restSeconds != null
-                  ? `recupero ${detail.restSeconds}s`
-                  : null,
               ]
                 .filter(Boolean)
-                .join(' · ') || 'non specificata'}
+                .join(' · ')}
             </p>
-            <p className="muted tiny">
-              Attrezzatura: {detail.equipment} · Difficoltà: {detail.difficulty}
-              {detail.category
-                ? ` · ${CATEGORY_LABELS[detail.category]}`
-                : ''}
-            </p>
-            {detail.notes ? <p className="tiny">Note: {detail.notes}</p> : null}
-            {detail.limitations ? (
-              <p className="tiny">Limitazioni: {detail.limitations}</p>
+            {detail.safetyNotes.length > 0 ? (
+              <p className="warn tiny" role="note">
+                {detail.safetyNotes.join(' ')}
+              </p>
             ) : null}
-            <div className="banner danger">
-              {detail.safetyNotes.join(' ')}
+            <div className="btn-row">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setDetailOpen(false)
+                  openEdit(detail)
+                }}
+              >
+                Modifica
+              </Button>
+              <Button variant="ghost" onClick={() => setDetailOpen(false)}>
+                Chiudi
+              </Button>
             </div>
-            <p className="muted tiny">
-              Immagine: non ancora disponibile (Sprint 4).
-            </p>
           </div>
         ) : null}
       </Modal>

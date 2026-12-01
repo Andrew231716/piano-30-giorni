@@ -70,18 +70,24 @@ test.describe('Sprint 4 — Media Library', () => {
     await recipeDialog.getByRole('textbox', { name: 'Nome' }).first().fill('Snack mela media')
     await recipeDialog.getByLabel('Descrizione').fill('Con foto')
     await recipeDialog.getByLabel('Categoria').fill('spuntino')
+    await recipeDialog.getByRole('button', { name: 'Continua: Ingredienti' }).click()
     const firstIng = recipeDialog.locator('.pw-ingredient-row').first()
     await firstIng.getByLabel('Nome').fill('Mela media test')
     await firstIng.getByLabel('Quantità').fill('100 g')
     await firstIng
       .getByLabel('Alimento collegato')
       .selectOption({ label: 'Mela media test' })
+    await recipeDialog.getByRole('button', { name: 'Continua: Preparazione' }).click()
     await recipeDialog.getByLabel('Passo 1').fill('Taglia la mela')
+    await recipeDialog.getByRole('button', { name: 'Continua: Immagine' }).click()
     await recipeDialog.locator('input[type="file"]').setInputFiles(samplePng)
     await expect(
       recipeDialog.getByRole('button', { name: 'Sostituisci' }),
     ).toBeVisible({ timeout: 15_000 })
-    const publish = recipeDialog.getByRole('button', { name: 'Pubblica' })
+    await recipeDialog.getByRole('button', { name: 'Vai a pubblicazione' }).click()
+    const publish = recipeDialog.getByRole('button', {
+      name: 'Conferma pubblicazione',
+    })
     await publish.scrollIntoViewIfNeeded()
     await publish.click({ force: true })
     await expect(page.getByText('Snack mela media')).toBeVisible({ timeout: 15_000 })

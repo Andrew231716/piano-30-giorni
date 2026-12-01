@@ -163,9 +163,13 @@ function AssetMediaImage({
           onError={() => setFailed(true)}
         />
       ) : (
-        <div className="pw-photo-card__fallback" role="img" aria-label={alt}>
+        <div
+          className="pw-photo-card__fallback"
+          role="img"
+          aria-label={loading ? `${alt}: caricamento` : failed ? `${alt}: non disponibile` : alt}
+        >
           <span aria-hidden="true">
-            {loading ? '…' : fallbackText}
+            {loading ? 'Caricamento…' : failed ? 'Anteprima non disponibile' : fallbackText}
           </span>
         </div>
       )}

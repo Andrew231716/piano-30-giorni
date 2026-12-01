@@ -5,9 +5,17 @@ type Props = {
   title: string
   onClose: () => void
   children: ReactNode
+  /** Editor lunghi (ricette, esercizi, programmi). */
+  size?: 'default' | 'wide'
 }
 
-export function Modal({ open, title, onClose, children }: Props) {
+export function Modal({
+  open,
+  title,
+  onClose,
+  children,
+  size = 'default',
+}: Props) {
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -26,7 +34,7 @@ export function Modal({ open, title, onClose, children }: Props) {
       onClick={onClose}
     >
       <div
-        className="modal pw-rise"
+        className={`modal pw-rise${size === 'wide' ? ' modal--wide' : ''}`.trim()}
         role="dialog"
         aria-modal="true"
         aria-label={title}
