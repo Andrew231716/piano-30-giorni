@@ -20,7 +20,7 @@ Nessun merge / PR / deploy / modifica a `main`. Nessuno Schema 5. Nessuna nuova 
 | Campo | Valore |
 |---|---|
 | Branch | `cursor/personalization-final-verification-986a` |
-| Commit | *(aggiornato al push)* |
+| Commit | `a6d4062` |
 
 ## 3. Test backup V4 end-to-end
 
