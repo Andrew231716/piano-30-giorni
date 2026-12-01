@@ -42,10 +42,10 @@ export const LOCAL_FOOD_CATALOG: readonly LocalFood[] = [
   { name: 'Avena', aliases: ['oats', 'fiocchi avena'], category: 'carb', caloriesPer100g: 389, proteinPer100g: 17, carbsPer100g: 66, fatPer100g: 7 },
   { name: 'Quinoa cotta', aliases: ['quinoa'], category: 'carb', caloriesPer100g: 120, proteinPer100g: 4.4, carbsPer100g: 21, fatPer100g: 1.9 },
   { name: 'Cous cous cotto', aliases: ['couscous'], category: 'carb', caloriesPer100g: 112, proteinPer100g: 3.8, carbsPer100g: 23, fatPer100g: 0.2 },
-  { name: 'Broccoli', aliases: ['broccoli'], category: 'vegetable', caloriesPer100g: 34, proteinPer100g: 2.8, carbsPer100g: 7, fatPer100g: 0.4, visionLabels: ['broccoli', 'head cabbage'] },
+  { name: 'Broccoli', aliases: ['broccoli'], category: 'vegetable', caloriesPer100g: 34, proteinPer100g: 2.8, carbsPer100g: 7, fatPer100g: 0.4, visionLabels: ['broccoli'] },
   { name: 'Zucchine', aliases: ['zucchini', 'courgette'], category: 'vegetable', caloriesPer100g: 17, proteinPer100g: 1.2, carbsPer100g: 3.1, fatPer100g: 0.3 },
   { name: 'Spinaci', aliases: ['spinach'], category: 'vegetable', caloriesPer100g: 23, proteinPer100g: 2.9, carbsPer100g: 3.6, fatPer100g: 0.4 },
-  { name: 'Insalata mista', aliases: ['salad', 'lettuce', 'verdure', 'verdure miste'], category: 'vegetable', caloriesPer100g: 15, proteinPer100g: 1.2, carbsPer100g: 2.9, fatPer100g: 0.2, visionLabels: ['head cabbage', 'cucumber'] },
+  { name: 'Insalata mista', aliases: ['salad', 'lettuce', 'verdure', 'verdure miste'], category: 'vegetable', caloriesPer100g: 15, proteinPer100g: 1.2, carbsPer100g: 2.9, fatPer100g: 0.2, visionLabels: ['head cabbage'] },
   { name: 'Pomodoro', aliases: ['tomato', 'pomodori'], category: 'vegetable', caloriesPer100g: 18, proteinPer100g: 0.9, carbsPer100g: 3.9, fatPer100g: 0.2 },
   { name: 'Carota', aliases: ['carrot', 'carote'], category: 'vegetable', caloriesPer100g: 41, proteinPer100g: 0.9, carbsPer100g: 10, fatPer100g: 0.2 },
   { name: 'Peperoni', aliases: ['bell pepper', 'pepper'], category: 'vegetable', caloriesPer100g: 31, proteinPer100g: 1, carbsPer100g: 6, fatPer100g: 0.3 },
@@ -55,7 +55,7 @@ export const LOCAL_FOOD_CATALOG: readonly LocalFood[] = [
   { name: 'Cipolla', aliases: ['onion'], category: 'vegetable', caloriesPer100g: 40, proteinPer100g: 1.1, carbsPer100g: 9.3, fatPer100g: 0.1 },
   { name: 'Aglio', aliases: ['garlic'], category: 'vegetable', caloriesPer100g: 149, proteinPer100g: 6.4, carbsPer100g: 33, fatPer100g: 0.5 },
   { name: 'Verdure grigliate miste', aliases: ['grilled vegetables', 'verdure grigliate', 'verdure miste grigliate'], category: 'vegetable', caloriesPer100g: 45, proteinPer100g: 1.5, carbsPer100g: 6, fatPer100g: 2 },
-  { name: 'Mela', aliases: ['apple'], category: 'fruit', caloriesPer100g: 52, proteinPer100g: 0.3, carbsPer100g: 14, fatPer100g: 0.2, visionLabels: ['granny smith', 'orange'] },
+  { name: 'Mela', aliases: ['apple'], category: 'fruit', caloriesPer100g: 52, proteinPer100g: 0.3, carbsPer100g: 14, fatPer100g: 0.2, visionLabels: ['granny smith'] },
   { name: 'Banana', aliases: ['banana'], category: 'fruit', caloriesPer100g: 89, proteinPer100g: 1.1, carbsPer100g: 23, fatPer100g: 0.3, visionLabels: ['banana'] },
   { name: 'Arancia', aliases: ['orange'], category: 'fruit', caloriesPer100g: 47, proteinPer100g: 0.9, carbsPer100g: 12, fatPer100g: 0.1, visionLabels: ['orange'] },
   { name: 'Fragole', aliases: ['strawberry', 'strawberries'], category: 'fruit', caloriesPer100g: 32, proteinPer100g: 0.7, carbsPer100g: 7.7, fatPer100g: 0.3, visionLabels: ['strawberry'] },
@@ -69,11 +69,12 @@ export const LOCAL_FOOD_CATALOG: readonly LocalFood[] = [
   { name: 'Mozzarella', aliases: ['mozzarella'], category: 'dairy', caloriesPer100g: 280, proteinPer100g: 18, carbsPer100g: 3.1, fatPer100g: 22 },
   { name: 'Parmigiano', aliases: ['parmesan', 'parmigiano'], category: 'dairy', caloriesPer100g: 392, proteinPer100g: 33, carbsPer100g: 3.2, fatPer100g: 26 },
   { name: 'Ricotta', aliases: ['ricotta'], category: 'dairy', caloriesPer100g: 174, proteinPer100g: 11, carbsPer100g: 3, fatPer100g: 13 },
-  { name: 'Olio extravergine di oliva', aliases: ['olive oil', 'olio'], category: 'fat', caloriesPer100g: 884, proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 100 },
+  // Grassi: kcal allineate ad Atwater 4P+4C+9F (stima tipica documentata).
+  { name: 'Olio extravergine di oliva', aliases: ['olive oil', 'olio'], category: 'fat', caloriesPer100g: 900, proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 100 },
   { name: 'Avocado', aliases: ['avocado'], category: 'fat', caloriesPer100g: 160, proteinPer100g: 2, carbsPer100g: 9, fatPer100g: 15 },
-  { name: 'Mandorle', aliases: ['almond', 'almonds'], category: 'fat', caloriesPer100g: 579, proteinPer100g: 21, carbsPer100g: 22, fatPer100g: 50 },
-  { name: 'Noci', aliases: ['walnut', 'walnuts'], category: 'fat', caloriesPer100g: 654, proteinPer100g: 15, carbsPer100g: 14, fatPer100g: 65 },
-  { name: 'Burro di arachidi', aliases: ['peanut butter'], category: 'fat', caloriesPer100g: 588, proteinPer100g: 25, carbsPer100g: 20, fatPer100g: 50 },
+  { name: 'Mandorle', aliases: ['almond', 'almonds'], category: 'fat', caloriesPer100g: 622, proteinPer100g: 21, carbsPer100g: 22, fatPer100g: 50 },
+  { name: 'Noci', aliases: ['walnut', 'walnuts'], category: 'fat', caloriesPer100g: 701, proteinPer100g: 15, carbsPer100g: 14, fatPer100g: 65 },
+  { name: 'Burro di arachidi', aliases: ['peanut butter'], category: 'fat', caloriesPer100g: 630, proteinPer100g: 25, carbsPer100g: 20, fatPer100g: 50 },
   { name: 'Pizza margherita', aliases: ['pizza'], category: 'other', caloriesPer100g: 270, proteinPer100g: 11, carbsPer100g: 33, fatPer100g: 10, visionLabels: ['pizza', 'pizza pie'] },
   { name: 'Hummus', aliases: ['hummus'], category: 'other', caloriesPer100g: 166, proteinPer100g: 8, carbsPer100g: 14, fatPer100g: 10 },
 ] as const
@@ -97,9 +98,11 @@ function toSuggestion(food: LocalFood, confidence?: number): FoodSuggestion {
     carbsPer100g: food.carbsPer100g,
     fatPer100g: food.fatPer100g,
     source: 'local_estimate',
+    nutritionBasis: 'per_100g',
+    isEstimate: true,
     confidence,
     provenanceNote:
-      'Fonte: stima catalogo locale (valori tipici per 100 g). Non è un’etichetta verificata: controlla prima di usare.',
+      'Fonte: stima catalogo locale (valori tipici per 100 g, coerenza Atwater 4/4/9). Non è un’etichetta verificata: controlla prima di usare.',
   }
 }
 
@@ -134,32 +137,23 @@ export function searchLocalCatalog(
   return scored.slice(0, limit).map((x) => toSuggestion(x.food, x.score / 100))
 }
 
-/** Match etichetta vision (EN) → suggerimento locale. */
+const VISION_PROVENANCE =
+  'Candidato da etichetta ImageNet on-device. I valori nutrizionali sono stime del catalogo locale per 100 g — la foto non misura calorie, macro né grammi. Conferma alimento e quantità.'
+
+/**
+ * Match etichetta vision (EN) → suggerimento locale.
+ * Solo corrispondenze esplicite in visionLabels (niente alias ambigui).
+ */
 export function matchVisionLabel(labelEn: string): FoodSuggestion | null {
-  const needle = labelEn.toLowerCase().replace(/_/g, ' ')
+  const needle = labelEn.toLowerCase().replace(/_/g, ' ').trim()
+  if (!needle) return null
   for (const food of LOCAL_FOOD_CATALOG) {
-    if (food.visionLabels?.some((v) => needle.includes(v) || v.includes(needle))) {
+    const labels = food.visionLabels ?? []
+    if (labels.some((v) => v.toLowerCase() === needle)) {
       return {
         ...toSuggestion(food, 0.6),
         source: 'plate_vision',
-        provenanceNote:
-          'Fonte: riconoscimento piatto on-device (stima) + catalogo locale. Verifica porzioni e valori.',
-      }
-    }
-    if (food.aliases.some((a) => needle.includes(a.toLowerCase()))) {
-      return {
-        ...toSuggestion(food, 0.55),
-        source: 'plate_vision',
-        provenanceNote:
-          'Fonte: riconoscimento piatto on-device (stima) + catalogo locale. Verifica porzioni e valori.',
-      }
-    }
-    if (needle.includes(food.name.toLowerCase())) {
-      return {
-        ...toSuggestion(food, 0.5),
-        source: 'plate_vision',
-        provenanceNote:
-          'Fonte: riconoscimento piatto on-device (stima) + catalogo locale. Verifica porzioni e valori.',
+        provenanceNote: VISION_PROVENANCE,
       }
     }
   }

@@ -21,6 +21,16 @@ import { Expandable } from '../ui/Expandable'
 import { LibraryMediaCard } from '../ui/LibraryMediaCard'
 import { SectionHeader } from '../ui/SectionHeader'
 import { UnsavedChangesDialog } from '../ui/UnsavedChangesDialog'
+import { createMediaFromFile } from '../../lib/mediaLibrary/mediaRepository'
+import { classifyStorageError } from '../../lib/mediaLibrary/mediaQuota'
+import {
+  mergeStagedFoods,
+  resolveStagedAgainstLibrary,
+  suggestionToStaged,
+} from '../../lib/foodAssist/recipeStaging'
+import type { StagedFoodDraft } from '../../lib/foodAssist/types'
+import type { FoodDraftPatch } from './FoodSmartAssist'
+import { ContentImageAssist } from './ContentImageAssist'
 import { FoodSmartAssist } from './FoodSmartAssist'
 
 const EDITOR_STEPS = [
@@ -120,6 +130,9 @@ export function RecipeLibraryPanel() {
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [errors, setErrors] = useState<string[]>([])
   const [success, setSuccess] = useState<string | null>(null)
+  const [stagedFoods, setStagedFoods] = useState<StagedFoodDraft[]>([])
+  const [plateImageFile, setPlateImageFile] = useState<File | null>(null)
+  const [plateMediaLocked, setPlateMediaLocked] = useState(false)
   const draftBaselineRef = useRef('')
 
   const foodsById = useMemo(
@@ -152,6 +165,9 @@ export function RecipeLibraryPanel() {
     setDraft(next)
     draftBaselineRef.current = captureBaseline(next)
     setErrors([])
+    setStagedFoods([])
+    setPlateImageFile(null)
+    setPlateMediaLocked(false)
     setConfirmCloseOpen(false)
     setEditorStep('info')
     setEditorOpen(true)
@@ -162,6 +178,9 @@ export function RecipeLibraryPanel() {
     setDraft(next)
     draftBaselineRef.current = captureBaseline(next)
     setErrors([])
+    setStagedFoods([])
+    setPlateImageFile(null)
+    setPlateMediaLocked(Boolean(r.mediaAssetId))
     setConfirmCloseOpen(false)
     setEditorStep('info')
     setEditorOpen(true)
@@ -186,7 +205,59 @@ export function RecipeLibraryPanel() {
     setDraft(emptyDraft())
     draftBaselineRef.current = ''
     setErrors([])
+    setStagedFoods([])
+    setPlateImageFile(null)
+    setPlateMediaLocked(false)
     setEditorStep('info')
+  }
+
+  function stagePatches(patches: FoodDraftPatch[]) {
+    const incoming = patches.map((p) =>
+      suggestionToStaged(
+        {
+          key: `patch:${p.name}`,
+          name: p.name,
+          category: p.category,
+          caloriesPer100g: Number(p.caloriesPer100g.replace(',', '.')),
+          proteinPer100g: Number(p.proteinPer100g.replace(',', '.')),
+          carbsPer100g: Number(p.carbsPer100g.replace(',', '.')),
+          fatPer100g: Number(p.fatPer100g.replace(',', '.')),
+          source: 'local_estimate',
+          provenanceNote: p.description,
+          plateImageFile: p.plateImageFile,
+          isEstimate: p.isEstimate,
+          nutritionBasis: p.nutritionBasis,
+        },
+        p.amount ?? '100 g',
+      ),
+    )
+    const plate = patches.find((p) => p.plateImageFile)?.plateImageFile
+    if (plate) setPlateImageFile(plate)
+    setStagedFoods((prev) => mergeStagedFoods(prev, incoming))
+    setDraft((d) => {
+      const existingNames = new Set(
+        d.ingredients.map((i) => i.name.trim().toLowerCase()).filter(Boolean),
+      )
+      const added = incoming
+        .filter((s) => !existingNames.has(s.name.trim().toLowerCase()))
+        .map((s) => ({
+          name: s.name,
+          amount: s.amount,
+          // Collegamento reale solo al salvataggio ricetta (H4).
+          foodItemId: undefined,
+        }))
+      return {
+        ...d,
+        ingredients: [
+          ...d.ingredients.filter((i) => i.name.trim() || i.foodItemId),
+          ...added,
+        ],
+      }
+    })
+    setErrors([])
+    setSuccess(
+      `In staging: ${incoming.length} alimenti. Verranno creati solo al salvataggio della ricetta.`,
+    )
   }
 
   const completenessLabel =
@@ -216,22 +287,102 @@ export function RecipeLibraryPanel() {
     }
   }
 
-  function save(status: UserRecipeStatus) {
+  async function save(status: UserRecipeStatus) {
+    const errs: string[] = []
+    let mediaAssetId = draft.mediaAssetId
+    let sharedPlateMediaId: string | undefined
+
+    // Foto piatto originale → Media Library (riuso stesso asset).
+    if (plateImageFile && !mediaAssetId) {
+      try {
+        const record = await createMediaFromFile(plateImageFile, {
+          source: 'upload',
+        })
+        mediaAssetId = record.id
+        sharedPlateMediaId = record.id
+        setPlateMediaLocked(true)
+      } catch (e) {
+        errs.push(classifyStorageError(e).message)
+      }
+    }
+
+    const resolved = resolveStagedAgainstLibrary(
+      stagedFoods,
+      state.userFoodLibrary,
+    )
+    const idByName = new Map<string, string>()
+    for (const s of resolved) {
+      const key = s.name.trim().toLowerCase()
+      if (s.existingFoodItemId) {
+        idByName.set(key, s.existingFoodItemId)
+        continue
+      }
+      let foodMedia = sharedPlateMediaId
+      if (!foodMedia && s.plateImageFile) {
+        try {
+          const record = await createMediaFromFile(s.plateImageFile, {
+            source: 'upload',
+          })
+          foodMedia = record.id
+          sharedPlateMediaId = record.id
+          if (!mediaAssetId) mediaAssetId = record.id
+        } catch (e) {
+          errs.push(classifyStorageError(e).message)
+        }
+      }
+      const created = upsertFoodItem({
+        name: s.name,
+        category: s.category,
+        description: s.description,
+        caloriesPer100g: s.caloriesPer100g,
+        proteinPer100g: s.proteinPer100g,
+        carbsPer100g: s.carbsPer100g,
+        fatPer100g: s.fatPer100g,
+        mediaAssetId: foodMedia,
+      })
+      if (!created.ok) {
+        errs.push(...created.errors)
+        continue
+      }
+      idByName.set(key, created.value.id)
+    }
+
+    const linkedIngredients = draft.ingredients
+      .filter((i) => i.name.trim())
+      .map((i) => {
+        const key = i.name.trim().toLowerCase()
+        return {
+          name: i.name.trim(),
+          amount: i.amount.trim(),
+          foodItemId: i.foodItemId ?? idByName.get(key),
+        }
+      })
+
+    // Ricalcolo completezza con id appena creati non è nel memo: per active richiedi link.
+    const allLinked = linkedIngredients.every((i) => i.foodItemId)
     if (
       draft.useComputedMacros &&
+      !allLinked &&
       nutrition.completeness !== 'complete'
     ) {
       setErrors([
         'Calcolo da alimenti incompleto: collega tutti gli ingredienti a un FoodItem con quantità in grammi, oppure inserisci i macro dichiarati e disattiva il calcolo automatico.',
+        ...errs,
       ])
       return
     }
-    if (status === 'active' && nutrition.completeness !== 'complete') {
+    if (status === 'active' && !allLinked) {
       setErrors([
         'Una ricetta attiva richiede calcolo nutrizionale completo da alimenti collegati (nessun dato inventato). Completa i collegamenti oppure lascia la ricetta in bozza.',
+        ...errs,
       ])
       return
     }
+    if (errs.length && status === 'active') {
+      setErrors(errs)
+      return
+    }
+
     const macros = buildMacros()
     const result = upsertUserRecipe({
       id: draft.id,
@@ -240,23 +391,20 @@ export function RecipeLibraryPanel() {
       category: draft.category,
       servings: Number(draft.servings),
       prepMinutes: Number(draft.prepMinutes),
-      ingredients: draft.ingredients
-        .filter((i) => i.name.trim())
-        .map((i) => ({
-          name: i.name.trim(),
-          amount: i.amount.trim(),
-          foodItemId: i.foodItemId,
-        })),
+      ingredients: linkedIngredients,
       steps: draft.steps.map((s) => s.trim()).filter(Boolean),
       macros,
       status,
-      mediaAssetId: draft.mediaAssetId,
+      mediaAssetId,
     })
     if (!result.ok) {
-      setErrors(result.errors)
+      setErrors([...errs, ...result.errors])
       return
     }
-    setErrors([])
+    setErrors(errs)
+    setStagedFoods([])
+    setPlateImageFile(null)
+    setDraft((d) => ({ ...d, mediaAssetId, ingredients: linkedIngredients }))
     setSuccess(
       status === 'draft'
         ? 'Bozza salvata.'
@@ -264,7 +412,11 @@ export function RecipeLibraryPanel() {
           ? 'Ricetta pubblicata.'
           : 'Ricetta aggiornata.',
     )
-    draftBaselineRef.current = captureBaseline(draft)
+    draftBaselineRef.current = captureBaseline({
+      ...draft,
+      mediaAssetId,
+      ingredients: linkedIngredients,
+    })
     setConfirmCloseOpen(false)
     setEditorOpen(false)
     setDraft(emptyDraft())
@@ -625,77 +777,20 @@ export function RecipeLibraryPanel() {
 
             <div className="pw-card pw-card--quiet" style={{ marginTop: 12 }}>
               <p className="muted tiny" style={{ marginTop: 0 }}>
-                Assistenza gratuita: stima, barcode o foto piatto. Crea gli
-                alimenti nella libreria e li collega come ingredienti (100 g
-                predefinito — regola le quantità).
+                Assistenza gratuita in staging: gli alimenti vengono creati solo
+                al salvataggio della ricetta. Annullando non restano orfani.
+                Regola le quantità (default 100 g).
               </p>
+              {stagedFoods.length > 0 ? (
+                <p className="muted tiny">
+                  In staging: {stagedFoods.map((s) => s.name).join(', ')}
+                </p>
+              ) : null}
               <FoodSmartAssist
                 compact
-                onApply={(patch) => {
-                  const result = upsertFoodItem({
-                    name: patch.name,
-                    category: patch.category,
-                    description: patch.description,
-                    caloriesPer100g: Number(patch.caloriesPer100g.replace(',', '.')),
-                    proteinPer100g: Number(patch.proteinPer100g.replace(',', '.')),
-                    carbsPer100g: Number(patch.carbsPer100g.replace(',', '.')),
-                    fatPer100g: Number(patch.fatPer100g.replace(',', '.')),
-                  })
-                  if (!result.ok) {
-                    setErrors(result.errors)
-                    return
-                  }
-                  setErrors([])
-                  setDraft((d) => ({
-                    ...d,
-                    ingredients: [
-                      ...d.ingredients.filter((i) => i.name.trim() || i.foodItemId),
-                      {
-                        name: result.value.name,
-                        amount: '100 g',
-                        foodItemId: result.value.id,
-                      },
-                    ],
-                  }))
-                }}
-                onApplyMany={(patches) => {
-                  const created: UserRecipeIngredient[] = []
-                  const errs: string[] = []
-                  for (const patch of patches) {
-                    const result = upsertFoodItem({
-                      name: patch.name,
-                      category: patch.category,
-                      description: patch.description,
-                      caloriesPer100g: Number(
-                        patch.caloriesPer100g.replace(',', '.'),
-                      ),
-                      proteinPer100g: Number(
-                        patch.proteinPer100g.replace(',', '.'),
-                      ),
-                      carbsPer100g: Number(patch.carbsPer100g.replace(',', '.')),
-                      fatPer100g: Number(patch.fatPer100g.replace(',', '.')),
-                    })
-                    if (!result.ok) {
-                      errs.push(...result.errors)
-                      continue
-                    }
-                    created.push({
-                      name: result.value.name,
-                      amount: '100 g',
-                      foodItemId: result.value.id,
-                    })
-                  }
-                  if (errs.length) setErrors(errs)
-                  else setErrors([])
-                  if (created.length === 0) return
-                  setDraft((d) => ({
-                    ...d,
-                    ingredients: [
-                      ...d.ingredients.filter((i) => i.name.trim() || i.foodItemId),
-                      ...created,
-                    ],
-                  }))
-                }}
+                mode="recipe"
+                onApply={(patch) => stagePatches([patch])}
+                onApplyMany={(patches) => stagePatches(patches)}
               />
             </div>
 
@@ -792,12 +887,36 @@ export function RecipeLibraryPanel() {
               id="recipe-step-media"
               hidden={editorStep !== 'media'}
             >
-              <MediaAssetField
-                label="Foto ricetta"
+              <p className="muted tiny">
+                Se hai analizzato una foto piatto, quella stessa foto può
+                diventare l’immagine della ricetta al salvataggio. Altrimenti
+                carica o crea una composizione Premium.
+              </p>
+              {plateImageFile ? (
+                <p className="ok tiny">
+                  Foto piatto in coda: verrà salvata in Media Library al
+                  salvataggio (senza generazione AI sostitutiva).
+                </p>
+              ) : null}
+              <ContentImageAssist
+                kind="recipe"
+                title={draft.name}
+                description={draft.description}
+                ingredients={draft.ingredients.map((i) => i.name).filter(Boolean)}
                 mediaAssetId={draft.mediaAssetId}
-                onChange={(mediaAssetId) =>
+                hasManualOrPlateImage={plateMediaLocked || Boolean(plateImageFile)}
+                onChange={(mediaAssetId) => {
                   setDraft({ ...draft, mediaAssetId })
-                }
+                  setPlateMediaLocked(Boolean(mediaAssetId))
+                }}
+              />
+              <MediaAssetField
+                label="Foto ricetta (upload manuale)"
+                mediaAssetId={draft.mediaAssetId}
+                onChange={(mediaAssetId) => {
+                  setDraft({ ...draft, mediaAssetId })
+                  setPlateMediaLocked(Boolean(mediaAssetId))
+                }}
               />
               <div className="btn-row">
                 <Button variant="ghost" onClick={() => setEditorStep('steps')}>
@@ -896,7 +1015,7 @@ export function RecipeLibraryPanel() {
             <Button variant="ghost" onClick={() => setEditorStep('media')}>
               Indietro
             </Button>
-            <Button variant="primary" onClick={() => save('active')}>
+            <Button variant="primary" onClick={() => void save('active')}>
               Conferma pubblicazione
             </Button>
           </div>
@@ -911,7 +1030,7 @@ export function RecipeLibraryPanel() {
           ) : null}
 
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            <Button variant="secondary" onClick={() => save('draft')}>
+            <Button variant="secondary" onClick={() => void save('draft')}>
               Salva bozza
             </Button>
             {editorStep !== 'publish' ? (

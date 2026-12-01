@@ -21,16 +21,25 @@ export type FoodDraftPatch = {
   proteinPer100g: string
   carbsPer100g: string
   fatPer100g: string
+  /** Foto piatto originale da salvare in Media Library (opzionale). */
+  plateImageFile?: File
+  amount?: string
+  nutritionBasis?: FoodSuggestion['nutritionBasis']
+  isEstimate?: boolean
 }
 
 type Props = {
   onApply: (patch: FoodDraftPatch) => void
-  /** Se true, permette di applicare più suggerimenti (es. ricetta). */
+  /** Flusso ricetta: multi-selezione e staging (niente persist immediata). */
   onApplyMany?: (items: FoodDraftPatch[]) => void
+  mode?: 'food' | 'recipe'
   compact?: boolean
 }
 
-function suggestionToPatch(s: FoodSuggestion): FoodDraftPatch {
+function suggestionToPatch(
+  s: FoodSuggestion,
+  amount = '100 g',
+): FoodDraftPatch {
   return {
     name: s.name,
     category: s.category,
@@ -39,42 +48,64 @@ function suggestionToPatch(s: FoodSuggestion): FoodDraftPatch {
     proteinPer100g: String(s.proteinPer100g),
     carbsPer100g: String(s.carbsPer100g),
     fatPer100g: String(s.fatPer100g),
+    plateImageFile: s.plateImageFile,
+    amount,
+    nutritionBasis: s.nutritionBasis,
+    isEstimate:
+      s.isEstimate ??
+      (s.source === 'local_estimate' || s.source === 'plate_vision'),
   }
 }
 
 function sourceLabel(source: FoodSuggestion['source']): string {
   switch (source) {
     case 'local_estimate':
-      return 'Stima locale'
+      return 'Stima catalogo'
     case 'open_food_facts':
       return 'Open Food Facts'
     case 'barcode':
       return 'Barcode OFF'
     case 'plate_vision':
-      return 'Foto piatto'
+      return 'Candidato da foto'
     default:
       return source
   }
 }
 
-export function FoodSmartAssist({ onApply, onApplyMany, compact }: Props) {
+function basisLabel(s: FoodSuggestion): string {
+  if (s.nutritionBasis === 'per_100ml') return 'per 100 ml'
+  return 'per 100 g'
+}
+
+export function FoodSmartAssist({
+  onApply,
+  onApplyMany,
+  mode = onApplyMany ? 'recipe' : 'food',
+  compact,
+}: Props) {
+  const multi = mode === 'recipe'
   const [tab, setTab] = useState<'search' | 'barcode' | 'plate'>('search')
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
   const [results, setResults] = useState<FoodSuggestion[]>([])
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const [pickedKeys, setPickedKeys] = useState<Set<string>>(new Set())
+  const [amounts, setAmounts] = useState<Record<string, string>>({})
   const [barcode, setBarcode] = useState('')
   const [liveOn, setLiveOn] = useState(false)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const stopLiveRef = useRef<(() => void) | null>(null)
   const [platePreview, setPlatePreview] = useState<string | null>(null)
+  const [plateFile, setPlateFile] = useState<File | null>(null)
   const [detections, setDetections] = useState<PlateDetection[]>([])
-  const [pickedKeys, setPickedKeys] = useState<Set<string>>(new Set())
+  const searchAbortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     return () => {
       stopLiveRef.current?.()
+      searchAbortRef.current?.abort()
     }
   }, [])
 
@@ -85,37 +116,56 @@ export function FoodSmartAssist({ onApply, onApplyMany, compact }: Props) {
   }, [platePreview])
 
   async function runSearch() {
+    searchAbortRef.current?.abort()
+    const ac = new AbortController()
+    searchAbortRef.current = ac
     setBusy(true)
     setError(null)
     setInfo(null)
     try {
-      const { suggestions, remoteError } = await searchFoodSuggestions(query)
+      const { suggestions, remoteError } = await searchFoodSuggestions(query, {
+        signal: ac.signal,
+      })
+      if (ac.signal.aborted) return
       setResults(suggestions)
+      setSelectedKey(null)
+      setPickedKeys(new Set())
       if (suggestions.length === 0) {
         setInfo('Nessun risultato. Prova un altro nome o il barcode.')
       } else if (remoteError) {
         setInfo(`Catalogo locale ok. Rete OFF: ${remoteError}`)
+      } else {
+        setInfo(
+          'Stime catalogo e/o dati community OFF. Controlla i valori prima di applicare.',
+        )
       }
     } finally {
-      setBusy(false)
+      if (!ac.signal.aborted) setBusy(false)
     }
   }
 
   async function runBarcodeLookup(code: string) {
+    searchAbortRef.current?.abort()
+    const ac = new AbortController()
+    searchAbortRef.current = ac
     setBusy(true)
     setError(null)
     setInfo(null)
     try {
-      const result = await lookupBarcode(code)
+      const result = await lookupBarcode(code, { signal: ac.signal })
+      if (ac.signal.aborted) return
       if (!result.ok) {
         setError(result.error)
         setResults([])
         return
       }
       setResults([result.suggestion])
-      setInfo('Prodotto trovato. Controlla i valori e applica.')
+      setSelectedKey(result.suggestion.key)
+      setInfo(
+        `Prodotto OFF (${basisLabel(result.suggestion)}). Verifica i numeri prima di salvare.`,
+      )
     } finally {
-      setBusy(false)
+      if (!ac.signal.aborted) setBusy(false)
     }
   }
 
@@ -163,33 +213,50 @@ export function FoodSmartAssist({ onApply, onApplyMany, compact }: Props) {
     if (platePreview) URL.revokeObjectURL(platePreview)
     const url = URL.createObjectURL(file)
     setPlatePreview(url)
+    setPlateFile(file)
     setBusy(true)
     setError(null)
-    setInfo('Analisi on-device in corso (gratis, senza account)…')
+    setInfo(
+      'Analisi on-device: solo candidati ImageNet. La foto non misura calorie/macro/grammi.',
+    )
     setDetections([])
     setPickedKeys(new Set())
+    setSelectedKey(null)
     try {
       const result = await analyzePlateImage(file)
       if (!result.ok) {
         setError(result.error)
         setInfo(
-          'Puoi comunque selezionare gli alimenti dal catalogo qui sotto mentre guardi la foto.',
+          'Seleziona candidati dal catalogo. Se confermi un alimento, potremo usare questa foto originale come immagine.',
         )
-        setResults(listCatalogSuggestions(12))
+        const catalog = listCatalogSuggestions(12).map((s) => ({
+          ...s,
+          plateImageFile: file,
+        }))
+        setResults(catalog)
         return
       }
       setDetections(result.detections)
-      const fromVision = result.detections
-        .map((d) => d.suggestion)
-        .filter((s): s is FoodSuggestion => s != null)
-      setResults(
-        fromVision.length > 0 ? fromVision : listCatalogSuggestions(12),
-      )
-      setPickedKeys(new Set(fromVision.map((s) => s.key)))
+      const fromVision: FoodSuggestion[] = []
+      for (const d of result.detections) {
+        if (!d.suggestion) continue
+        fromVision.push({ ...d.suggestion, plateImageFile: file })
+      }
+      const next: FoodSuggestion[] =
+        fromVision.length > 0
+          ? fromVision
+          : listCatalogSuggestions(12).map((s) => ({
+              ...s,
+              plateImageFile: file,
+            }))
+      setResults(next)
+      // H1: nessuna selezione automatica
+      setPickedKeys(new Set())
+      setSelectedKey(null)
       setInfo(
-        result.detections.length === 0
-          ? 'Nessun alimento riconosciuto con certezza. Seleziona dal catalogo guardando la foto.'
-          : 'Stime dal riconoscimento. Spunta cosa c’è nel piatto e applica.',
+        fromVision.length === 0
+          ? 'Nessun candidato affidabile. Scegli dal catalogo; la foto resta disponibile come immagine originale.'
+          : 'Candidati da confermare. I macro sono stime catalogo per 100 g, non letture dalla foto. Imposta i grammi prima di applicare.',
       )
     } finally {
       setBusy(false)
@@ -197,6 +264,10 @@ export function FoodSmartAssist({ onApply, onApplyMany, compact }: Props) {
   }
 
   function togglePick(key: string) {
+    if (!multi) {
+      setSelectedKey(key)
+      return
+    }
     setPickedKeys((prev) => {
       const next = new Set(prev)
       if (next.has(key)) next.delete(key)
@@ -206,27 +277,57 @@ export function FoodSmartAssist({ onApply, onApplyMany, compact }: Props) {
   }
 
   function applyOne(s: FoodSuggestion) {
-    onApply(suggestionToPatch(s))
-    setInfo(`Applicato: ${s.name} (${sourceLabel(s.source)}). Verifica i numeri.`)
+    const amount = amounts[s.key] ?? '100 g'
+    const patch = suggestionToPatch(
+      plateFile ? { ...s, plateImageFile: s.plateImageFile ?? plateFile } : s,
+      amount,
+    )
+    onApply(patch)
+    setInfo(
+      `Pronto: ${s.name} (${sourceLabel(s.source)}, ${basisLabel(s)}). Controlla i campi e salva.`,
+    )
   }
 
-  function applyPicked() {
+  function applySelection() {
+    if (!multi) {
+      const s = results.find((r) => r.key === selectedKey)
+      if (!s) {
+        setError('Seleziona un alimento.')
+        return
+      }
+      applyOne(s)
+      return
+    }
     const items = results.filter((r) => pickedKeys.has(r.key))
     if (items.length === 0) {
       setError('Seleziona almeno un alimento.')
       return
     }
-    if (onApplyMany) {
-      onApplyMany(items.map(suggestionToPatch))
-      setInfo(`Applicati ${items.length} alimenti (stime).`)
+    if (!onApplyMany) {
+      applyOne(items[0]!)
       return
     }
-    applyOne(items[0]!)
+    const patches = items.map((s) =>
+      suggestionToPatch(
+        plateFile ? { ...s, plateImageFile: s.plateImageFile ?? plateFile } : s,
+        amounts[s.key] ?? '100 g',
+      ),
+    )
+    onApplyMany(patches)
+    setInfo(
+      `Aggiunti in staging ${patches.length} alimenti (non salvati finché non salvi la ricetta).`,
+    )
   }
 
   return (
-    <div className={`food-smart-assist${compact ? ' food-smart-assist--compact' : ''}`}>
-      <div className="food-smart-assist__tabs" role="tablist" aria-label="Inserimento assistito">
+    <div
+      className={`food-smart-assist${compact ? ' food-smart-assist--compact' : ''}`}
+    >
+      <div
+        className="food-smart-assist__tabs"
+        role="tablist"
+        aria-label="Inserimento assistito"
+      >
         {(
           [
             ['search', 'Stima / cerca'],
@@ -243,6 +344,7 @@ export function FoodSmartAssist({ onApply, onApplyMany, compact }: Props) {
             onClick={() => {
               setTab(id)
               setError(null)
+              searchAbortRef.current?.abort()
             }}
           >
             {label}
@@ -251,8 +353,9 @@ export function FoodSmartAssist({ onApply, onApplyMany, compact }: Props) {
       </div>
 
       <p className="muted tiny" style={{ margin: '8px 0' }}>
-        Tutto gratuito: catalogo locale, Open Food Facts e riconoscimento on-device.
-        I valori sono stime o dati community — non una certificazione.
+        Assistenza gratuita. Catalogo = stime tipiche; Open Food Facts =
+        community/etichetta; foto = solo candidati ImageNet (non misura
+        nutrizione). Tutto modificabile prima del salvataggio.
       </p>
 
       {tab === 'search' ? (
@@ -286,11 +389,11 @@ export function FoodSmartAssist({ onApply, onApplyMany, compact }: Props) {
       {tab === 'barcode' ? (
         <div className="stack" style={{ gap: 8 }}>
           <label className="field">
-            Codice a barre
+            Codice a barre (EAN-8 / UPC / EAN-13)
             <input
               inputMode="numeric"
               value={barcode}
-              placeholder="EAN / UPC"
+              placeholder="Solo cifre"
               onChange={(e) => setBarcode(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -304,7 +407,7 @@ export function FoodSmartAssist({ onApply, onApplyMany, compact }: Props) {
             <Button
               type="button"
               variant="secondary"
-              disabled={busy || barcode.replace(/\D/g, '').length < 8}
+              disabled={busy}
               onClick={() => void runBarcodeLookup(barcode)}
             >
               Cerca su Open Food Facts
@@ -316,11 +419,17 @@ export function FoodSmartAssist({ onApply, onApplyMany, compact }: Props) {
                 accept="image/*"
                 capture="environment"
                 hidden
-                onChange={(e) => void onBarcodeFile(e.target.files?.[0] ?? null)}
+                onChange={(e) =>
+                  void onBarcodeFile(e.target.files?.[0] ?? null)
+                }
               />
             </label>
             {isBarcodeDetectorAvailable() ? (
-              <Button type="button" variant="ghost" onClick={() => void toggleLiveScan()}>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => void toggleLiveScan()}
+              >
                 {liveOn ? 'Stop fotocamera' : 'Scansiona live'}
               </Button>
             ) : null}
@@ -337,7 +446,14 @@ export function FoodSmartAssist({ onApply, onApplyMany, compact }: Props) {
 
       {tab === 'plate' ? (
         <div className="stack" style={{ gap: 8 }}>
-          <label className="btn btn-secondary" style={{ cursor: 'pointer', width: 'fit-content' }}>
+          <p className="muted tiny" style={{ margin: 0 }}>
+            La fotografia resta sul dispositivo. Se confermi un alimento, useremo
+            questa stessa foto come immagine (niente AI al posto della foto).
+          </p>
+          <label
+            className="btn btn-secondary"
+            style={{ cursor: 'pointer', width: 'fit-content' }}
+          >
             Scatta / carica foto piatto
             <input
               type="file"
@@ -350,7 +466,7 @@ export function FoodSmartAssist({ onApply, onApplyMany, compact }: Props) {
           {platePreview ? (
             <img
               src={platePreview}
-              alt="Anteprima piatto"
+              alt="Anteprima piatto originale"
               className="food-smart-assist__plate"
             />
           ) : null}
@@ -358,9 +474,10 @@ export function FoodSmartAssist({ onApply, onApplyMany, compact }: Props) {
             <ul className="list-plain tiny">
               {detections.map((d) => (
                 <li key={d.labelEn}>
-                  {d.labelIt}{' '}
+                  Etichetta: {d.labelIt}{' '}
                   <span className="muted">
                     ({Math.round(d.confidence * 100)}%)
+                    {d.suggestion ? '' : ' · nessun match catalogo'}
                   </span>
                 </li>
               ))}
@@ -383,62 +500,79 @@ export function FoodSmartAssist({ onApply, onApplyMany, compact }: Props) {
       {results.length > 0 ? (
         <ul className="food-smart-assist__results">
           {results.map((s) => {
-            const multi = tab === 'plate' || Boolean(onApplyMany)
-            const checked = pickedKeys.has(s.key)
+            const checked = multi
+              ? pickedKeys.has(s.key)
+              : selectedKey === s.key
             return (
               <li key={s.key} className="food-smart-assist__result">
                 <div className="food-smart-assist__result-main">
-                  {multi ? (
-                    <label className="food-smart-assist__check">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => togglePick(s.key)}
-                      />
-                      <span>
-                        <strong>{s.name}</strong>
-                        <br />
-                        <span className="muted tiny">
-                          {s.caloriesPer100g} kcal · P {s.proteinPer100g} · C{' '}
-                          {s.carbsPer100g} · G {s.fatPer100g} / 100 g
-                        </span>
-                      </span>
-                    </label>
-                  ) : (
-                    <div>
+                  <label className="food-smart-assist__check">
+                    <input
+                      type={multi ? 'checkbox' : 'radio'}
+                      name={multi ? undefined : 'food-smart-single'}
+                      checked={checked}
+                      onChange={() => togglePick(s.key)}
+                    />
+                    <span>
                       <strong>{s.name}</strong>
                       <br />
                       <span className="muted tiny">
                         {s.caloriesPer100g} kcal · P {s.proteinPer100g} · C{' '}
-                        {s.carbsPer100g} · G {s.fatPer100g} / 100 g
+                        {s.carbsPer100g} · G {s.fatPer100g} {basisLabel(s)}
+                        {s.isEstimate || s.source === 'plate_vision'
+                          ? ' · stima'
+                          : ''}
                       </span>
-                    </div>
-                  )}
+                    </span>
+                  </label>
                   <Badge tone="neutral">{sourceLabel(s.source)}</Badge>
                 </div>
-                {!multi ? (
-                  <Button
-                    type="button"
-                    variant="primary"
-                    onClick={() => applyOne(s)}
-                  >
-                    Usa questi valori
-                  </Button>
-                ) : null}
+                {multi ? (
+                  <label className="field">
+                    Quantità
+                    <input
+                      value={amounts[s.key] ?? '100 g'}
+                      onChange={(e) =>
+                        setAmounts((prev) => ({
+                          ...prev,
+                          [s.key]: e.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                ) : (
+                  <label className="field">
+                    Quantità di riferimento (informativa)
+                    <input
+                      value={amounts[s.key] ?? '100 g'}
+                      onChange={(e) =>
+                        setAmounts((prev) => ({
+                          ...prev,
+                          [s.key]: e.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                )}
               </li>
             )
           })}
         </ul>
       ) : null}
 
-      {(tab === 'plate' || onApplyMany) && results.length > 0 ? (
+      {results.length > 0 ? (
         <Button
           type="button"
           variant="primary"
-          disabled={busy || pickedKeys.size === 0}
-          onClick={applyPicked}
+          disabled={
+            busy ||
+            (multi ? pickedKeys.size === 0 : !selectedKey)
+          }
+          onClick={applySelection}
         >
-          Applica selezionati ({pickedKeys.size})
+          {multi
+            ? `Aggiungi selezionati (${pickedKeys.size})`
+            : 'Usa alimento selezionato'}
         </Button>
       ) : null}
     </div>

@@ -7,7 +7,7 @@ import type { FoodSuggestion } from './types'
  */
 export async function searchFoodSuggestions(
   query: string,
-  opts?: { offlineOnly?: boolean; limit?: number },
+  opts?: { offlineOnly?: boolean; limit?: number; signal?: AbortSignal },
 ): Promise<{
   suggestions: FoodSuggestion[]
   remoteError?: string
@@ -17,7 +17,9 @@ export async function searchFoodSuggestions(
   if (opts?.offlineOnly) {
     return { suggestions: local }
   }
-  const remote = await searchOpenFoodFacts(query, Math.min(6, limit))
+  const remote = await searchOpenFoodFacts(query, Math.min(6, limit), {
+    signal: opts?.signal,
+  })
   if (!remote.ok) {
     return { suggestions: local, remoteError: remote.error }
   }

@@ -1,6 +1,7 @@
 import { matchVisionLabel } from './localCatalog'
 import type { PlateDetection } from './types'
 
+/** Solo classi ImageNet ragionevolmente alimentari (niente cup/plate/ear). */
 const FOODISH_LABELS = new Set(
   [
     'pizza',
@@ -16,27 +17,13 @@ const FOODISH_LABELS = new Set(
     'lemon',
     'banana',
     'pineapple',
-    'pomegranate',
-    'fig',
     'strawberry',
     'granny smith',
-    'custard apple',
     'corn',
-    'ear',
-    'acorn squash',
-    'butternut squash',
-    'spaghetti squash',
     'zucchini',
-    'cucumber',
     'artichoke',
-    'cardoon',
-    'mushroom',
     'guacamole',
-    'consomme',
-    'hot pot',
-    'trifle',
     'ice cream',
-    'ice lolly',
     'french loaf',
     'bagel',
     'pretzel',
@@ -44,19 +31,9 @@ const FOODISH_LABELS = new Set(
     'hotdog',
     'mashed potato',
     'carbonara',
-    'chocolate sauce',
-    'dough',
     'meat loaf',
-    'pizza',
     'potpie',
     'burrito',
-    'red wine',
-    'espresso',
-    'cup',
-    'eggnog',
-    'plate',
-    'soup bowl',
-    'mixing bowl',
   ].map((s) => s.toLowerCase()),
 )
 
@@ -79,8 +56,8 @@ const LABEL_IT: Record<string, string> = {
   bagel: 'Pane',
   cheeseburger: 'Panino carne',
   burrito: 'Wrap',
-  plate: 'Piatto (contenuto da verificare)',
-  'soup bowl': 'Piatto fondo',
+  corn: 'Mais',
+  zucchini: 'Zucchine',
 }
 
 type MobileNetModel = {
@@ -96,7 +73,6 @@ async function loadModel(): Promise<MobileNetModel> {
   if (!modelPromise) {
     modelPromise = (async () => {
       const mobilenet = await import('@tensorflow-models/mobilenet')
-      // Carica anche tfjs come side-effect richiesto dal modello.
       await import('@tensorflow/tfjs')
       return mobilenet.load({ version: 2, alpha: 0.5 })
     })()
@@ -121,8 +97,8 @@ function fileToImage(file: File): Promise<HTMLImageElement> {
 }
 
 /**
- * Riconoscimento piatto on-device (MobileNet ImageNet) — gratis, senza API key.
- * Accuratezza limitata: sempre da confermare. Filtra etichette “foodish”.
+ * Classificazione on-device (MobileNet ImageNet).
+ * Non stima nutrizione né porzioni: solo etichette candidate da confermare.
  */
 export async function analyzePlateImage(
   file: File,
@@ -138,11 +114,7 @@ export async function analyzePlateImage(
     for (const p of preds) {
       const labelEn = p.className.split(',')[0]?.trim() ?? p.className
       const key = labelEn.toLowerCase()
-      const foodish =
-        FOODISH_LABELS.has(key) ||
-        [...FOODISH_LABELS].some((f) => key.includes(f))
-      if (!foodish && p.probability < 0.25) continue
-      if (!foodish) continue
+      if (!FOODISH_LABELS.has(key)) continue
       if (seen.has(key)) continue
       seen.add(key)
       const suggestion = matchVisionLabel(labelEn)
@@ -155,6 +127,7 @@ export async function analyzePlateImage(
               ...suggestion,
               confidence: p.probability,
               source: 'plate_vision',
+              plateImageFile: file,
             }
           : null,
       })
@@ -167,12 +140,11 @@ export async function analyzePlateImage(
       error:
         e instanceof Error
           ? e.message
-          : 'Analisi piatto non riuscita. Usa la selezione assistita dal catalogo.',
+          : 'Analisi piatto non riuscita. Seleziona i candidati dal catalogo.',
     }
   }
 }
 
-/** Reset cache modello (test). */
 export function __resetPlateModelForTests() {
   modelPromise = null
 }
