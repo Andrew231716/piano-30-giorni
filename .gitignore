@@ -35,3 +35,5 @@ dist-ssr
 prototypes/local-ai/models/nanodiffuser/**/*.onnx
 prototypes/local-ai/models/nanodiffuser/**/*.onnx.data
 prototypes/local-ai/models/nanodiffuser/tokenizer/
+
+e2e/fixtures/_tmp-*.json
