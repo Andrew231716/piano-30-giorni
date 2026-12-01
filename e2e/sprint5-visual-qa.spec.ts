@@ -92,7 +92,10 @@ test.describe('Sprint 5 visual QA screenshots', () => {
       path: join(OUT, '05c-recipe-editor-steps.png'),
       fullPage: true,
     })
-    const publish = recipeDialog.getByRole('button', { name: 'Pubblica' })
+    await recipeDialog.getByRole('button', { name: 'Vai a pubblicazione' }).click()
+    const publish = recipeDialog.getByRole('button', {
+      name: 'Conferma pubblicazione',
+    })
     await publish.scrollIntoViewIfNeeded()
     await publish.click({ force: true })
     await expect(page.getByText('Bowl yogurt QA')).toBeVisible({ timeout: 15_000 })

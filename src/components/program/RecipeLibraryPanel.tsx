@@ -13,6 +13,7 @@ import { Modal } from '../Modal'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
+import { Expandable } from '../ui/Expandable'
 import { LibraryMediaCard } from '../ui/LibraryMediaCard'
 import { SectionHeader } from '../ui/SectionHeader'
 
@@ -107,7 +108,6 @@ export function RecipeLibraryPanel() {
     'all',
   )
   const [editorOpen, setEditorOpen] = useState(false)
-  const [previewOpen, setPreviewOpen] = useState(false)
   const [editorStep, setEditorStep] = useState<EditorStepId>('info')
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [errors, setErrors] = useState<string[]>([])
@@ -366,19 +366,6 @@ export function RecipeLibraryPanel() {
                           Ripristina
                         </Button>
                       )}
-                      {r.status === 'draft' ? (
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            const res = setUserRecipeStatus(r.id, 'active')
-                            setSuccess(
-                              res.ok ? 'Ricetta pubblicata.' : res.errors[0],
-                            )
-                          }}
-                        >
-                          Pubblica
-                        </Button>
-                      ) : null}
                     </>
                   }
                 />
@@ -395,6 +382,11 @@ export function RecipeLibraryPanel() {
         size="wide"
       >
         <div className="stack">
+          <div className="pw-stepper-progress" aria-live="polite">
+            Passo{' '}
+            {EDITOR_STEPS.findIndex((s) => s.id === editorStep) + 1} di{' '}
+            {EDITOR_STEPS.length}
+          </div>
           <ol className="pw-stepper" aria-label="Passaggi editor ricetta">
             {EDITOR_STEPS.map((step) => (
               <li key={step.id}>
@@ -762,13 +754,15 @@ export function RecipeLibraryPanel() {
                 ))}
               </div>
             ) : null}
-            <ul className="list-plain muted tiny">
-              {nutrition.lines.map((line, i) => (
-                <li key={`${line.ingredient.name}-${i}`}>
-                  {line.ingredient.name || '—'}: {line.note}
-                </li>
-              ))}
-            </ul>
+            <Expandable title="Dettaglio per ingrediente" defaultOpen={false}>
+              <ul className="list-plain muted tiny">
+                {nutrition.lines.map((line, i) => (
+                  <li key={`${line.ingredient.name}-${i}`}>
+                    {line.ingredient.name || '—'}: {line.note}
+                  </li>
+                ))}
+              </ul>
+            </Expandable>
           </section>
 
           {errors.length > 0 ? (
@@ -782,6 +776,9 @@ export function RecipeLibraryPanel() {
           <div className="btn-row">
             <Button variant="ghost" onClick={() => setEditorStep('media')}>
               Indietro
+            </Button>
+            <Button variant="primary" onClick={() => save('active')}>
+              Conferma pubblicazione
             </Button>
           </div>
             </div>
@@ -798,12 +795,14 @@ export function RecipeLibraryPanel() {
             <Button variant="secondary" onClick={() => save('draft')}>
               Salva bozza
             </Button>
-            <Button variant="primary" onClick={() => save('active')}>
-              Pubblica
-            </Button>
-            <Button variant="ghost" onClick={() => setPreviewOpen(true)}>
-              Anteprima
-            </Button>
+            {editorStep !== 'publish' ? (
+              <Button
+                variant="primary"
+                onClick={() => setEditorStep('publish')}
+              >
+                Vai a pubblicazione
+              </Button>
+            ) : null}
             <Button variant="ghost" onClick={() => setEditorOpen(false)}>
               Chiudi
             </Button>
@@ -811,38 +810,6 @@ export function RecipeLibraryPanel() {
         </div>
       </Modal>
 
-      <Modal
-        open={previewOpen}
-        title={draft.name || 'Anteprima ricetta'}
-        onClose={() => setPreviewOpen(false)}
-      >
-        <div className="stack">
-          <p className="lede">{draft.description || 'Nessuna descrizione.'}</p>
-          <p className="muted tiny">
-            ~{draft.prepMinutes} min · {draft.servings} porzioni ·{' '}
-            {STATUS_LABEL[draft.status]}
-          </p>
-          <h4>Ingredienti</h4>
-          <ul>
-            {draft.ingredients
-              .filter((i) => i.name.trim())
-              .map((i) => (
-                <li key={`${i.name}-${i.amount}`}>
-                  {i.name}: {i.amount}
-                  {!i.foodItemId ? ' (non verificato)' : ''}
-                </li>
-              ))}
-          </ul>
-          <h4>Preparazione</h4>
-          <ol>
-            {draft.steps
-              .filter((s) => s.trim())
-              .map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-          </ol>
-        </div>
-      </Modal>
     </div>
   )
 }

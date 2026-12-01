@@ -138,7 +138,7 @@ export function Nutrition() {
       </header>
 
       <div
-        className="tabs-inline"
+        className="pw-section-tabs"
         role="tablist"
         aria-label="Sezioni alimentazione"
         aria-orientation="horizontal"
@@ -154,7 +154,7 @@ export function Nutrition() {
               aria-controls={t.panelId}
               aria-selected={selected}
               tabIndex={selected ? 0 : -1}
-              className={selected ? 'active' : ''}
+              className={`pw-section-tab${selected ? ' is-active' : ''}`}
               ref={(el) => {
                 tabRefs.current[index] = el
               }}

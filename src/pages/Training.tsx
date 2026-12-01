@@ -155,9 +155,10 @@ export function Training() {
       </header>
 
       <div
-        className="nutrition-tabs"
+        className="pw-section-tabs"
         role="tablist"
         aria-label="Sezioni allenamento"
+        aria-orientation="horizontal"
         onKeyDown={onTabKeyDown}
       >
         {TAB_DEFS.map((t, i) => (
@@ -172,7 +173,7 @@ export function Training() {
             aria-controls={t.panelId}
             aria-selected={tab === t.label}
             tabIndex={tab === t.label ? 0 : -1}
-            className={`nutrition-tab${tab === t.label ? ' is-active' : ''}`}
+            className={`pw-section-tab${tab === t.label ? ' is-active' : ''}`}
             onClick={() => setTab(t.label)}
           >
             {t.label}

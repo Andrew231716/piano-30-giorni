@@ -408,85 +408,89 @@ export function ExerciseLibraryPanel() {
                     }
                     onOpen={() => openDetail(ex)}
                     actions={
-                      <>
-                        <Button variant="ghost" onClick={() => openDetail(ex)}>
-                          Dettaglio
-                        </Button>
-                        <Button variant="primary" onClick={() => openEdit(ex)}>
-                          Modifica
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          onClick={() =>
-                            runAction(
-                              () => duplicateUserExerciseById(ex.id),
-                              'Copia creata come bozza.',
-                            )
-                          }
-                        >
-                          Duplica
-                        </Button>
-                        {ex.status === 'draft' ? (
-                          <Button
-                            variant="secondary"
-                            onClick={() =>
-                              runAction(
-                                () => submitUserExerciseReview(ex.id),
-                                'Inviato in revisione.',
-                              )
-                            }
-                          >
-                            Invia in revisione
+                      <div className="pw-library-card__actions-split">
+                        <div className="pw-library-card__actions-primary">
+                          <Button variant="primary" onClick={() => openEdit(ex)}>
+                            Modifica
                           </Button>
-                        ) : null}
-                        {ex.status === 'pending_review' ? (
-                          <Button
-                            variant="secondary"
-                            onClick={() =>
-                              runAction(
-                                () => activateUserExerciseById(ex.id),
-                                'Esercizio attivato.',
-                              )
-                            }
-                          >
-                            Attiva
+                          {ex.status === 'draft' ? (
+                            <Button
+                              variant="secondary"
+                              onClick={() =>
+                                runAction(
+                                  () => submitUserExerciseReview(ex.id),
+                                  'Inviato in revisione.',
+                                )
+                              }
+                            >
+                              Invia in revisione
+                            </Button>
+                          ) : null}
+                          {ex.status === 'pending_review' ? (
+                            <Button
+                              variant="secondary"
+                              onClick={() =>
+                                runAction(
+                                  () => activateUserExerciseById(ex.id),
+                                  'Esercizio attivato.',
+                                )
+                              }
+                            >
+                              Attiva
+                            </Button>
+                          ) : null}
+                        </div>
+                        <div className="pw-library-card__actions-secondary">
+                          <Button variant="ghost" onClick={() => openDetail(ex)}>
+                            Dettaglio
                           </Button>
-                        ) : null}
-                        {ex.status === 'archived' ? (
-                          <Button
-                            variant="secondary"
-                            onClick={() =>
-                              runAction(
-                                () => reopenUserExerciseById(ex.id),
-                                'Riapertura come bozza.',
-                              )
-                            }
-                          >
-                            Riapri bozza
-                          </Button>
-                        ) : (
                           <Button
                             variant="ghost"
                             onClick={() =>
                               runAction(
-                                () => archiveUserExerciseById(ex.id),
-                                'Esercizio archiviato.',
+                                () => duplicateUserExerciseById(ex.id),
+                                'Copia creata come bozza.',
                               )
                             }
                           >
-                            Archivia
+                            Duplica
                           </Button>
-                        )}
-                        <Button
-                          variant="danger"
-                          onClick={() => {
-                            setDeleteTarget(ex)
-                            setDeleteError(null)
-                          }}
-                        >
-                          Elimina
-                        </Button>
-                      </>
+                          {ex.status === 'archived' ? (
+                            <Button
+                              variant="ghost"
+                              onClick={() =>
+                                runAction(
+                                  () => reopenUserExerciseById(ex.id),
+                                  'Riapertura come bozza.',
+                                )
+                              }
+                            >
+                              Riapri bozza
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              onClick={() =>
+                                runAction(
+                                  () => archiveUserExerciseById(ex.id),
+                                  'Esercizio archiviato.',
+                                )
+                              }
+                            >
+                              Archivia
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            onClick={() => {
+                              setDeleteTarget(ex)
+                              setDeleteError(null)
+                            }}
+                          >
+                            Elimina
+                          </Button>
+                        </div>
+                      </div>
                     }
                   />
                 </li>
@@ -776,60 +780,17 @@ export function ExerciseLibraryPanel() {
               {STATUS_LABEL[detail.status]}
             </Badge>
             {explainExerciseNotExecutable(detail) ? (
-              <p className="banner info" role="status">
+              <p className="muted tiny" role="status">
                 {explainExerciseNotExecutable(detail)}
               </p>
             ) : (
               <p className="ok tiny" role="status">
-                Stato attivo: può entrare nella sessione guidata.
+                Disponibile per programmi attivi (non implica un parere clinico).
               </p>
             )}
-            <p className="lede">{detail.description}</p>
-            {detail.startingPosition ? (
-              <p className="tiny">
-                <strong>Posizione iniziale:</strong> {detail.startingPosition}
-              </p>
-            ) : null}
-            <ol style={{ paddingLeft: 18, margin: 0 }}>
-              {detail.instructions.map((s) => (
-                <li key={s} style={{ marginBottom: 6 }}>
-                  {s}
-                </li>
-              ))}
-            </ol>
-            <p className="muted tiny">
-              Dose indicativa:{' '}
-              {[
-                detail.sets != null ? `${detail.sets} serie` : null,
-                detail.reps ? `${detail.reps} rip.` : null,
-                detail.durationMinutes != null
-                  ? `${detail.durationMinutes} min`
-                  : null,
-                detail.restSeconds != null
-                  ? `recupero ${detail.restSeconds}s`
-                  : null,
-              ]
-                .filter(Boolean)
-                .join(' · ') || 'non specificata'}
-            </p>
-            <p className="muted tiny">
-              Attrezzatura: {detail.equipment} · Difficoltà: {detail.difficulty}
-              {detail.category
-                ? ` · ${CATEGORY_LABELS[detail.category]}`
-                : ''}
-            </p>
-            {detail.notes ? <p className="tiny">Note: {detail.notes}</p> : null}
-            {detail.limitations ? (
-              <p className="tiny">Limitazioni: {detail.limitations}</p>
-            ) : null}
-            <div className="banner danger">
-              {detail.safetyNotes.join(' ')}
-            </div>
-            <p className="muted tiny">
-            </p>
             <div
               className="pw-media-asset-field__preview"
-              style={{ marginTop: 8 }}
+              style={{ marginTop: 4 }}
             >
               <MediaImage
                 mode="asset"
@@ -838,6 +799,43 @@ export function ExerciseLibraryPanel() {
                 preferThumb
                 fallback="Nessuna illustrazione"
               />
+            </div>
+            <p className="tiny" style={{ margin: 0 }}>
+              {detail.description}
+            </p>
+            <p className="muted tiny" style={{ margin: 0 }}>
+              {[
+                detail.category
+                  ? CATEGORY_LABELS[detail.category]
+                  : null,
+                detail.difficulty,
+                detail.sets != null ? `${detail.sets} serie` : null,
+                detail.reps ? `${detail.reps} rip.` : null,
+                detail.durationMinutes != null
+                  ? `${detail.durationMinutes} min`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            {detail.safetyNotes.length > 0 ? (
+              <p className="warn tiny" role="note">
+                {detail.safetyNotes.join(' ')}
+              </p>
+            ) : null}
+            <div className="btn-row">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setDetailOpen(false)
+                  openEdit(detail)
+                }}
+              >
+                Modifica
+              </Button>
+              <Button variant="ghost" onClick={() => setDetailOpen(false)}>
+                Chiudi
+              </Button>
             </div>
           </div>
         ) : null}

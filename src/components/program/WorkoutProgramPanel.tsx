@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { EXERCISE_BY_ID, getActiveExercises } from '../../content/exerciseCatalog'
 import { useAppState } from '../../context/AppStateContext'
+import { createDebouncedScheduler } from '../../lib/personalization/debouncedSave'
 import type {
   CustomProgram,
   CustomProgramStatus,
@@ -12,6 +13,7 @@ import { Modal } from '../Modal'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
+import { Expandable } from '../ui/Expandable'
 import { SectionHeader } from '../ui/SectionHeader'
 
 function countProgramExercises(p: CustomProgram): number {
@@ -78,15 +80,41 @@ export function WorkoutProgramPanel() {
   const [newDescription, setNewDescription] = useState('')
   const [editor, setEditor] = useState<CustomProgram | null>(null)
   const [editDay, setEditDay] = useState(1)
+  const [dayDraft, setDayDraft] = useState<CustomProgramWorkoutDay | null>(null)
   const [rename, setRename] = useState('')
   const [saveHint, setSaveHint] = useState<string | null>(null)
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const renameTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const dayScheduler = useRef(createDebouncedScheduler(420))
+  const renameScheduler = useRef(createDebouncedScheduler(450))
+  const dayDraftRef = useRef<CustomProgramWorkoutDay | null>(null)
+  const renameRef = useRef('')
+  const editorIdRef = useRef<string | null>(null)
+  const editDayRef = useRef(1)
+  const mountedRef = useRef(true)
 
   useEffect(() => {
+    dayDraftRef.current = dayDraft
+  }, [dayDraft])
+  useEffect(() => {
+    renameRef.current = rename
+  }, [rename])
+  useEffect(() => {
+    editorIdRef.current = editor?.id ?? null
+  }, [editor?.id])
+  useEffect(() => {
+    editDayRef.current = editDay
+  }, [editDay])
+
+  useEffect(() => {
+    mountedRef.current = true
+    const daySched = dayScheduler.current
+    const renameSched = renameScheduler.current
     return () => {
+      mountedRef.current = false
+      // Flush pending day/rename before unmount; avoid setState dopo unmount.
+      daySched.flush()
+      renameSched.flush()
       if (hintTimer.current) clearTimeout(hintTimer.current)
-      if (renameTimer.current) clearTimeout(renameTimer.current)
     }
   }, [])
 
@@ -125,15 +153,20 @@ export function WorkoutProgramPanel() {
   }
 
   function openEditor(p: CustomProgram) {
+    flushEditorPending()
     setEditor(p)
     setRename(p.name)
     setEditDay(1)
+    setDayDraft(resolveDay(p, 1))
     setErrors([])
+    setSaveHint(null)
   }
 
-  function refreshEditor(id: string) {
-    const next = state.customPrograms.find((p) => p.id === id)
-    if (next) setEditor(next)
+  function closeEditor() {
+    flushEditorPending()
+    setEditor(null)
+    setDayDraft(null)
+    setSaveHint(null)
   }
 
   const liveEditor = editor
@@ -149,69 +182,118 @@ export function WorkoutProgramPanel() {
     )
   }
 
+  function resolveDay(
+    program: CustomProgram,
+    dayNumber: number,
+  ): CustomProgramWorkoutDay {
+    const days = ensureDays(program)
+    return days.find((d) => d.dayNumber === dayNumber) ?? emptyDay(dayNumber)
+  }
+
   function noteSaved(message = 'Modifiche salvate') {
+    if (!mountedRef.current) return
     setSaveHint(message)
     setErrors([])
     if (hintTimer.current) clearTimeout(hintTimer.current)
-    hintTimer.current = setTimeout(() => setSaveHint(null), 1400)
+    hintTimer.current = setTimeout(() => {
+      if (mountedRef.current) setSaveHint(null)
+    }, 1400)
   }
 
-  function saveDayPatch(
-    program: CustomProgram,
-    dayNumber: number,
-    patch: Partial<CustomProgramWorkoutDay>,
+  function commitDay(
+    programId: string,
+    day: CustomProgramWorkoutDay,
+    options?: { quiet?: boolean },
   ) {
+    const program =
+      state.customPrograms.find((p) => p.id === programId) ??
+      (editorIdRef.current === programId ? editor : null)
+    if (!program) return
     const days = ensureDays(program)
-    const idx = days.findIndex((d) => d.dayNumber === dayNumber)
-    const base = idx >= 0 ? days[idx]! : emptyDay(dayNumber)
-    const nextDay = { ...base, ...patch, dayNumber }
+    const idx = days.findIndex((d) => d.dayNumber === day.dayNumber)
     const nextDays =
       idx >= 0
-        ? days.map((d, i) => (i === idx ? nextDay : d))
-        : [...days, nextDay].sort((a, b) => a.dayNumber - b.dayNumber)
-    const result = updateTrainingProgram(program.id, {
+        ? days.map((d, i) => (i === idx ? day : d))
+        : [...days, day].sort((a, b) => a.dayNumber - b.dayNumber)
+    const result = updateTrainingProgram(programId, {
       trainingDays: nextDays,
     })
-    if (!result.ok) flashErr(result.errors)
-    else noteSaved()
+    if (!result.ok) {
+      if (mountedRef.current) flashErr(result.errors)
+    } else if (!options?.quiet && mountedRef.current) {
+      noteSaved()
+    }
   }
 
-  function currentDay(
-    program: CustomProgram,
-  ): CustomProgramWorkoutDay {
-    const days = ensureDays(program)
-    return days.find((d) => d.dayNumber === editDay) ?? emptyDay(editDay)
+  function flushEditorPending() {
+    dayScheduler.current.flush()
+    renameScheduler.current.flush()
   }
 
-  function addBlock(program: CustomProgram, ref: ExerciseRef) {
-    const day = currentDay(program)
+  function scheduleDayCommit(nextDay: CustomProgramWorkoutDay) {
+    const programId = editorIdRef.current
+    if (!programId) return
+    setDayDraft(nextDay)
+    dayDraftRef.current = nextDay
+    if (mountedRef.current) setSaveHint('Salvataggio…')
+    dayScheduler.current.schedule(() => {
+      commitDay(programId, nextDay)
+    })
+  }
+
+  function patchDayDraft(
+    patch: Partial<CustomProgramWorkoutDay>,
+    options?: { immediate?: boolean },
+  ) {
+    const base = dayDraftRef.current ?? emptyDay(editDayRef.current)
+    const nextDay = { ...base, ...patch, dayNumber: editDayRef.current }
+    if (options?.immediate) {
+      const programId = editorIdRef.current
+      setDayDraft(nextDay)
+      dayDraftRef.current = nextDay
+      dayScheduler.current.cancel()
+      if (programId) commitDay(programId, nextDay)
+      return
+    }
+    scheduleDayCommit(nextDay)
+  }
+
+  function changeEditDay(nextDayNumber: number) {
+    flushEditorPending()
+    const program = liveEditor
+    if (!program) return
+    setEditDay(nextDayNumber)
+    setDayDraft(resolveDay(program, nextDayNumber))
+  }
+
+  function addBlock(ref: ExerciseRef) {
+    const day = dayDraftRef.current ?? emptyDay(editDayRef.current)
     const block: CustomWorkoutBlock = {
       exercise: ref,
       sets: 2,
       reps: '8',
       restSeconds: 30,
     }
-    saveDayPatch(program, editDay, {
-      blocks: [...day.blocks, block],
-    })
+    patchDayDraft({ blocks: [...day.blocks, block] }, { immediate: true })
   }
 
-  function removeBlock(program: CustomProgram, index: number) {
-    const day = currentDay(program)
-    saveDayPatch(program, editDay, {
-      blocks: day.blocks.filter((_, i) => i !== index),
-    })
+  function removeBlock(index: number) {
+    const day = dayDraftRef.current ?? emptyDay(editDayRef.current)
+    patchDayDraft(
+      { blocks: day.blocks.filter((_, i) => i !== index) },
+      { immediate: true },
+    )
   }
 
-  function moveBlock(program: CustomProgram, index: number, dir: -1 | 1) {
-    const day = currentDay(program)
+  function moveBlock(index: number, dir: -1 | 1) {
+    const day = dayDraftRef.current ?? emptyDay(editDayRef.current)
     const target = index + dir
     if (target < 0 || target >= day.blocks.length) return
     const blocks = [...day.blocks]
     const tmp = blocks[index]!
     blocks[index] = blocks[target]!
     blocks[target] = tmp
-    saveDayPatch(program, editDay, { blocks })
+    patchDayDraft({ blocks }, { immediate: true })
   }
 
   function resolveBlockName(block: CustomWorkoutBlock): string {
@@ -426,13 +508,10 @@ export function WorkoutProgramPanel() {
       <Modal
         open={Boolean(liveEditor)}
         title={liveEditor ? `Organizza: ${liveEditor.name}` : 'Programma'}
-        onClose={() => {
-          setEditor(null)
-          refreshEditor('')
-        }}
+        onClose={closeEditor}
         size="wide"
       >
-        {liveEditor ? (
+        {liveEditor && dayDraft ? (
           <div className="stack">
             <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <Badge tone={STATUS_TONE[liveEditor.status]}>
@@ -456,203 +535,216 @@ export function WorkoutProgramPanel() {
                 onChange={(e) => {
                   const next = e.target.value
                   setRename(next)
-                  if (renameTimer.current) clearTimeout(renameTimer.current)
-                  setSaveHint('Salvataggio nome…')
-                  renameTimer.current = setTimeout(() => {
-                    const r = updateTrainingProgram(liveEditor.id, {
-                      name: next,
-                    })
-                    if (!r.ok) flashErr(r.errors)
-                    else noteSaved('Nome aggiornato')
-                  }, 450)
+                  renameRef.current = next
+                  const programId = liveEditor.id
+                  if (mountedRef.current) setSaveHint('Salvataggio nome…')
+                  renameScheduler.current.schedule(() => {
+                    const r = updateTrainingProgram(programId, { name: next })
+                    if (!r.ok) {
+                      if (mountedRef.current) flashErr(r.errors)
+                    } else if (mountedRef.current) {
+                      noteSaved('Nome aggiornato')
+                    }
+                  })
                 }}
               />
             </label>
 
-            <label className="field">
-              Giorno
-              <input
-                type="number"
-                min={1}
-                max={liveEditor.durationDays || 30}
-                value={editDay}
-                onChange={(e) => {
-                  const n = Number(e.target.value)
-                  if (Number.isFinite(n)) {
-                    setEditDay(
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+              <label className="field" style={{ flex: '1 1 120px', margin: 0 }}>
+                Giorno
+                <input
+                  type="number"
+                  min={1}
+                  max={liveEditor.durationDays || 30}
+                  value={editDay}
+                  onChange={(e) => {
+                    const n = Number(e.target.value)
+                    if (!Number.isFinite(n)) return
+                    changeEditDay(
                       Math.min(
                         liveEditor.durationDays || 30,
                         Math.max(1, Math.round(n)),
                       ),
                     )
-                  }
-                }}
-              />
-            </label>
+                  }}
+                />
+              </label>
+              <Button
+                variant="ghost"
+                disabled={editDay <= 1}
+                onClick={() => changeEditDay(editDay - 1)}
+              >
+                Giorno −
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={editDay >= (liveEditor.durationDays || 30)}
+                onClick={() => changeEditDay(editDay + 1)}
+              >
+                Giorno +
+              </Button>
+            </div>
 
-            {(() => {
-              const day = currentDay(liveEditor)
-              return (
-                <>
-                  <label className="field">
-                    Titolo giorno
-                    <input
-                      value={day.title}
-                      onChange={(e) =>
-                        saveDayPatch(liveEditor, editDay, {
-                          title: e.target.value,
-                        })
-                      }
-                    />
-                  </label>
-                  <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-                    <label className="field" style={{ flex: '1 1 120px' }}>
-                      Tipo
-                      <select
-                        value={day.kind}
-                        onChange={(e) =>
-                          saveDayPatch(liveEditor, editDay, {
-                            kind: e.target.value as 'activity' | 'recovery',
-                          })
-                        }
-                      >
-                        <option value="activity">Attività</option>
-                        <option value="recovery">Recupero</option>
-                      </select>
-                    </label>
-                    <label className="field" style={{ flex: '1 1 100px' }}>
-                      Durata (min)
-                      <input
-                        type="number"
-                        min={1}
-                        value={day.durationMinutes}
-                        onChange={(e) =>
-                          saveDayPatch(liveEditor, editDay, {
-                            durationMinutes: Math.max(
-                              1,
-                              Number(e.target.value) || 1,
-                            ),
-                          })
-                        }
-                      />
-                    </label>
-                  </div>
-                  <label className="field">
-                    Focus
-                    <input
-                      value={day.focus}
-                      onChange={(e) =>
-                        saveDayPatch(liveEditor, editDay, {
-                          focus: e.target.value,
-                        })
-                      }
-                    />
-                  </label>
-                  <label className="field">
-                    Nota di chiusura
-                    <textarea
-                      value={day.cooldownNote}
-                      onChange={(e) =>
-                        saveDayPatch(liveEditor, editDay, {
-                          cooldownNote: e.target.value,
-                        })
-                      }
-                      rows={2}
-                    />
-                  </label>
-
-                  <h3 className="tiny" style={{ margin: '8px 0 0' }}>
-                    Esercizi del giorno ({day.blocks.length})
-                  </h3>
-                  {day.blocks.length === 0 ? (
-                    <p className="muted tiny">Nessun esercizio in questo giorno.</p>
-                  ) : (
-                    <ul className="pw-reorder-list">
-                      {day.blocks.map((b, i) => (
-                        <li
-                          key={`${b.exercise.id}-${i}`}
-                          className="pw-reorder-row"
-                        >
-                          <div className="pw-reorder-row__body">
-                            <strong>{resolveBlockName(b)}</strong>
-                            <span className="muted tiny" style={{ display: 'block' }}>
-                              {b.sets != null ? `${b.sets}×` : ''}
-                              {b.reps ?? ''}
-                              {b.restSeconds != null
-                                ? ` · recupero ${b.restSeconds}s`
-                                : ''}
-                              {b.durationMinutes != null
-                                ? ` · ${b.durationMinutes} min`
-                                : ''}
-                              {b.exercise.source === 'user'
-                                ? ' · personale'
-                                : ''}
-                            </span>
-                          </div>
-                          <div className="pw-reorder-row__actions">
-                            <Button
-                              variant="secondary"
-                              onClick={() => moveBlock(liveEditor, i, -1)}
-                              disabled={i === 0}
-                              aria-label="Sposta su"
-                            >
-                              ↑
-                            </Button>
-                            <Button
-                              variant="secondary"
-                              onClick={() => moveBlock(liveEditor, i, 1)}
-                              disabled={i === day.blocks.length - 1}
-                              aria-label="Sposta giù"
-                            >
-                              ↓
-                            </Button>
-                            <Button
-                              variant="danger"
-                              onClick={() => removeBlock(liveEditor, i)}
-                            >
-                              Rimuovi
-                            </Button>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <label className="field">
-                    Aggiungi esercizio (solo active)
+            <Expandable title="Dettagli giornata" defaultOpen>
+              <div className="stack" style={{ marginTop: 8 }}>
+                <label className="field">
+                  Titolo giorno
+                  <input
+                    value={dayDraft.title}
+                    onChange={(e) =>
+                      patchDayDraft({ title: e.target.value })
+                    }
+                  />
+                </label>
+                <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                  <label className="field" style={{ flex: '1 1 120px' }}>
+                    Tipo
                     <select
-                      defaultValue=""
-                      onChange={(e) => {
-                        const id = e.target.value
-                        if (!id) return
-                        const found = selectableExercises.find((x) => x.id === id)
-                        if (!found) return
-                        addBlock(liveEditor, {
-                          source: found.source,
-                          id: found.id,
-                        })
-                        e.target.value = ''
-                      }}
-                      aria-label="Aggiungi esercizio al giorno"
+                      value={dayDraft.kind}
+                      onChange={(e) =>
+                        patchDayDraft(
+                          {
+                            kind: e.target.value as 'activity' | 'recovery',
+                          },
+                          { immediate: true },
+                        )
+                      }
                     >
-                      <option value="">Seleziona…</option>
-                      {selectableExercises.map((ex) => (
-                        <option key={ex.id} value={ex.id}>
-                          {ex.name}
-                          {ex.source === 'user' ? ' (personale)' : ''}
-                        </option>
-                      ))}
+                      <option value="activity">Attività</option>
+                      <option value="recovery">Recupero</option>
                     </select>
                   </label>
-                  {selectableExercises.length === 0 ? (
-                    <p className="banner info tiny" role="status">
-                      Nessun esercizio attivo disponibile. Attiva esercizi
-                      personali o usa i built-in attivi.
-                    </p>
-                  ) : null}
-                </>
-              )
-            })()}
+                  <label className="field" style={{ flex: '1 1 100px' }}>
+                    Durata (min)
+                    <input
+                      type="number"
+                      min={1}
+                      value={dayDraft.durationMinutes}
+                      onChange={(e) =>
+                        patchDayDraft({
+                          durationMinutes: Math.max(
+                            1,
+                            Number(e.target.value) || 1,
+                          ),
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+                <label className="field">
+                  Focus
+                  <input
+                    value={dayDraft.focus}
+                    onChange={(e) =>
+                      patchDayDraft({ focus: e.target.value })
+                    }
+                  />
+                </label>
+                <label className="field">
+                  Nota di chiusura
+                  <textarea
+                    value={dayDraft.cooldownNote}
+                    onChange={(e) =>
+                      patchDayDraft({ cooldownNote: e.target.value })
+                    }
+                    rows={2}
+                  />
+                </label>
+              </div>
+            </Expandable>
+
+            <Expandable
+              title={`Esercizi del giorno (${dayDraft.blocks.length})`}
+              defaultOpen
+            >
+              <div className="stack" style={{ marginTop: 8 }}>
+                {dayDraft.blocks.length === 0 ? (
+                  <p className="muted tiny">Nessun esercizio in questo giorno.</p>
+                ) : (
+                  <ul className="pw-reorder-list">
+                    {dayDraft.blocks.map((b, i) => (
+                      <li
+                        key={`${b.exercise.id}-${i}`}
+                        className="pw-reorder-row"
+                      >
+                        <div className="pw-reorder-row__body">
+                          <strong>{resolveBlockName(b)}</strong>
+                          <span className="muted tiny" style={{ display: 'block' }}>
+                            {b.sets != null ? `${b.sets}×` : ''}
+                            {b.reps ?? ''}
+                            {b.restSeconds != null
+                              ? ` · recupero ${b.restSeconds}s`
+                              : ''}
+                            {b.durationMinutes != null
+                              ? ` · ${b.durationMinutes} min`
+                              : ''}
+                            {b.exercise.source === 'user' ? ' · personale' : ''}
+                          </span>
+                        </div>
+                        <div className="pw-reorder-row__actions">
+                          <Button
+                            variant="secondary"
+                            onClick={() => moveBlock(i, -1)}
+                            disabled={i === 0}
+                            aria-label="Sposta su"
+                          >
+                            ↑
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            onClick={() => moveBlock(i, 1)}
+                            disabled={i === dayDraft.blocks.length - 1}
+                            aria-label="Sposta giù"
+                          >
+                            ↓
+                          </Button>
+                          <Button
+                            variant="danger"
+                            onClick={() => removeBlock(i)}
+                          >
+                            Rimuovi
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <label className="field">
+                  Aggiungi esercizio (solo active)
+                  <select
+                    defaultValue=""
+                    onChange={(e) => {
+                      const id = e.target.value
+                      if (!id) return
+                      const found = selectableExercises.find((x) => x.id === id)
+                      if (!found) return
+                      addBlock({
+                        source: found.source,
+                        id: found.id,
+                      })
+                      e.target.value = ''
+                    }}
+                    aria-label="Aggiungi esercizio al giorno"
+                  >
+                    <option value="">Seleziona…</option>
+                    {selectableExercises.map((ex) => (
+                      <option key={ex.id} value={ex.id}>
+                        {ex.name}
+                        {ex.source === 'user' ? ' (personale)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {selectableExercises.length === 0 ? (
+                  <p className="banner info tiny" role="status">
+                    Nessun esercizio attivo disponibile. Attiva esercizi
+                    personali o usa i built-in attivi.
+                  </p>
+                ) : null}
+              </div>
+            </Expandable>
 
             {errors.length > 0 ? (
               <ul className="banner danger" role="alert">

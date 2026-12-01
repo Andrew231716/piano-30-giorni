@@ -55,7 +55,10 @@ test.describe('Sprint 2 — personalizzazione alimenti/ricette', () => {
     await recipeDialog.getByRole('button', { name: 'Continua: Preparazione' }).click()
     await recipeDialog.getByLabel('Passo 1').fill('Cuoci il pollo')
     // Con alimento collegato e quantità in g il calcolo è completo → Pubblica.
-    const publish = recipeDialog.getByRole('button', { name: 'Pubblica' })
+    await recipeDialog.getByRole('button', { name: 'Vai a pubblicazione' }).click()
+    const publish = recipeDialog.getByRole('button', {
+      name: 'Conferma pubblicazione',
+    })
     await publish.scrollIntoViewIfNeeded()
     await publish.click({ force: true })
     await expect(page.getByText('Bowl pollo test')).toBeVisible({ timeout: 15_000 })

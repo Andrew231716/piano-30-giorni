@@ -66,7 +66,13 @@ describe('Sprint 5 — library UX panels', () => {
     )
     expect(within(dialog).getByLabelText('Passo 1')).toBeInTheDocument()
     expect(
-      within(dialog).getByRole('button', { name: 'Pubblica' }),
+      within(dialog).getByRole('button', { name: 'Vai a pubblicazione' }),
+    ).toBeInTheDocument()
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Vai a pubblicazione' }),
+    )
+    expect(
+      within(dialog).getByRole('button', { name: 'Conferma pubblicazione' }),
     ).toBeInTheDocument()
   })
 

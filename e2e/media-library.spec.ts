@@ -84,7 +84,10 @@ test.describe('Sprint 4 — Media Library', () => {
     await expect(
       recipeDialog.getByRole('button', { name: 'Sostituisci' }),
     ).toBeVisible({ timeout: 15_000 })
-    const publish = recipeDialog.getByRole('button', { name: 'Pubblica' })
+    await recipeDialog.getByRole('button', { name: 'Vai a pubblicazione' }).click()
+    const publish = recipeDialog.getByRole('button', {
+      name: 'Conferma pubblicazione',
+    })
     await publish.scrollIntoViewIfNeeded()
     await publish.click({ force: true })
     await expect(page.getByText('Snack mela media')).toBeVisible({ timeout: 15_000 })

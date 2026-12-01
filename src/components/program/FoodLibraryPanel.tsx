@@ -9,6 +9,7 @@ import { MediaAssetField } from '../media/MediaAssetField'
 import { Modal } from '../Modal'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
+import { Badge } from '../ui/Badge'
 import { LibraryMediaCard } from '../ui/LibraryMediaCard'
 import { SectionHeader } from '../ui/SectionHeader'
 
@@ -206,26 +207,22 @@ export function FoodLibraryPanel() {
                   title={f.name}
                   mediaAssetId={f.mediaAssetId}
                   subtitle={CATEGORY_LABELS[f.category]}
-                  meta={
-                    <>
-                      {f.caloriesPer100g} kcal / 100 g · P {f.proteinPer100g}g ·
-                      C {f.carbsPer100g}g · G {f.fatPer100g}g
-                      {!f.mediaAssetId ? (
-                        <span className="muted"> · senza foto</span>
-                      ) : null}
-                    </>
+                  meta={`${f.caloriesPer100g} kcal / 100 g · P ${f.proteinPer100g}g · C ${f.carbsPer100g}g · G ${f.fatPer100g}g`}
+                  badge={
+                    !f.mediaAssetId ? (
+                      <Badge tone="partial">Senza foto</Badge>
+                    ) : !f.description?.trim() ? (
+                      <Badge tone="neutral">Senza note</Badge>
+                    ) : undefined
                   }
                   onOpen={() => openEdit(f)}
                   actions={
-                    <>
-                      <Button variant="ghost" onClick={() => openEdit(f)}>
-                        Dettaglio
-                      </Button>
+                    <div className="pw-library-card__actions-split">
                       <Button variant="primary" onClick={() => openEdit(f)}>
                         Modifica
                       </Button>
                       <Button
-                        variant="danger"
+                        variant="ghost"
                         onClick={() => {
                           setDeleteTarget(f)
                           setDeleteError(null)
@@ -233,7 +230,7 @@ export function FoodLibraryPanel() {
                       >
                         Elimina
                       </Button>
-                    </>
+                    </div>
                   }
                 />
               </li>
