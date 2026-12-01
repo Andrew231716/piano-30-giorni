@@ -7,7 +7,7 @@
 | Branch di partenza | `cursor/sprint-5-2-1-autosave-reliability-986a` |
 | Commit di partenza | `b89d459` |
 | Branch di lavoro | `cursor/sprint-5-2-2-crash-recovery-audit-986a` |
-| Commit finale (tip) | *(branch HEAD dopo push)* |
+| Commit finale (tip) | `377fa43` |
 
 ## Fase A — Audit iniziale (verificato nel codice)
 
