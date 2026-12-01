@@ -9,7 +9,7 @@
 ## 2. Branch e commit finale
 
 - Branch: `cursor/sprint-4-1-media-reliability-986a`
-- Vedere HEAD dopo push
+- `4e34be7`
 
 ## 3. Architettura import/rollback
 
