@@ -10,7 +10,7 @@
 ## 2. Branch e commit finale
 
 - Branch: `cursor/sprint-4-media-library-986a`
-- Commit: `45c54e77e947185193a68ef57caa1ac58e5d56a5`
+- Commit: `bbf7931` (feat media `45c54e7` + docs SHA pin)
 - Unit: 238 PASS · E2E: 50 PASS · Build PASS · Lint: solo warning Fast Refresh preesistente
 
 ## 3. Architettura IndexedDB
