@@ -64,10 +64,10 @@ Journal chiave indipendente: `piano30.programAutosaveJournal.v1`.
 
 | Suite | Risultato |
 |---|---|
-| Vitest | **323 passed** / 37 file |
-| Playwright | **64 passed** / 0 failed |
-| oxlint | PASS · **2 warning** (WorkoutProgramPanel setState-in-effect recovery; AppStateContext only-export-components — già noti) |
-| Build production | **PASS** |
+| Vitest | **323 passed** / 37 file (rieseguito in 5.3.1) |
+| Playwright | **67 passed** / 0 failed (5.3.1: +3 visual viewport) |
+| oxlint | PASS · **2 warning** (documentati in `docs/sprint5-3-1-qa/FINAL-PR-REVIEW.md`; non soppressi) |
+| Build production | **PASS** (rieseguito in 5.3.1) |
 
 ### Scenario coverage (automatica)
 
