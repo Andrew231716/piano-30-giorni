@@ -6,7 +6,10 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches:
+      - main
+      # Temporary: verify CI jobs on this branch until PR is opened.
+      - cursor/github-actions-ci-986a
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
