@@ -78,6 +78,9 @@ export function validateFoodItem(
   if (!isIsoTimestamp(raw.updatedAt)) {
     errors.push('Alimento: updatedAt non valido.')
   }
+  if (raw.mediaAssetId !== undefined && typeof raw.mediaAssetId !== 'string') {
+    errors.push('Alimento: mediaAssetId non valido.')
+  }
 
   if (errors.length > 0) return { ok: false, errors }
 
@@ -93,6 +96,10 @@ export function validateFoodItem(
       proteinPer100g: raw.proteinPer100g as number,
       carbsPer100g: raw.carbsPer100g as number,
       fatPer100g: raw.fatPer100g as number,
+      mediaAssetId:
+        typeof raw.mediaAssetId === 'string' && raw.mediaAssetId.length > 0
+          ? raw.mediaAssetId
+          : undefined,
       createdAt: raw.createdAt as string,
       updatedAt: raw.updatedAt as string,
     },

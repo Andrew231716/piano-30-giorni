@@ -1,6 +1,6 @@
 /**
  * Tipi Schema 4 — librerie personali e programmi custom.
- * Nessun riferimento a blob immagini (IndexedDB → Sprint 4).
+ * I blob immagini vivono in IndexedDB; qui solo mediaAssetId opzionale.
  */
 
 import type { ExerciseConstraint, Ingredient, MacroTotals, MealSlot } from '../../content/programTypes'
@@ -24,6 +24,8 @@ export type FoodItem = {
   proteinPer100g: number
   carbsPer100g: number
   fatPer100g: number
+  /** Riferimento opzionale a MediaAsset in IndexedDB. */
+  mediaAssetId?: string
   createdAt: string
   updatedAt: string
 }
@@ -51,6 +53,8 @@ export type UserRecipe = {
   macros: MacroTotals
   category: string
   status: UserRecipeStatus
+  /** Immagine principale opzionale (MediaAsset IndexedDB). */
+  mediaAssetId?: string
   createdAt: string
   updatedAt: string
 }
@@ -105,7 +109,7 @@ export type UserExercise = {
   notes?: string
   /** Limitazioni dichiarate. */
   limitations?: string
-  /** Media opzionale (futuro IndexedDB / Sprint 4). */
+  /** Media opzionale (IndexedDB MediaAsset). */
   mediaAssetId?: string
   createdAt: string
   updatedAt: string

@@ -5,6 +5,7 @@ import {
   type FoodCategory,
   type FoodItem,
 } from '../../lib/personalization/types'
+import { MediaAssetField } from '../media/MediaAssetField'
 import { Modal } from '../Modal'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
@@ -29,6 +30,7 @@ type Draft = {
   proteinPer100g: string
   carbsPer100g: string
   fatPer100g: string
+  mediaAssetId?: string
 }
 
 const emptyDraft = (): Draft => ({
@@ -39,6 +41,7 @@ const emptyDraft = (): Draft => ({
   proteinPer100g: '',
   carbsPer100g: '',
   fatPer100g: '',
+  mediaAssetId: undefined,
 })
 
 function foodToDraft(f: FoodItem): Draft {
@@ -51,6 +54,7 @@ function foodToDraft(f: FoodItem): Draft {
     proteinPer100g: String(f.proteinPer100g),
     carbsPer100g: String(f.carbsPer100g),
     fatPer100g: String(f.fatPer100g),
+    mediaAssetId: f.mediaAssetId,
   }
 }
 
@@ -98,6 +102,7 @@ export function FoodLibraryPanel() {
       proteinPer100g: num(draft.proteinPer100g),
       carbsPer100g: num(draft.carbsPer100g),
       fatPer100g: num(draft.fatPer100g),
+      mediaAssetId: draft.mediaAssetId,
     })
     if (!result.ok) {
       setErrors(result.errors)
@@ -273,6 +278,11 @@ export function FoodLibraryPanel() {
               }
             />
           </label>
+          <MediaAssetField
+            label="Foto alimento"
+            mediaAssetId={draft.mediaAssetId}
+            onChange={(mediaAssetId) => setDraft({ ...draft, mediaAssetId })}
+          />
           <div className="grid-2">
             {(
               [
