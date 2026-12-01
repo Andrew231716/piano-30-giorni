@@ -6,6 +6,13 @@ describe('createDebouncedScheduler', () => {
     vi.useRealTimers()
   })
 
+  it('default timers non lanciano Illegal invocation', () => {
+    vi.useFakeTimers()
+    const s = createDebouncedScheduler(100)
+    expect(() => s.schedule(() => undefined)).not.toThrow()
+    vi.advanceTimersByTime(100)
+  })
+
   it('esegue il commit dopo il delay e coalesca le chiamate', () => {
     vi.useFakeTimers()
     const commits: string[] = []

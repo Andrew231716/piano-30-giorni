@@ -11,12 +11,21 @@ export type DebouncedScheduler<T = void> = {
   hasPending: () => boolean
 }
 
+const defaultTimers = {
+  // Bind via globalThis: `timers.setTimeout` non deve perdere il this di window
+  // (altrimenti Illegal invocation e il debounce non parte mai).
+  setTimeout: ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
+    globalThis.setTimeout(handler, timeout, ...args)) as typeof setTimeout,
+  clearTimeout: ((id?: ReturnType<typeof setTimeout>) =>
+    globalThis.clearTimeout(id)) as typeof clearTimeout,
+}
+
 export function createDebouncedScheduler<T = void>(
   delayMs: number,
   timers: {
     setTimeout: typeof setTimeout
     clearTimeout: typeof clearTimeout
-  } = { setTimeout, clearTimeout },
+  } = defaultTimers,
 ): DebouncedScheduler<T> {
   let timer: ReturnType<typeof setTimeout> | null = null
   let pending: (() => T) | null = null

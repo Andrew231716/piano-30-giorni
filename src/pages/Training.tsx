@@ -96,8 +96,12 @@ export function Training() {
   function selectTrainingTab(next: TrainingTab) {
     if (tab === 'Programmi' && next !== 'Programmi') {
       const flushed = flushProgramAutosave()
-      if (!flushed.ok) {
-        setNavErrors(flushed.errors)
+      if (!flushed.ok || flushed.hasUnresolved) {
+        setNavErrors(
+          flushed.errors.length
+            ? flushed.errors
+            : ['Salvataggio non completato. Riprova prima di cambiare sezione.'],
+        )
         return
       }
     }

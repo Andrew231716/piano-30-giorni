@@ -3,10 +3,19 @@ import { EXERCISE_BY_ID, getActiveExercises } from '../../content/exerciseCatalo
 import { useAppState } from '../../context/AppStateContext'
 import { createDebouncedScheduler } from '../../lib/personalization/debouncedSave'
 import {
+  getSharedProgramAutosaveLedger,
+  type SaveResult,
+} from '../../lib/personalization/programAutosaveLedger'
+import {
+  consumeForcedAutosaveFailure,
+  installProgramAutosaveTestFlush,
+} from '../../lib/personalization/programAutosaveTestHooks'
+import {
+  clearOrphanAutosaveFailure,
   consumeDeferredAutosaveErrors,
-  notifyAutosaveFailure,
   onProgramAutosaveFailure,
   registerProgramAutosaveFlush,
+  rememberOrphanAutosaveFailure,
   type ProgramAutosaveFlushResult,
 } from '../../lib/personalization/programAutosaveRegistry'
 import type {
@@ -16,8 +25,6 @@ import type {
   CustomWorkoutBlock,
   ExerciseRef,
 } from '../../lib/personalization/types'
-
-type SaveResult = { ok: true } | { ok: false; errors: string[] }
 import { Modal } from '../Modal'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
@@ -93,8 +100,13 @@ export function WorkoutProgramPanel() {
   const [rename, setRename] = useState('')
   const [saveHint, setSaveHint] = useState<string | null>(null)
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const dayScheduler = useRef(createDebouncedScheduler<SaveResult>(420))
-  const renameScheduler = useRef(createDebouncedScheduler<SaveResult>(450))
+  const dayScheduler = useRef(createDebouncedScheduler<ProgramAutosaveFlushResult>(420))
+  const renameScheduler = useRef(
+    createDebouncedScheduler<ProgramAutosaveFlushResult>(450),
+  )
+  const ledgerRef = useRef(
+    getSharedProgramAutosaveLedger<CustomProgramWorkoutDay>(),
+  )
   const dayDraftRef = useRef<CustomProgramWorkoutDay | null>(null)
   const renameRef = useRef('')
   const editorIdRef = useRef<string | null>(null)
@@ -104,7 +116,12 @@ export function WorkoutProgramPanel() {
   const customProgramsRef = useRef(state.customPrograms)
   const editorRef = useRef(editor)
   const flushRef = useRef<(opts?: { allowUi?: boolean }) => ProgramAutosaveFlushResult>(
-    () => ({ ok: true, errors: [], hadPending: false }),
+    () => ({
+      ok: true,
+      errors: [],
+      hadPending: false,
+      hasUnresolved: false,
+    }),
   )
 
   useEffect(() => {
@@ -148,12 +165,14 @@ export function WorkoutProgramPanel() {
     const daySched = dayScheduler.current
     const renameSched = renameScheduler.current
     registerProgramAutosaveFlush(() => flushRef.current())
+    const uninstallTestFlush = installProgramAutosaveTestFlush(() =>
+      flushRef.current({ allowUi: true }),
+    )
 
     return () => {
+      uninstallTestFlush()
       const orphan = flushRef.current({ allowUi: false })
-      if (!orphan.ok) {
-        notifyAutosaveFailure(orphan.errors)
-      }
+      rememberOrphanAutosaveFailure(orphan)
       registerProgramAutosaveFlush(null)
       mountedRef.current = false
       if (hintTimer.current) clearTimeout(hintTimer.current)
@@ -198,10 +217,15 @@ export function WorkoutProgramPanel() {
 
   function openEditor(p: CustomProgram) {
     const flushed = flushEditorPendingWithResult()
-    if (!flushed.ok) {
-      flashErr(flushed.errors)
+    if (!flushed.ok || flushed.hasUnresolved) {
+      flashErr(
+        flushed.errors.length
+          ? flushed.errors
+          : ['Salva o riprova prima di aprire un altro programma.'],
+      )
       return
     }
+    ledgerRef.current.reset()
     setEditor(p)
     setRename(p.name)
     setEditDay(1)
@@ -212,10 +236,15 @@ export function WorkoutProgramPanel() {
 
   function closeEditor() {
     const flushed = flushEditorPendingWithResult()
-    if (!flushed.ok) {
-      flashErr(flushed.errors)
+    if (!flushed.ok || flushed.hasUnresolved) {
+      flashErr(
+        flushed.errors.length
+          ? flushed.errors
+          : ['Salvataggio non completato. Riprova prima di chiudere.'],
+      )
       return
     }
+    ledgerRef.current.reset()
     setEditor(null)
     setDayDraft(null)
     setSaveHint(null)
@@ -258,6 +287,11 @@ export function WorkoutProgramPanel() {
     options?: { quiet?: boolean; allowUi?: boolean },
   ): SaveResult {
     const allowUi = options?.allowUi !== false
+    const forced = consumeForcedAutosaveFailure('day')
+    if (forced) {
+      if (allowUi && mountedRef.current) flashErr(forced)
+      return { ok: false, errors: forced }
+    }
     const programs = customProgramsRef.current
     const program =
       programs.find((p) => p.id === programId) ??
@@ -293,64 +327,63 @@ export function WorkoutProgramPanel() {
   function commitRename(
     programId: string,
     name: string,
-    options?: { allowUi?: boolean },
+    options?: { allowUi?: boolean; quiet?: boolean },
   ): SaveResult {
     const allowUi = options?.allowUi !== false
+    const forced = consumeForcedAutosaveFailure('rename')
+    if (forced) {
+      if (allowUi && mountedRef.current) flashErr(forced)
+      return { ok: false, errors: forced }
+    }
     const result = updateTrainingProgramRef.current(programId, { name })
     if (!result.ok) {
       if (allowUi && mountedRef.current) flashErr(result.errors)
       return { ok: false, errors: result.errors }
     }
-    if (allowUi && mountedRef.current) noteSaved('Nome aggiornato')
+    if (!options?.quiet && allowUi && mountedRef.current) {
+      noteSaved('Nome aggiornato')
+    }
     return { ok: true }
   }
 
-  function mergeSaveResults(parts: Array<SaveResult | undefined>): SaveResult {
-    const errors: string[] = []
-    for (const part of parts) {
-      if (part && !part.ok) errors.push(...part.errors)
-    }
-    return errors.length > 0 ? { ok: false, errors } : { ok: true }
-  }
-
+  /**
+   * Flush affidabile: i timer vengono cancellati ma il ledger conserva i pending
+   * finché ogni commit non è ok. Un secondo flush ritenta gli stessi dati.
+   */
   function flushEditorPendingWithResult(options?: {
     allowUi?: boolean
   }): ProgramAutosaveFlushResult {
     const allowUi = options?.allowUi !== false
-    const hadDay = dayScheduler.current.hasPending()
-    const hadRename = renameScheduler.current.hasPending()
-    const hadPending = hadDay || hadRename
-
-    // Annulla i timer e committa dai ref con allowUi esplicito:
-    // così unmount non mostra «salvato» e non fa setState.
     dayScheduler.current.cancel()
     renameScheduler.current.cancel()
 
-    const parts: SaveResult[] = []
-    const programId = editorIdRef.current
-    if (hadDay && programId && dayDraftRef.current) {
-      parts.push(
-        commitDay(programId, dayDraftRef.current, {
-          allowUi,
-          quiet: !allowUi,
-        }),
-      )
-    }
-    if (hadRename && programId) {
-      parts.push(
-        commitRename(programId, renameRef.current, { allowUi }),
-      )
-    }
+    const ledger = ledgerRef.current
+    const result = ledger.flush({
+      commitDay: (programId, day) =>
+        commitDay(programId, day, { allowUi, quiet: true }),
+      commitRename: (programId, name) =>
+        commitRename(programId, name, { allowUi, quiet: true }),
+    })
 
-    const merged = mergeSaveResults(parts)
-    if (!merged.ok && allowUi && mountedRef.current) {
-      flashErr(merged.errors)
+    if (result.ok) {
+      clearOrphanAutosaveFailure()
+      if (result.hadPending && allowUi && mountedRef.current) {
+        noteSaved()
+      }
+    } else if (allowUi && mountedRef.current) {
+      flashErr(
+        result.errors.length
+          ? result.errors
+          : ['Salvataggio non completato. Riprova.'],
+      )
       setSaveHint(null)
     }
+
     return {
-      ok: merged.ok,
-      errors: merged.ok ? [] : merged.errors,
-      hadPending,
+      ok: result.ok,
+      errors: result.errors,
+      hadPending: result.hadPending,
+      hasUnresolved: result.hasUnresolved,
     }
   }
 
@@ -363,8 +396,15 @@ export function WorkoutProgramPanel() {
     if (!programId) return
     setDayDraft(nextDay)
     dayDraftRef.current = nextDay
+    ledgerRef.current.markDayPending(programId, nextDay)
     if (mountedRef.current) setSaveHint('Salvataggio…')
-    dayScheduler.current.schedule(() => commitDay(programId, nextDay))
+    dayScheduler.current.schedule(() => flushEditorPendingWithResult())
+  }
+
+  function scheduleRenameCommit(programId: string, name: string) {
+    ledgerRef.current.markRenamePending(programId, name)
+    if (mountedRef.current) setSaveHint('Salvataggio nome…')
+    renameScheduler.current.schedule(() => flushEditorPendingWithResult())
   }
 
   function patchDayDraft(
@@ -373,17 +413,14 @@ export function WorkoutProgramPanel() {
   ) {
     const base = dayDraftRef.current ?? emptyDay(editDayRef.current)
     const nextDay = { ...base, ...patch, dayNumber: editDayRef.current }
+    const programId = editorIdRef.current
+    setDayDraft(nextDay)
+    dayDraftRef.current = nextDay
+    if (!programId) return
     if (options?.immediate) {
-      const programId = editorIdRef.current
-      setDayDraft(nextDay)
-      dayDraftRef.current = nextDay
+      ledgerRef.current.markDayPending(programId, nextDay)
       dayScheduler.current.cancel()
-      if (programId) {
-        const result = commitDay(programId, nextDay)
-        if (!result.ok && mountedRef.current) {
-          // flash già in commitDay
-        }
-      }
+      flushEditorPendingWithResult()
       return
     }
     scheduleDayCommit(nextDay)
@@ -391,14 +428,22 @@ export function WorkoutProgramPanel() {
 
   function changeEditDay(nextDayNumber: number) {
     const flushed = flushEditorPendingWithResult()
-    if (!flushed.ok) {
-      flashErr(flushed.errors)
+    if (!flushed.ok || flushed.hasUnresolved) {
+      flashErr(
+        flushed.errors.length
+          ? flushed.errors
+          : ['Salvataggio non completato. Riprova prima di cambiare giorno.'],
+      )
       return
     }
     const program = liveEditor
     if (!program) return
     setEditDay(nextDayNumber)
     setDayDraft(resolveDay(program, nextDayNumber))
+  }
+
+  function retryPendingSave() {
+    flushEditorPendingWithResult({ allowUi: true })
   }
 
   function addBlock(ref: ExerciseRef) {
@@ -498,12 +543,12 @@ export function WorkoutProgramPanel() {
           </Button>
         </div>
 
-        {success ? (
+        {success && !liveEditor ? (
           <p className="ok tiny" role="status">
             {success}
           </p>
         ) : null}
-        {errors.length > 0 ? (
+        {errors.length > 0 && !liveEditor ? (
           <ul className="banner danger" role="alert">
             {errors.map((e) => (
               <li key={e}>{e}</li>
@@ -658,6 +703,11 @@ export function WorkoutProgramPanel() {
                   {saveHint}
                 </span>
               ) : null}
+              {errors.length > 0 ? (
+                <Button variant="secondary" onClick={retryPendingSave}>
+                  Riprova salvataggio
+                </Button>
+              ) : null}
             </div>
             <p className="muted tiny">
               Il piano built-in non viene modificato. Se attivi questo programma,
@@ -671,11 +721,7 @@ export function WorkoutProgramPanel() {
                   const next = e.target.value
                   setRename(next)
                   renameRef.current = next
-                  const programId = liveEditor.id
-                  if (mountedRef.current) setSaveHint('Salvataggio nome…')
-                  renameScheduler.current.schedule(() =>
-                    commitRename(programId, next),
-                  )
+                  scheduleRenameCommit(liveEditor.id, next)
                 }}
               />
             </label>

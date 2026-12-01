@@ -27,8 +27,8 @@ export function Layout({ children }: { children: ReactNode }) {
     // Flush autosave programmi prima di smontare Allenamento.
     if (tab === 'allenamento' && id !== 'allenamento') {
       const flushed = flushProgramAutosave()
-      if (!flushed.ok) {
-        // Resta su Allenamento; il panel mostra gli errori via registry.
+      if (!flushed.ok || flushed.hasUnresolved) {
+        // Resta su Allenamento; errori irrisolti bloccano la navigazione.
         return
       }
     }

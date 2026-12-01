@@ -1,31 +1,44 @@
 /**
  * Bridge autosave programmi: flush osservabile prima di navigazione/smontaggio.
- * Il panel registra un handler; Layout/Training lo invocano mentre è ancora montato.
+ * Espone anche unresolved/errori così un flush “vuoto” non maschera fallimenti.
  */
 
 export type ProgramAutosaveFlushResult = {
   ok: boolean
   errors: string[]
   hadPending: boolean
+  hasUnresolved: boolean
 }
 
 type FlushHandler = () => ProgramAutosaveFlushResult
 
 let flushHandler: FlushHandler | null = null
 let deferredErrors: string[] | null = null
+/** Snapshot unresolved se il panel si smonta con pending non salvati. */
+let orphanUnresolved: ProgramAutosaveFlushResult | null = null
 const failureListeners = new Set<(errors: string[]) => void>()
 
 export function registerProgramAutosaveFlush(handler: FlushHandler | null): void {
+  // Non cancellare orphanUnresolved al mount/unmount: solo un flush ok lo azzera.
   flushHandler = handler
 }
 
 export function flushProgramAutosave(): ProgramAutosaveFlushResult {
   if (!flushHandler) {
-    return { ok: true, errors: [], hadPending: false }
+    if (orphanUnresolved && (!orphanUnresolved.ok || orphanUnresolved.hasUnresolved)) {
+      return { ...orphanUnresolved }
+    }
+    return { ok: true, errors: [], hadPending: false, hasUnresolved: false }
   }
   const result = flushHandler()
   if (!result.ok && result.errors.length > 0) {
     notifyAutosaveFailure(result.errors)
+  }
+  // Flush fallito / unresolved resta nel registro anche dopo unregister.
+  if (result.hasUnresolved || !result.ok) {
+    orphanUnresolved = { ...result }
+  } else {
+    orphanUnresolved = null
   }
   return result
 }
@@ -53,9 +66,25 @@ export function onProgramAutosaveFailure(
   }
 }
 
+/** Chiamato dal panel in cleanup se restano pending non salvati. */
+export function rememberOrphanAutosaveFailure(
+  result: ProgramAutosaveFlushResult,
+): void {
+  if (!result.ok || result.hasUnresolved) {
+    orphanUnresolved = { ...result }
+    if (result.errors.length > 0) notifyAutosaveFailure(result.errors)
+  }
+}
+
+/** Flush/retry riuscito dal panel: azzera orphan senza passare da flushProgramAutosave. */
+export function clearOrphanAutosaveFailure(): void {
+  orphanUnresolved = null
+}
+
 /** Solo test: reset moduli. */
 export function __resetProgramAutosaveRegistryForTests(): void {
   flushHandler = null
   deferredErrors = null
+  orphanUnresolved = null
   failureListeners.clear()
 }
