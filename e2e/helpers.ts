@@ -30,8 +30,56 @@ export function todayIso(): string {
  * Il seed viene applicato una sola volta (flag in sessionStorage), così i
  * reload successivi conservano le modifiche del test e non ripristinano il seed.
  */
+/**
+ * Isola gli E2E da Open Food Facts (e host correlati).
+ * Evita flakiness CI / dipendenza da API esterne.
+ */
+export async function installExternalApiMocks(page: Page) {
+  await page.route(
+    /https?:\/\/([^/]*\.)?openfoodfacts\.(org|net)\/.*/i,
+    async (route) => {
+      const url = route.request().url()
+      if (url.includes('/api/v2/product/')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            status: 1,
+            product: {
+              code: '3017620422003',
+              product_name: 'Mock OFF Product',
+              product_name_it: 'Prodotto OFF mock',
+              brands: 'E2E',
+              nutrition_data_per: '100g',
+              categories_tags: ['en:test'],
+              nutriments: {
+                'energy-kcal_100g': 100,
+                proteins_100g: 10,
+                carbohydrates_100g: 10,
+                fat_100g: 1,
+              },
+            },
+          }),
+        })
+        return
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          count: 0,
+          page: 1,
+          page_size: 0,
+          products: [],
+        }),
+      })
+    },
+  )
+}
+
 export async function openApp(page: Page, state?: SeedState | null) {
   const seedToken = `e2e-${Date.now()}-${Math.random().toString(16).slice(2)}`
+  await installExternalApiMocks(page)
   await page.addInitScript(
     ({ key, value, token }) => {
       const flag = '__piano30_e2e_seed__'

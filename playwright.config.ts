@@ -8,9 +8,11 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  retries: process.env.CI ? 2 : 0,
   workers: 1,
-  reporter: [['list']],
+  reporter: process.env.CI
+    ? [['list'], ['github'], ['html', { open: 'never' }]]
+    : [['list']],
   timeout: 60_000,
   expect: { timeout: 10_000 },
   use: {
@@ -28,10 +30,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 5173',
+    command: 'npm run dev -- --host 127.0.0.1 --port 5173 --strictPort',
     url: 'http://127.0.0.1:5173',
-    // Evita di riusare un Vite avviato da un’altra cartella/copia del progetto.
-    reuseExistingServer: false,
+    // In locale può riusare un server già attivo; in CI sempre fresco.
+    reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
 })
