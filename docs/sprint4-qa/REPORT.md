@@ -3,13 +3,15 @@
 ## 1. Branch e commit di partenza
 
 - Branch base: `cursor/personalization-final-verification-986a`
+- Commit: `f826ba7b7c6b641c4c733c54cd5835e6c3c9c92d`
 - Contiene Sprint 1–3.2 (Personalizzazione 2.0)
 - Working tree pulito; baseline unit: 218 PASS
 
 ## 2. Branch e commit finale
 
 - Branch: `cursor/sprint-4-media-library-986a`
-- Vedere `git log` / HEAD al push
+- Commit: `45c54e77e947185193a68ef57caa1ac58e5d56a5`
+- Unit: 238 PASS · E2E: 50 PASS · Build PASS · Lint: solo warning Fast Refresh preesistente
 
 ## 3. Architettura IndexedDB
 
