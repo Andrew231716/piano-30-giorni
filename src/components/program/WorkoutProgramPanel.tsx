@@ -7,6 +7,12 @@ import {
   type SaveResult,
 } from '../../lib/personalization/programAutosaveLedger'
 import {
+  journalRemoveByType,
+  journalUpsertDayPending,
+  journalUpsertRenamePending,
+  recoverProgramAutosaveJournal,
+} from '../../lib/personalization/programAutosaveJournal'
+import {
   consumeForcedAutosaveFailure,
   installProgramAutosaveTestFlush,
 } from '../../lib/personalization/programAutosaveTestHooks'
@@ -158,6 +164,55 @@ export function WorkoutProgramPanel() {
       setSaveHint(null)
     })
     return off
+  }, [])
+
+  useEffect(() => {
+    // Crash recovery: journal locale → ledger (senza riscrivere l’autosave).
+    const report = recoverProgramAutosaveJournal({
+      programs: customProgramsRef.current,
+    })
+    const ledger = ledgerRef.current
+    for (const op of report.applied) {
+      if (op.type === 'day') {
+        ledger.markDayPending(op.programId, op.day)
+      } else {
+        ledger.markRenamePending(op.programId, op.name)
+      }
+    }
+    if (report.userMessages.length > 0) {
+      if (report.applied.length > 0) {
+        setErrors(report.userMessages)
+        setSuccess(null)
+      } else {
+        setSuccess(null)
+        setErrors(report.userMessages)
+      }
+    }
+    if (report.applied.length > 0) {
+      const dayOp = report.applied.find((op) => op.type === 'day')
+      const renameOp = report.applied.find((op) => op.type === 'rename')
+      const programId = dayOp?.programId ?? renameOp?.programId
+      const program = programId
+        ? customProgramsRef.current.find((p) => p.id === programId)
+        : null
+      if (program) {
+        setEditor(program)
+        const nextRename =
+          renameOp && renameOp.type === 'rename' ? renameOp.name : program.name
+        setRename(nextRename)
+        renameRef.current = nextRename
+        if (dayOp && dayOp.type === 'day') {
+          setEditDay(dayOp.day.dayNumber)
+          setDayDraft(dayOp.day)
+          dayDraftRef.current = dayOp.day
+        } else {
+          setEditDay(1)
+          const d = resolveDay(program, 1)
+          setDayDraft(d)
+          dayDraftRef.current = d
+        }
+      }
+    }
   }, [])
 
   useEffect(() => {
@@ -350,6 +405,34 @@ export function WorkoutProgramPanel() {
    * Flush affidabile: i timer vengono cancellati ma il ledger conserva i pending
    * finché ogni commit non è ok. Un secondo flush ritenta gli stessi dati.
    */
+  function programUpdatedAt(programId: string): string {
+    return (
+      customProgramsRef.current.find((p) => p.id === programId)?.updatedAt ??
+      new Date(0).toISOString()
+    )
+  }
+
+  function markDayPendingPersisted(
+    programId: string,
+    nextDay: CustomProgramWorkoutDay,
+  ) {
+    ledgerRef.current.markDayPending(programId, nextDay)
+    journalUpsertDayPending({
+      programId,
+      day: nextDay,
+      programUpdatedAt: programUpdatedAt(programId),
+    })
+  }
+
+  function markRenamePendingPersisted(programId: string, name: string) {
+    ledgerRef.current.markRenamePending(programId, name)
+    journalUpsertRenamePending({
+      programId,
+      name,
+      programUpdatedAt: programUpdatedAt(programId),
+    })
+  }
+
   function flushEditorPendingWithResult(options?: {
     allowUi?: boolean
   }): ProgramAutosaveFlushResult {
@@ -358,12 +441,21 @@ export function WorkoutProgramPanel() {
     renameScheduler.current.cancel()
 
     const ledger = ledgerRef.current
+    const pendingDay = ledger.getPendingDay()
+    const pendingRename = ledger.getPendingRename()
     const result = ledger.flush({
       commitDay: (programId, day) =>
         commitDay(programId, day, { allowUi, quiet: true }),
       commitRename: (programId, name) =>
         commitRename(programId, name, { allowUi, quiet: true }),
     })
+
+    if (result.dayCommitted && pendingDay) {
+      journalRemoveByType(pendingDay.programId, 'day')
+    }
+    if (result.renameCommitted && pendingRename) {
+      journalRemoveByType(pendingRename.programId, 'rename')
+    }
 
     if (result.ok) {
       clearOrphanAutosaveFailure()
@@ -396,13 +488,13 @@ export function WorkoutProgramPanel() {
     if (!programId) return
     setDayDraft(nextDay)
     dayDraftRef.current = nextDay
-    ledgerRef.current.markDayPending(programId, nextDay)
+    markDayPendingPersisted(programId, nextDay)
     if (mountedRef.current) setSaveHint('Salvataggio…')
     dayScheduler.current.schedule(() => flushEditorPendingWithResult())
   }
 
   function scheduleRenameCommit(programId: string, name: string) {
-    ledgerRef.current.markRenamePending(programId, name)
+    markRenamePendingPersisted(programId, name)
     if (mountedRef.current) setSaveHint('Salvataggio nome…')
     renameScheduler.current.schedule(() => flushEditorPendingWithResult())
   }
@@ -418,7 +510,7 @@ export function WorkoutProgramPanel() {
     dayDraftRef.current = nextDay
     if (!programId) return
     if (options?.immediate) {
-      ledgerRef.current.markDayPending(programId, nextDay)
+      markDayPendingPersisted(programId, nextDay)
       dayScheduler.current.cancel()
       flushEditorPendingWithResult()
       return
