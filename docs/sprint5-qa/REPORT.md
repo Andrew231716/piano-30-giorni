@@ -8,7 +8,8 @@
 
 ## 2. Commit finali
 
-Vedere `git log main..HEAD` sul branch di sprint.
+- `426758b` — feat(ux): Sprint 5 premium personalization library experience
+- Partenza: `04c2548` (main post Sprint 4.1)
 
 ## 3. File modificati (principali)
 
