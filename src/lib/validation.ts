@@ -1,3 +1,4 @@
+import { isClockTime } from './wellbeing'
 import type {
   AppState,
   CycleArchive,
@@ -286,7 +287,12 @@ function parseWellbeing(raw: unknown): Record<string, WellbeingEntry> {
     if (!isObject(entry)) continue
     out[date] = {
       date: isString(entry.date) ? entry.date : date,
+      bedtime: isClockTime(entry.bedtime) ? entry.bedtime : undefined,
+      wakeTime: isClockTime(entry.wakeTime) ? entry.wakeTime : undefined,
       energy: isValidWellbeingScore(entry.energy) ? entry.energy : undefined,
+      stress: isValidWellbeingScore(entry.stress) ? entry.stress : undefined,
+      recovery: isValidWellbeingScore(entry.recovery) ? entry.recovery : undefined,
+      exertion: isValidWellbeingScore(entry.exertion) ? entry.exertion : undefined,
       sleep: isValidWellbeingScore(entry.sleep) ? entry.sleep : undefined,
       notes:
         isString(entry.notes) && entry.notes.length <= NOTE_MAX_LENGTH

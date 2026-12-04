@@ -931,3 +931,62 @@ ul.field.error {
 .pw-ingredient-row:last-of-type {
   border-bottom: none;
 }
+
+.daily-cover {
+  padding: clamp(22px, 5vw, 42px);
+  border-radius: var(--radius);
+  background: linear-gradient(95deg, rgba(14,48,41,.99), rgba(23,66,54,.96) 45%, rgba(19,54,49,.73)), url('/media/decor/training-hero.webp') center 43% / cover;
+  color: #fffdf6;
+}
+.daily-cover h1 { font-size: clamp(2.15rem, 6vw, 3.6rem); margin: 8px 0; color: inherit; }
+.daily-cover p { color: #dcebe1; }
+.daily-cover .pw-progress { margin-top: 20px; max-width: 24rem; }
+.daily-cover .pw-progress__label { color: #eff8ef; }
+.daily-cover .pw-progress__track { background: #52746b; }
+.daily-cover .pw-progress__fill { background: #b7e5bc; }
+
+.wellness-title, .trend-controls, .trend-axis, .trend-records li {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.wellness-title h2 { margin: 0; }
+.journal-action, .trend-controls button, .journal-scale button {
+  background: var(--card); border: 1px solid var(--line-strong); border-radius: 12px; min-height: 44px;
+}
+.journal-action { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; }
+.wellness-readings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 15px 0 8px; }
+.reading { display: grid; text-align: left; gap: 6px; border: 0; border-radius: 14px; padding: clamp(10px, 2.8vw, 20px); }
+.reading-sleep { color: #46416e; background: #ebe8f6; }
+.reading-recovery { color: #22584b; background: #deeee4; }
+.reading-energy { color: #78501b; background: #f7ebd8; }
+.reading strong { font-size: 1.65rem; line-height: 1.2; }
+.reading small { font-size: .75rem; font-weight: 500; }
+.reading span { font-size: .87rem; }
+.daily-links { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+.daily-links button { display: grid; align-content: start; gap: 8px; text-align: left; padding: clamp(12px,3vw,20px); border: 1px solid var(--line); background: var(--card); border-radius: var(--radius); }
+.daily-links button span { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: .85rem; color: var(--ink-soft); }
+.daily-links button span svg:last-child { margin-left: auto; }
+.daily-links strong { font: 650 1.35rem/1.1 var(--font-display); }
+.daily-links small, .trend-axis { color: var(--muted); }
+.journal-fields { display: grid; gap: 16px; margin-top: 12px; }
+.journal-scale { margin: 0; padding: 0; border: 0; min-width: 0; }
+.journal-scale legend { font-weight: 600; margin-bottom: 5px; }
+.journal-scale div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.journal-scale button[aria-pressed=true], .trend-controls button[aria-pressed=true] { background: var(--forest); color: white; }
+.trend-controls { flex-wrap: wrap; margin: 16px 0; }
+.trend-controls select { width: auto; max-width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line-strong); background: var(--card); border-radius: 10px; }
+.trend-controls button { padding: 6px 10px; margin-right: 4px; }
+.trend-empty { background: var(--mist); border-radius: 12px; padding: 14px; }
+.trend-average { font: 650 1.6rem var(--font-display); }
+.trend-bars { display: flex; align-items: stretch; height: 96px; gap: 3px; margin-top: 14px; }
+.trend-bars div { flex: 1; background: var(--mist); border-radius: 4px; display: flex; align-items: end; }
+.trend-bars span { width: 100%; background: var(--sage-text); border-radius: 4px; }
+.trend-axis { font-size: .8rem; margin-top: 5px; }
+.trend-records { margin-top: 12px; }
+.trend-records summary { cursor: pointer; }
+.trend-records ul { padding: 0; margin-bottom: 0; }
+.trend-records li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.journal-insight { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.journal-insight p { flex: 1 1 220px; font-size: .9rem; }
+.night-times { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+.night-times label { display: grid; gap: 4px; font-size: .85rem; }
+.night-times input { width: 100%; min-width: 0; border: 1px solid var(--line-strong); min-height: 44px; border-radius: 10px; padding: 6px; background: var(--card); }

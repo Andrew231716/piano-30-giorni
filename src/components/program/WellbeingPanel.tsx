@@ -1,83 +1,53 @@
-import { useState } from 'react'
+import { getProgramDay } from '../../lib/calculations'
 import { useAppState } from '../../context/AppStateContext'
-import {
-  NOTE_MAX_LENGTH,
-  parseWellbeingScoreInput,
-  clampNote,
-} from '../../lib/wellbeing'
+import { NOTE_MAX_LENGTH, SCORE_KEYS, WELLBEING_METRICS, nightDuration } from '../../lib/wellbeing'
 
-type Props = {
-  date: string
-}
-
-export function WellbeingPanel({ date }: Props) {
+export function WellbeingPanel({ date }: { date: string }) {
   const { state, setWellbeing, getLogForDate, upsertLog } = useAppState()
   const entry = state.program?.wellbeingByDate[date]
-  const log = getLogForDate(date)
-  const [energyError, setEnergyError] = useState<string | null>(null)
-  const [sleepError, setSleepError] = useState<string | null>(null)
+  const duration = nightDuration(entry)
+  const inCycle = getProgramDay(state.profile.startDate, date).kind === 'active'
+  const note = inCycle ? getLogForDate(date).notes : entry?.notes
 
   return (
-    <section className="panel fade-in">
-      <h2>Benessere</h2>
-      <p className="lede">Segna come ti senti, senza giudizi.</p>
+    <div className="journal-fields">
+      <p className="muted">Come ti sei sentito? Scegli da 1 (minimo) a 5 (massimo). Tocca di nuovo un valore per cancellarlo.</p>
+      {SCORE_KEYS.map(key => (
+        <fieldset className="journal-scale" key={key}>
+          <legend>{WELLBEING_METRICS[key]}</legend>
+          <div>
+            {[1, 2, 3, 4, 5].map(score => (
+              <button type="button" key={score} aria-pressed={entry?.[key] === score}
+                onClick={() => setWellbeing(date, { [key]: entry?.[key] === score ? undefined : score })}>
+                {score}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <fieldset className="journal-scale">
+        <legend>Notte appena trascorsa</legend>
+        <section className="night-times">
+          {([['bedtime', 'A letto'], ['wakeTime', 'Risveglio']] as const).map(([key, label]) => (
+            <label key={key}>{label}
+              <input type="time" value={entry?.[key] ?? ''}
+                onChange={event => setWellbeing(date, { [key]: event.target.value || undefined })} />
+            </label>
+          ))}
+        </section>
+        {duration && <p className="tiny muted">Tempo a letto · {duration}</p>}
+      </fieldset>
       <div className="field">
-        <label htmlFor="energy">Energia percepita (1–5)</label>
-        <input
-          id="energy"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={5}
-          step={1}
-          value={entry?.energy ?? ''}
-          onChange={(e) => {
-            const parsed = parseWellbeingScoreInput(e.target.value)
-            if (!parsed.ok) {
-              setEnergyError(parsed.error)
-              return
-            }
-            setEnergyError(null)
-            setWellbeing(date, { energy: parsed.value })
+        <label htmlFor="journal-notes">Note del giorno</label>
+        <textarea id="journal-notes" maxLength={NOTE_MAX_LENGTH} value={note ?? ''}
+          onChange={event => {
+            const notes = event.target.value
+            if (inCycle) upsertLog(date, { notes })
+            else setWellbeing(date, { notes })
           }}
-        />
-        {energyError && <span className="error">{energyError}</span>}
+          placeholder="Cosa ricordi di questa giornata?" />
       </div>
-      <div className="field">
-        <label htmlFor="sleep">Qualità del sonno (1–5)</label>
-        <input
-          id="sleep"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={5}
-          step={1}
-          value={entry?.sleep ?? ''}
-          onChange={(e) => {
-            const parsed = parseWellbeingScoreInput(e.target.value)
-            if (!parsed.ok) {
-              setSleepError(parsed.error)
-              return
-            }
-            setSleepError(null)
-            setWellbeing(date, { sleep: parsed.value })
-          }}
-        />
-        {sleepError && <span className="error">{sleepError}</span>}
-      </div>
-      <div className="field">
-        <label htmlFor="notes">Note del giorno</label>
-        <textarea
-          id="notes"
-          maxLength={NOTE_MAX_LENGTH}
-          value={log.notes ?? ''}
-          onChange={(e) =>
-            upsertLog(date, { notes: clampNote(e.target.value) })
-          }
-          placeholder="Cosa ha funzionato oggi?"
-        />
-        <p className="muted tiny">Massimo {NOTE_MAX_LENGTH} caratteri.</p>
-      </div>
-    </section>
+      <p className="muted tiny">Le modifiche si salvano sul dispositivo.</p>
+    </div>
   )
 }

@@ -1,26 +1,25 @@
 import { useState } from 'react'
-import { Ruler, Scale } from 'lucide-react'
+import { Ruler, Scale, Dumbbell, Utensils, ArrowUpRight } from 'lucide-react'
 import { Checklist } from '../components/Checklist'
 import { Modal } from '../components/Modal'
 import { NewCycleConfirmButton } from '../components/NewCycleConfirmButton'
 import { DayMealsPanel } from '../components/program/DayMealsPanel'
 import { DayWorkoutPanel } from '../components/program/DayWorkoutPanel'
-import { WellbeingPanel } from '../components/program/WellbeingPanel'
-import { Badge } from '../components/ui/Badge'
-import { CircularIndicator } from '../components/ui/CircularIndicator'
+import { WellbeingOverview } from '../components/program/WellbeingOverview'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { useAppState } from '../context/AppStateContext'
-import { getMealPlanDay } from '../content/mealPlan30'
-import { getWorkoutDay } from '../content/workoutPlan30'
-import { MEAL_SLOTS } from '../content/programTypes'
+import { createMealLookup } from '../content/mealCatalog'
+import { dayCompletedMacroTotals, dayMealProgress } from '../content/programNutrition'
+import { resolveWorkoutDayPlan } from '../content/exerciseResolve'
 import {
+  canShowPrescribedActivity,
   getProgramDay,
   habitCompletionCount,
   latestWaist,
   latestWeight,
   weightDelta,
 } from '../lib/calculations'
-import { COPY, ENCOURAGEMENTS } from '../lib/content'
+import { COPY } from '../lib/content'
 import { formatItalianDateLong, todayIso } from '../lib/dates'
 import { validateWaistCm, validateWeightKg } from '../lib/validation'
 
@@ -39,9 +38,6 @@ export function Today() {
   const weight = latestWeight(state.weightEntries)
   const waist = latestWaist(state.waistEntries)
   const delta = weightDelta(state.profile.startWeightKg, weight?.weightKg ?? null)
-  const dayOfMonth = Number(today.slice(-2))
-  const encouragement = ENCOURAGEMENTS[dayOfMonth % ENCOURAGEMENTS.length]
-
   const [weightOpen, setWeightOpen] = useState(false)
   const [waistOpen, setWaistOpen] = useState(false)
   const [weightValue, setWeightValue] = useState(
@@ -59,23 +55,15 @@ export function Today() {
         : 0
 
   const dayNumber = program.kind === 'active' ? program.dayNumber : null
-  const mealPlan = dayNumber != null ? getMealPlanDay(dayNumber) : undefined
-  const workoutPlan = dayNumber != null ? getWorkoutDay(dayNumber) : undefined
-  const mealsDone =
-    dayNumber != null
-      ? MEAL_SLOTS.filter(
-          (slot) =>
-            mealPlan?.meals[slot] &&
-            state.program?.mealsCompletedByDate[today]?.[slot] === true,
-        ).length
-      : 0
-  const mealsTotal =
-    dayNumber != null
-      ? MEAL_SLOTS.filter((slot) => Boolean(mealPlan?.meals[slot])).length
-      : 0
-  const workoutSession = (state.program?.workoutSessions ?? []).find(
-    (s) => s.date === today,
-  )
+  const lookup = createMealLookup(state.userRecipeLibrary)
+  const overrides = state.program?.mealOverridesByDate[today]
+  const completed = state.program?.mealsCompletedByDate[today]
+  const mealProgress = dayMealProgress(dayNumber ?? 0, overrides, completed, lookup)
+  const macros = dayCompletedMacroTotals(dayNumber ?? 0, overrides, completed, lookup)
+  const workout = dayNumber ? resolveWorkoutDayPlan(dayNumber, state.customPrograms).plan : null
+  const cleared = canShowPrescribedActivity(state.profile.health.clinicianClearedActivity)
+  const session = state.program?.workoutSessions.find(item => item.date === today)
+  const sessionLabels = { completed: 'Completata', skipped: 'Saltata', interrupted: 'Interrotta' }
 
   const dayStatusLabel =
     log.dayStatus === 'completed'
@@ -117,74 +105,29 @@ export function Today() {
 
   return (
     <div className="stack">
-      <header className="panel pw-rise">
-        <p className="muted tiny">Ciao · {formatItalianDateLong(today)}</p>
-        {program.kind === 'active' && (
-          <div
-            style={{
-              display: 'flex',
-              gap: 14,
-              alignItems: 'flex-start',
-              justifyContent: 'space-between',
-              marginTop: 4,
-              flexWrap: 'wrap',
-            }}
-          >
-            <div style={{ minWidth: 0, flex: '1 1 180px' }}>
-              <h1 style={{ fontSize: '1.8rem' }}>
-                Giorno {program.dayNumber} di 30
-              </h1>
-              <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                <span className="phase-chip">
-                  {program.phase.label} · {program.phase.range}
-                </span>
-                <Badge
-                  tone={
-                    log.dayStatus === 'completed'
-                      ? 'ok'
-                      : log.dayStatus === 'partial'
-                        ? 'partial'
-                        : 'neutral'
-                  }
-                >
-                  {dayStatusLabel}
-                </Badge>
-              </div>
-              <p className="muted tiny" style={{ marginTop: 8 }}>
-                {workoutPlan
-                  ? `Attività: ${workoutPlan.kind === 'recovery' ? 'recupero' : 'prevista'}`
-                  : 'Attività: —'}
-                {mealsTotal > 0 ? ` · Pasti: ${mealsDone}/${mealsTotal}` : ''}
-                {workoutSession ? ` · Sessione: ${workoutSession.status}` : ''}
-              </p>
-            </div>
-            <CircularIndicator
-              value={program.dayNumber}
-              max={30}
-              label={`${program.dayNumber}/30`}
-              size={76}
-            />
-          </div>
-        )}
-        {program.kind === 'before' && (
-          <h1 style={{ fontSize: '1.6rem', marginTop: 4 }}>Ancora non iniziato</h1>
-        )}
-        {program.kind === 'after' && (
-          <h1 style={{ fontSize: '1.6rem', marginTop: 4 }}>Ciclo completato</h1>
-        )}
-        <div style={{ marginTop: 16 }}>
-          <ProgressBar
-            value={progress}
-            max={100}
-            label="Avanzamento ciclo"
-            valueLabel={`${progress}%`}
-          />
-        </div>
-        <p className="muted tiny" style={{ marginTop: 8 }}>
-          {encouragement}
-        </p>
+      <header className="daily-cover">
+        <p>{formatItalianDateLong(today)}</p>
+        <h1>{program.kind === 'active' ? `Giorno ${program.dayNumber} di 30`
+          : program.kind === 'before' ? 'Ancora non iniziato' : 'Ciclo completato'}</h1>
+        {program.kind === 'active' && <p>{program.phase.label} · {dayStatusLabel}</p>}
+        <ProgressBar value={progress} label="Avanzamento ciclo" valueLabel={`${progress}%`} />
       </header>
 
+      <WellbeingOverview date={today} />
+      {dayNumber !== null && (
+        <div className="daily-links">
+          <button type="button" onClick={() => setTab('alimentazione')}>
+            <span><Utensils size={18} /> Alimentazione <ArrowUpRight size={16} /></span>
+            <strong>{macros.kcal} kcal</strong>
+            <small>{mealProgress.done}/{mealProgress.total} pasti segnati</small>
+          </button>
+          <button type="button" onClick={() => setTab('allenamento')}>
+            <span><Dumbbell size={18} /> Allenamento <ArrowUpRight size={16} /></span>
+            <strong>{session ? sessionLabels[session.status] : cleared ? workout?.title ?? 'Programma' : 'Attività'}</strong>
+            <small>{cleared && workout ? `${workout.durationMinutes} min previsti` : 'Consulta il programma'}</small>
+          </button>
+        </div>
+      )}
       <section className="panel">
         <h2>Focus di oggi</h2>
         <p className="lede">{focusText}</p>
@@ -242,7 +185,6 @@ export function Today() {
         <>
           <DayMealsPanel date={today} dayNumber={dayNumber} />
           <DayWorkoutPanel date={today} dayNumber={dayNumber} compact />
-          <WellbeingPanel date={today} />
 
           <section className="panel">
             <div className="section-title">

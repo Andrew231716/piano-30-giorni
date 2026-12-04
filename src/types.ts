@@ -147,6 +147,11 @@ export type WellbeingEntry = {
   date: string
   energy?: number
   sleep?: number
+  stress?: number
+  exertion?: number
+  bedtime?: string
+  wakeTime?: string
+  recovery?: number
   notes?: string
 }
 

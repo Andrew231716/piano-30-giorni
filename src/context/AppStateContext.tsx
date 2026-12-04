@@ -1,3 +1,4 @@
+import { SCORE_KEYS, isClockTime, isValidWellbeingScore } from '../lib/wellbeing'
 import {
   createContext,
   useCallback,
@@ -1236,33 +1237,19 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const current = program.wellbeingByDate[date] ?? { date }
       const next: WellbeingEntry = { ...current, date }
 
-      if ('energy' in patch) {
-        if (patch.energy === undefined) {
-          delete next.energy
-        } else if (
-          typeof patch.energy === 'number' &&
-          Number.isInteger(patch.energy) &&
-          patch.energy >= 1 &&
-          patch.energy <= 5
-        ) {
-          next.energy = patch.energy
-        } else {
-          return prev
-        }
+      for (const key of SCORE_KEYS) {
+        if (!(key in patch)) continue
+        const score = patch[key]
+        if (score === undefined) delete next[key]
+        else if (isValidWellbeingScore(score)) next[key] = score
+        else return prev
       }
-      if ('sleep' in patch) {
-        if (patch.sleep === undefined) {
-          delete next.sleep
-        } else if (
-          typeof patch.sleep === 'number' &&
-          Number.isInteger(patch.sleep) &&
-          patch.sleep >= 1 &&
-          patch.sleep <= 5
-        ) {
-          next.sleep = patch.sleep
-        } else {
-          return prev
-        }
+      for (const key of ['bedtime', 'wakeTime'] as const) {
+        if (!(key in patch)) continue
+        const value = patch[key]
+        if (value === undefined) delete next[key]
+        else if (isClockTime(value)) next[key] = value
+        else return prev
       }
       if ('notes' in patch) {
         if (patch.notes === undefined) delete next.notes

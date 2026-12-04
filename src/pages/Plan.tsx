@@ -1,3 +1,4 @@
+import { WellbeingPanel } from '../components/program/WellbeingPanel'
 import { ArrowLeft } from 'lucide-react'
 import { Checklist } from '../components/Checklist'
 import { SafetyBanner } from '../components/SafetyBanner'
@@ -80,14 +81,16 @@ export function Plan() {
             habits={log.habits}
             onToggle={(key) => toggleHabit(date, key)}
           />
-          <div className="field" style={{ marginTop: 12 }}>
-            <label htmlFor="day-notes">Note</label>
-            <textarea
-              id="day-notes"
-              value={log.notes ?? ''}
-              onChange={(e) => upsertLog(date, { notes: e.target.value })}
-            />
-          </div>
+          {date > today && (
+            <div className="field" style={{ marginTop: 12 }}>
+              <label htmlFor="day-notes">Note</label>
+              <textarea
+                id="day-notes"
+                value={log.notes ?? ''}
+                onChange={(e) => upsertLog(date, { notes: e.target.value })}
+              />
+            </div>
+          )}
           <div className="field">
             <label htmlFor="meals-out">Pasti fuori (n.)</label>
             <input
@@ -112,6 +115,13 @@ export function Plan() {
             />
           </div>
         </section>
+
+        {date <= today && (
+          <section className="panel">
+            <h2>Diario del giorno</h2>
+            <WellbeingPanel date={date} />
+          </section>
+        )}
 
         <section className="panel">
           <h2>Attività</h2>

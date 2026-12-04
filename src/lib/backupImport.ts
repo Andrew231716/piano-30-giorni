@@ -1,3 +1,4 @@
+import { isClockTime } from './wellbeing'
 import { isKnownMealId } from '../content/mealIds'
 import type {
   AppState,
@@ -651,11 +652,25 @@ function parseStrictWellbeingMap(
     if (entry.date !== date) {
       return 'Il backup contiene date di benessere incoerenti rispetto alla chiave.'
     }
+    for (const key of ['bedtime', 'wakeTime'] as const) {
+      if (entry[key] !== undefined && !isClockTime(entry[key])) {
+        return 'Il backup contiene un orario del sonno non valido.'
+      }
+    }
     if (entry.energy !== undefined && !isValidWellbeingScore(entry.energy)) {
       return 'Il backup contiene un valore di energia non valido (ammessi interi da 1 a 5).'
     }
     if (entry.sleep !== undefined && !isValidWellbeingScore(entry.sleep)) {
       return 'Il backup contiene un valore di sonno non valido (ammessi interi da 1 a 5).'
+    }
+    if (entry.stress !== undefined && !isValidWellbeingScore(entry.stress)) {
+      return 'Il backup contiene un valore di stress non valido (ammessi interi da 1 a 5).'
+    }
+    if (entry.recovery !== undefined && !isValidWellbeingScore(entry.recovery)) {
+      return 'Il backup contiene un valore di recupero non valido (ammessi interi da 1 a 5).'
+    }
+    if (entry.exertion !== undefined && !isValidWellbeingScore(entry.exertion)) {
+      return 'Il backup contiene un valore di sforzo non valido (ammessi interi da 1 a 5).'
     }
     if (entry.notes !== undefined) {
       if (!isString(entry.notes) || entry.notes.length > NOTE_MAX_LENGTH) {
@@ -664,7 +679,12 @@ function parseStrictWellbeingMap(
     }
     out[date] = {
       date: entry.date,
+      bedtime: isClockTime(entry.bedtime) ? entry.bedtime : undefined,
+      wakeTime: isClockTime(entry.wakeTime) ? entry.wakeTime : undefined,
       energy: entry.energy as number | undefined,
+      stress: entry.stress as number | undefined,
+      recovery: entry.recovery as number | undefined,
+      exertion: entry.exertion as number | undefined,
       sleep: entry.sleep as number | undefined,
       notes: isString(entry.notes) ? entry.notes : undefined,
     }
