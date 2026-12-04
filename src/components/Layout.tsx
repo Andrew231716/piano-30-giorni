@@ -65,11 +65,12 @@ export function Layout({ children }: { children: ReactNode }) {
             key={id}
             type="button"
             className={tab === id ? 'active' : ''}
+            aria-label={label}
             aria-current={tab === id ? 'page' : undefined}
             onClick={() => go(id)}
           >
             <Icon size={20} aria-hidden="true" />
-            {label}
+            {id === 'alimentazione' ? 'Pasti' : id === 'allenamento' ? 'Attività' : label}
           </button>
         ))}
       </nav>
