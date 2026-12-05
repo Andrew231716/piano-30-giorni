@@ -143,7 +143,7 @@ final class HealthSync {
 final class PulzHealthPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "PulzHealthPlugin"
     let jsName = "PulzHealth"
-    let pluginMethods = ["connect", "disconnect", "snapshot", "refresh"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    let pluginMethods: [CAPPluginMethod] = ["connect", "disconnect", "snapshot", "refresh"].compactMap { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     override func load() {
         Task { @MainActor in
