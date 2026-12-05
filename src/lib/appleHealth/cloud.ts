@@ -23,7 +23,7 @@ export function mergeCloudDays(history: HealthDay[] = [], days: HealthDay[]) {
   const byDate = new Map(history.map(day => [day.date, day]))
   for (const day of days) {
     const previous = byDate.get(day.date)
-    byDate.set(day.date, { ...previous, ...day, sources: [...new Set([...(previous?.sources ?? []), ...day.sources])] })
+    byDate.set(day.date, { ...previous, ...Object.fromEntries(Object.entries(day).filter(([,v])=>v!==undefined)), date:day.date, sources: [...new Set([...(previous?.sources ?? []), ...day.sources])] })
   }
   return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date))
 }

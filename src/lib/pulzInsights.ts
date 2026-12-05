@@ -2,7 +2,7 @@ import type { AppState } from '../types'
 import type { HealthDay } from './appleHealth/history'
 import { addDays } from './dates'
 
-export type HealthMetric = 'nightMinutes' | 'restingBpm' | 'hrvMs' | 'workouts'
+export type HealthMetric = 'nightMinutes' | 'restingBpm' | 'hrvMs' | 'workouts' | 'vo2Max' | 'wristTemperatureC' | 'exerciseMinutes' | 'workoutMinutes' | 'steps' | 'activeKcal' | 'respiratoryRate' | 'oxygenPercent'
 export function metricWindow(days: HealthDay[], date: string, metric: HealthMetric, length: number) {
   const byDate = new Map(days.map(d => [d.date,d]))
   return Array.from({length},(_,i)=>{

@@ -8,7 +8,7 @@ test('diario nativo Gym & Food: aggiunta pasto, consumo e persistenza senza ifra
   await page.getByRole('button',{name:'Aggiungi pasto al diario'}).click()
   const meal=page.getByRole('checkbox',{name:/Pranzo · Soia, avena e banana/})
   await meal.check()
-  await expect(page.getByText(/360 kcal registrate/)).toBeVisible()
+  await expect(page.locator('details').filter({has:page.getByText('Diario personale · pasti, acqua e passi',{exact:true})}).getByText(/360 kcal registrate/)).toBeVisible()
   await page.reload()
   await page.getByText('Diario personale · pasti, acqua e passi',{exact:true}).click()
   await expect(page.getByRole('checkbox',{name:/Pranzo · Soia, avena e banana/})).toBeChecked()

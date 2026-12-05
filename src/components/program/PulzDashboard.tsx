@@ -85,7 +85,7 @@ export function PulzDashboard() {
  </Modal>
  </div>
 }
-const labels:Record<HealthMetric,string>={nightMinutes:'Sonno notturno (min)',restingBpm:'Battito a riposo (bpm)',hrvMs:'HRV (ms)',workouts:'Allenamenti Apple Salute'}
+const labels:Record<HealthMetric,string>={nightMinutes:'Sonno notturno (min)',restingBpm:'Battito a riposo (bpm)',hrvMs:'HRV (ms)',workouts:'Allenamenti Apple Salute',vo2Max:'VO₂ max (ml/kg/min)',wristTemperatureC:'Temperatura polso (°C)',exerciseMinutes:'Minuti esercizio',workoutMinutes:'Minuti allenamento',steps:'Passi (stima fonte)',activeKcal:'Energia attiva (kcal)',respiratoryRate:'Respirazione',oxygenPercent:'SpO₂ (%)'}
 export function PulzHealthTrends(){
  const {state}=useAppState()
  const days=useHealthDays(state.healthHistory)

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { isPulzIPhone, nativeHealth } from '../../lib/appleHealth/native'
+import { mergeCloudDays } from '../../lib/appleHealth/cloud'
 import type { HealthDay } from '../../lib/appleHealth/history'
 
 export function useNativeHealth() {
@@ -52,7 +53,5 @@ export function NativeHealthControl() {
 export function useHealthDays(imported: HealthDay[] = []) {
   const { days, enabled } = useNativeHealth()
   if (!enabled) return imported
-  const byDate = new Map(imported.map(row => [row.date, row]))
-  for (const row of days) byDate.set(row.date, row)
-  return [...byDate.values()].sort((a,b) => b.date.localeCompare(a.date))
+  return mergeCloudDays(imported,days)
 }

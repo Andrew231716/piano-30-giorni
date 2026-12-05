@@ -15,6 +15,10 @@ type Bucket = {
   respiratory?: Sample
   oxygen?: Sample
   stages: Record<Stage, Interval[]>
+  vo2?: Sample
+  temperature?: Sample
+  workoutIntervals: Interval[]
+  totals: Map<string, Map<string, {start:number;end:number;value:number}>>
 }
 const appleDate = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) ([+-]\d\d)(\d\d)$/
 function timestamp(raw: string) {
@@ -46,6 +50,21 @@ function sleepStageTotals(stages: Record<Stage,Interval[]>): Partial<Record<Stag
   return result
 }
 
+// Apple Health exports may include overlapping iPhone/watch sources. Do not sum devices.
+function dailyTotal(day:Bucket,field:string):number|undefined {
+  const values:number[]=[]
+  for(const [key,records] of day.totals) {
+    if(!key.startsWith(field+'|'))continue
+    let end=-Infinity,sum=0,overlap=false
+    for(const sample of [...records.values()].sort((a,b)=>a.start-b.start)){
+      if(sample.start<end){overlap=true;break}
+      end=sample.end;sum+=sample.value
+    }
+    if(!overlap)values.push(sum)
+  }
+  return values.length?Math.max(...values):undefined
+}
+
 export function healthXmlReader(allowEmpty = false) {
   const days = new Map<string, Bucket>()
   const parser = new SaxesParser()
@@ -53,7 +72,7 @@ export function healthXmlReader(allowEmpty = false) {
   const bucket = (date: string, source: string) => {
     let day = days.get(date)
     if (!day) {
-      day = { night: [], sleep: [], workouts: new Set(), sources: new Set(), stages: {remMinutes:[],coreMinutes:[],deepMinutes:[]} }
+      day = { night: [], sleep: [], workouts: new Set(), sources: new Set(), stages: {remMinutes:[],coreMinutes:[],deepMinutes:[]}, workoutIntervals:[], totals:new Map() }
       days.set(date, day)
     }
     day.sources.add(source || 'Apple Salute')
@@ -71,7 +90,9 @@ export function healthXmlReader(allowEmpty = false) {
     if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return
     const date = a.startDate.slice(0, 10)
     if (tag.name === 'Workout') {
-      bucket(date, a.sourceName).workouts.add([a.workoutActivityType, start, end].join('/'))
+      const day=bucket(date,a.sourceName)
+      day.workouts.add([a.workoutActivityType, start, end].join('/'))
+      if(end>start && end-start<=86400000) day.workoutIntervals.push([start,end])
     } else if (a.type === 'HKCategoryTypeIdentifierSleepAnalysis') {
       if (!/^HKCategoryValueSleepAnalysisAsleep(Unspecified|Core|Deep|REM)?$/.test(a.value) || start === end) return
       // Attribute each minute to its local calendar day. Merge overlapping device samples.
@@ -101,14 +122,29 @@ export function healthXmlReader(allowEmpty = false) {
         cursor = until
       }
     } else {
+      const totalField = a.type==='HKQuantityTypeIdentifierStepCount' && a.unit==='count'?'steps'
+        : a.type==='HKQuantityTypeIdentifierActiveEnergyBurned' && a.unit==='kcal'?'activeKcal'
+        : a.type==='HKQuantityTypeIdentifierAppleExerciseTime' && a.unit==='min'?'exerciseMinutes':null
+      if(totalField){
+        const value=Number(a.value)
+        if(!a.value || !Number.isFinite(value)||value<0||end-start>86400000)return
+        const day=bucket(date,a.sourceName)
+        const key=totalField+'|'+(a.sourceName||'Apple Salute')+'|'+(a.device||'')
+        let samples=day.totals.get(key)
+        if(!samples){samples=new Map();day.totals.set(key,samples)}
+        samples.set(start+'/'+end,{start,end,value})
+        return
+      }
       const field = a.type === 'HKQuantityTypeIdentifierRestingHeartRate' && a.unit === 'count/min' ? 'pulse'
         : a.type === 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN' && a.unit === 'ms' ? 'hrv'
         : a.type === 'HKQuantityTypeIdentifierRespiratoryRate' && a.unit === 'count/min' ? 'respiratory'
-        : a.type === 'HKQuantityTypeIdentifierOxygenSaturation' && a.unit === '%' ? 'oxygen' : null
+        : a.type === 'HKQuantityTypeIdentifierOxygenSaturation' && a.unit === '%' ? 'oxygen'
+        : a.type==='HKQuantityTypeIdentifierVO2Max' && a.unit==='mL/min·kg'?'vo2'
+        : a.type==='HKQuantityTypeIdentifierAppleSleepingWristTemperature' && a.unit==='degC'?'temperature':null
       const rawValue = Number(a.value)
       // HealthKit XML stores oxygen saturation as a fraction with unit %. Accept explicit percentages too.
       const value = field === 'oxygen' && rawValue <= 1 ? rawValue * 100 : rawValue
-      if (!field || !Number.isFinite(value) || value <= 0 || (field === 'oxygen' && value > 100)) return
+      if (!a.value || !field || !Number.isFinite(value) || value <= 0 || (field === 'oxygen' && value > 100)) return
       const day = bucket(date, a.sourceName)
       if (!day[field] || start >= day[field].at) day[field] = { at: start, value }
     }
@@ -123,7 +159,9 @@ export function healthXmlReader(allowEmpty = false) {
         sleepMinutes: d.sleep.length ? sleepMinutes(d.sleep) : undefined,
         restingBpm: d.pulse?.value, hrvMs: d.hrv?.value, workouts: d.workouts.size || undefined,
         ...sleepStageTotals(d.stages), respiratoryRate:d.respiratory?.value, oxygenPercent:d.oxygen?.value,
-      }))
+        vo2Max:d.vo2?.value,wristTemperatureC:d.temperature?.value,workoutMinutes:d.workoutIntervals.length?sleepMinutes(d.workoutIntervals):undefined,
+        steps:dailyTotal(d,'steps'),activeKcal:dailyTotal(d,'activeKcal'),exerciseMinutes:dailyTotal(d,'exerciseMinutes'),
+      })).filter(row=>Object.entries(row).some(([k,v])=>k!=='date'&&k!=='sources'&&v!==undefined))
       if (!rows.length && !allowEmpty) throw Error('Il file non contiene misure compatibili.')
       return rows
     },

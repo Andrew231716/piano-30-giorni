@@ -57,3 +57,14 @@ it('non assegna le fasi se fonti con classificazioni diverse si sovrappongono',(
   expect(row.coreMinutes).toBeUndefined()
   expect(row.remMinutes).toBeUndefined()
 })
+
+it('importa durata allenamenti e aggrega fonti di passi senza sommarle',()=>{
+ const r=healthXmlReader()
+ const step=(source:string,value:number)=>'<Record type="HKQuantityTypeIdentifierStepCount" unit="count" sourceName="'+source+'" value="'+value+'" startDate="2026-01-02 09:00:00 +0100" endDate="2026-01-02 09:10:00 +0100"/>'
+ const workout='<Workout workoutActivityType="HKWorkoutActivityTypeWalking" sourceName="Watch" startDate="2026-01-02 09:00:00 +0100" endDate="2026-01-02 09:30:00 +0100"/>'
+ r.write('<HealthData>'+step('Watch',500)+step('Watch',500)+step('Phone',300)+workout+workout+'</HealthData>')
+ const row=r.finish()[0]
+ expect(row.steps).toBe(500)
+ expect(row.workoutMinutes).toBe(30)
+ expect(row.workouts).toBe(1)
+})

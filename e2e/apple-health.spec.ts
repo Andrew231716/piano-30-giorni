@@ -17,7 +17,7 @@ test('PULZ importa ZIP e XML senza duplicare i giorni e conserva i dati dopo il 
     await page.getByRole('button', { name: 'Conferma importazione' }).click()
     await expect(page.getByText('Importazione completata. Giorni disponibili nello storico: 1.')).toBeVisible()
     await page.reload()
-    await expect(page.getByText('62 bpm')).toBeVisible()
+    await expect(page.locator('section').filter({has:page.getByRole('heading',{name:'Misure da Apple Salute',exact:true})}).getByText('62 bpm',{exact:true})).toBeVisible()
   }
   await page.getByRole('button', { name: 'Storico', exact: true }).click()
   await expect(page.getByLabel('Giorno importato')).toHaveValue(date)
