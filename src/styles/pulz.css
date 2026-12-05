@@ -58,3 +58,20 @@
 .pz-topic-list button{margin-top:5px}
 .pz-topic-list button[aria-pressed=true]{border-color:#9ebbf8;background:#324763}
 .pz-coach-answer{background:#202b3b;border-radius:13px;padding:12px;margin:12px 0;font-size:.88rem}
+
+.pz-advanced-bar{display:grid;gap:6px;margin:12px 0}
+.pz-advanced-bar>div{display:flex;justify-content:space-between;font-size:.86rem}
+.pz-advanced-bar progress{width:100%;height:8px;accent-color:#83b8fa}
+.pz-advanced-bar small{font-size:.76rem;color:#b8c5d5}
+.pz-card .pz-metric>small{font-size:.72rem;color:#b8c5d5}
+[data-pulz-theme=light] .pz-card,[data-pulz-theme=light] .pz-metric{background:#fff;color:#17233b;border-color:#dbe4ef}
+[data-pulz-theme=light] .pz-card .pz-metric,[data-pulz-theme=light] .pz-stage-grid>div,[data-pulz-theme=light] .pz-coach-answer{background:#edf2f8;color:#17233b}
+[data-pulz-theme=light] .pz-sub,[data-pulz-theme=light] .pz-ring-source,[data-pulz-theme=light] .pz-ring-center small,[data-pulz-theme=light] .pz-metric-label,[data-pulz-theme=light] .pz-metric strong small,[data-pulz-theme=light] .pz-baseline small,[data-pulz-theme=light] .pz-timeline small,[data-pulz-theme=light] .pz-stage-grid>div>span,[data-pulz-theme=light] .pz-card .pz-metric>small,[data-pulz-theme=light] .pz-advanced-bar small,[data-pulz-theme=light] .pz-kicker{color:#465a76}
+[data-pulz-theme=light] .pz-ring{color:#17233b}
+[data-pulz-theme=light] .pz-ring-track{stroke:#dbe4ef}
+[data-pulz-theme=light] .pz-baseline,[data-pulz-theme=light] .pz-timeline>div{border-color:#dbe4ef}
+[data-pulz-theme=dark]{--card:#1b2432;--ink:#f2f5fb;--ink-soft:#d4dfeb;--muted:#b6c4d5;--ivory:#111823;--ivory-deep:#182230;--mist:#233245;--line:#354356;--line-strong:#52647c;--forest:#9dd8c5;--teal-mid:#a4d5fb;--sage-text:#aedac9;background:#101722;color:var(--ink)}
+[data-pulz-theme=dark] .bottom-nav{background:#172231!important;border-color:#354356!important}
+[data-pulz-theme=dark] .bottom-nav button.active{color:#a7d6ff!important}
+[data-pulz-theme=dark] .btn-primary{background:#315c7e;color:#fff}
+[data-pulz-theme=dark] input,[data-pulz-theme=dark] select,[data-pulz-theme=dark] textarea{background:#202d3f;color:#f2f5fb}

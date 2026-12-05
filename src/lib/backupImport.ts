@@ -1,3 +1,4 @@
+import { validPulzPreferences, validLabRecords } from './pulzPersonal'
 import { validGymFoodDiary } from './gymFoodDiary'
 import { validGymLog } from './gymLog'
 import { validHealthHistory } from './appleHealth/history'
@@ -848,6 +849,8 @@ export function parseBackupStrict(raw: unknown): ImportResult {
     }
   }
 
+  if (raw.pulzPreferences !== undefined && !validPulzPreferences(raw.pulzPreferences)) return fail('Preferenze PULZ non valide.')
+  if (raw.pulzLabRecords !== undefined && !validLabRecords(raw.pulzLabRecords)) return fail('Archivio esami non valido.')
   if (raw.gymFoodDiary !== undefined && !validGymFoodDiary(raw.gymFoodDiary)) return fail('Diario Gym & Food non valido.')
   if (raw.gymLog !== undefined && !validGymLog(raw.gymLog)) return fail('Il registro macchine nel backup non è valido.')
   if (raw.healthHistory !== undefined && !validHealthHistory(raw.healthHistory)) {
@@ -856,6 +859,8 @@ export function parseBackupStrict(raw: unknown): ImportResult {
   return {
     ok: true,
     state: {
+      ...(validPulzPreferences(raw.pulzPreferences) ? { pulzPreferences:raw.pulzPreferences } : {}),
+      ...(validLabRecords(raw.pulzLabRecords) ? { pulzLabRecords:raw.pulzLabRecords } : {}),
       ...(validGymFoodDiary(raw.gymFoodDiary) ? { gymFoodDiary: raw.gymFoodDiary } : {}),
       ...(raw.gymLog ? { gymLog: raw.gymLog } : {}),
       ...(raw.healthHistory ? { healthHistory: raw.healthHistory.sort((a,b) => b.date.localeCompare(a.date)) } : {}),

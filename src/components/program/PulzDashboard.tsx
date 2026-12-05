@@ -1,3 +1,5 @@
+import { PulzAdvanced } from './PulzAdvanced'
+import { defaults } from '../../lib/pulzPersonal'
 import { useState } from 'react'
 import { Activity, ArrowLeft, ArrowRight, BatteryCharging, CalendarDays, Dumbbell, HeartPulse, Moon, Utensils, Waves } from 'lucide-react'
 import { useAppState } from '../../context/AppStateContext'
@@ -54,9 +56,9 @@ export function PulzDashboard() {
    <div className="pz-rings">
    <Ring label="Sforzo" value={d.strain} max={5} display={d.strain===undefined?'—':d.strain+'/5'} source="Percepito" color="#f4ad62" onClick={()=>setDetails('strain')}/>
    <Ring label="Recupero" value={d.recovery} max={5} display={d.recovery===undefined?'—':d.recovery+'/5'} source="Percepito" color="#6ee7a4" onClick={()=>setDetails('recovery')}/>
-   <Ring label="Sonno" value={d.sleep} max={480} display={duration(d.sleep)} source={d.sleep===undefined?'Nessun dato':'Su rif. 8 h'} color="#90a5fa" onClick={()=>setDetails('sleep')}/>
+   <Ring label="Sonno" value={d.sleep} max={(state.pulzPreferences??defaults).sleepGoalMinutes} display={duration(d.sleep)} source={d.sleep===undefined?'Nessun dato':'Obiettivo personale'} color="#90a5fa" onClick={()=>setDetails('sleep')}/>
    </div>
-   <p className="pz-sub">Sforzo e recupero sono valutazioni personali, non indici fisiologici. Il cerchio sonno confronta la durata con un riferimento illustrativo di 8 ore.</p>
+   <p className="pz-sub">Sforzo e recupero sono valutazioni personali, non indici fisiologici. Il cerchio sonno confronta la durata con il tuo obiettivo modificabile in Profilo.</p>
    <button type="button" className="pz-action" onClick={()=>setJournal(true)}>Compila diario del giorno</button>
  </section>
  <div className="pz-two">
@@ -77,6 +79,7 @@ export function PulzDashboard() {
  <MetricTile label="Pasti del diario" value={format(d.calories)} unit="kcal" detail="Solo pasti Gym & Food consumati" icon={Utensils}/>
  <MetricTile label="Passi manuali" value={format(d.diary?.steps)} detail="Dal diario Gym & Food" icon={Activity}/>
  </div><div className="pz-links"><button className="pz-action" type="button" onClick={()=>setTab('allenamento')}>Allenamento</button><button className="pz-action" type="button" onClick={()=>setTab('alimentazione')}>Alimentazione</button></div></section>
+ <PulzAdvanced state={state} date={date} days={days}/>
  <PulzCoach state={state} date={date} days={days}/>
  <Timeline state={state} date={date} days={days}/>
  <Modal open={journal} title="Diario personale PULZ" onClose={()=>setJournal(false)}><WellbeingPanel date={date}/></Modal>

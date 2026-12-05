@@ -166,6 +166,8 @@ export type ProgramState = {
 }
 
 export type AppState = {
+  pulzPreferences?: import('./lib/pulzPersonal').PulzPreferences
+  pulzLabRecords?: import('./lib/pulzPersonal').LabRecord[]
   gymFoodDiary?: import('./lib/gymFoodDiary').GymFoodDay[]
   gymLog?: import('./lib/gymLog').GymSet[]
   healthHistory?: import('./lib/appleHealth/history').HealthDay[]

@@ -1,3 +1,4 @@
+import { validPulzPreferences, validLabRecords } from './pulzPersonal'
 import { validGymFoodDiary } from './gymFoodDiary'
 import { validGymLog } from './gymLog'
 import { validHealthHistory } from './appleHealth/history'
@@ -360,6 +361,8 @@ export function parseAppState(raw: unknown, fallback: AppState): AppState | null
     }
     // Migrazione deterministica idempotente → schema 4 (librerie vuote se assenti).
     const state = migrateStateToSchema4(base)
+    if (validPulzPreferences(raw.pulzPreferences)) state.pulzPreferences = raw.pulzPreferences
+    if (validLabRecords(raw.pulzLabRecords)) state.pulzLabRecords = raw.pulzLabRecords
     if (validGymFoodDiary(raw.gymFoodDiary)) state.gymFoodDiary = raw.gymFoodDiary
     if (validGymLog(raw.gymLog)) state.gymLog = raw.gymLog
     if (validHealthHistory(raw.healthHistory)) state.healthHistory = raw.healthHistory.sort((a,b) => b.date.localeCompare(a.date))

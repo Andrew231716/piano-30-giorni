@@ -1,3 +1,4 @@
+import { PulzPersonalSettings, PulzLabs } from '../components/program/PulzAdvanced'
 import { GymFoodImport } from '../components/program/GymFood'
 import { HealthImport } from '../components/program/AppleHealth'
 import { useRef, useState } from 'react'
@@ -96,6 +97,8 @@ export function Profile() {
           </div>
         ) : null}
       </header>
+      <PulzPersonalSettings />
+      <PulzLabs />
       <HealthImport />
       <GymFoodImport />
 
