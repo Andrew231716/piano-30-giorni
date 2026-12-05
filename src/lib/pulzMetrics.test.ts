@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest'
-import {sleepBalance,correlation,recoveryReference} from './pulzMetrics'
+import {sleepBalance,correlation,recoveryReference,dailyIndices,subjectiveTrainingLoad} from './pulzMetrics'
 import {createDefaultState,exportStateJson,importBackupJson} from './storage'
 import {defaults} from './pulzPersonal'
 it('conta solo notti disponibili, senza considerare assenze come zero',()=>{
@@ -18,4 +18,9 @@ it('conserva preferenze e archivio esami nel backup',()=>{
  const result=importBackupJson(exportStateJson(state))
  expect(result.ok&&result.state.pulzLabRecords).toEqual(state.pulzLabRecords)
  expect(result.ok&&result.state.pulzPreferences).toEqual(defaults)
+})
+
+it('indice comparativo assente senza storico e carico percepito senza durata',()=>{
+ expect(dailyIndices([{date:'2026-12-05',nightMinutes:480,sources:['test']}],'2026-12-05',480).comparison).toBeNull()
+ expect(subjectiveTrainingLoad(createDefaultState(),[],'2026-12-05').every(x=>x.value===null)).toBe(true)
 })

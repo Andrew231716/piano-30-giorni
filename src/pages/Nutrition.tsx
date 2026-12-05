@@ -1,3 +1,4 @@
+import { GymFoodDaily } from '../components/program/GymFoodNative'
 import { GymFoodRecipes } from '../components/program/GymFood'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { DayMealsPanel } from '../components/program/DayMealsPanel'
@@ -138,6 +139,7 @@ export function Nutrition() {
         </p>
       </header>
 
+      <section className="panel"><h2>Diario libero PULZ</h2><GymFoodDaily /></section>
       <div
         className="pw-section-tabs"
         role="tablist"

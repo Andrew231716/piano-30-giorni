@@ -75,3 +75,17 @@
 [data-pulz-theme=dark] .bottom-nav button.active{color:#a7d6ff!important}
 [data-pulz-theme=dark] .btn-primary{background:#315c7e;color:#fff}
 [data-pulz-theme=dark] input,[data-pulz-theme=dark] select,[data-pulz-theme=dark] textarea{background:#202d3f;color:#f2f5fb}
+
+.pz-quick-nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0 7px;scrollbar-width:thin}
+.pz-quick-nav button{flex:0 0 auto;width:auto;margin:0}
+.pz-card[id]{scroll-margin-top:16px}
+.pz-week-chart{height:110px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin:12px 0 24px}
+.pz-week-chart>div{background:#263142;border-radius:6px;position:relative;display:flex;align-items:flex-end;justify-content:center}
+.pz-week-chart>div>span{display:block;width:75%;background:#83b8fa;border-radius:5px}
+.pz-week-chart small{position:absolute;bottom:-20px;color:#b8c5d5}
+.pz-chat-user{background:#324763;border-radius:13px 13px 0 13px;padding:10px;margin:8px 0 3px 20px;overflow-wrap:anywhere}
+.pz-card input{width:100%;min-width:0;background:#253246;color:#fff;border:1px solid #53627a;border-radius:10px;padding:9px}
+.pz-controls>label{flex:1 1 70px;min-width:65px;font-size:.78rem}
+.pz-card .field{margin-top:8px;color:inherit}
+[data-pulz-theme=light] .pz-chat-user{color:#fff}
+[data-pulz-theme=light] .pz-week-chart small,[data-pulz-theme=light] .pz-axis,[data-pulz-theme=light] .pz-data-list li{color:#465a76}

@@ -4,6 +4,7 @@ import { addDays, formatItalianDate, parseLocalDate, todayIso } from '../../lib/
 import { emptyGymFoodDay, upsertGymFoodDay, type GymFoodActivity, type GymFoodDay } from '../../lib/gymFoodDiary'
 import { saveState } from '../../lib/storage'
 import { gymFoodMeals } from '../../content/gymFoodMeals'
+import { FoodSmartAssist, type FoodDraftPatch } from './FoodSmartAssist'
 import { listSelectableMeals } from '../../content/mealCatalog'
 import { journalInsight } from '../../lib/wellbeing'
 
@@ -22,13 +23,19 @@ function useDiary() {
   return { state, update, message }
 }
 
-export function GymFoodDaily() {
+export function GymFoodDaily({defaultOpen=false}:{defaultOpen?:boolean}={}) {
   const { state, update, message } = useDiary()
   const [date, setDate] = useState(todayIso)
   const [recipe, setRecipe] = useState(gymFoodMeals[0].id)
   const catalog=listSelectableMeals(state.userRecipeLibrary)
   const [search,setSearch]=useState('')
-  const [manual,setManual]=useState({name:'',calories:'',protein:'',carbs:'',fat:''})
+  const blankMeal=()=>({name:'',calories:'',protein:'',carbs:'',fat:'',fiberG:'',sugarG:'',saltG:'',calciumMg:'',ironMg:'',potassiumMg:'',vitaminCMg:''})
+  const [manual,setManual]=useState(blankMeal)
+  const [smart,setSmart]=useState(false)
+  const [suggestion,setSuggestion]=useState<FoodDraftPatch|null>(null)
+  const [portion,setPortion]=useState('100')
+  const [sourceNote,setSourceNote]=useState('')
+  const extraFields=[['fiberG','Fibre (g)'],['sugarG','Zuccheri (g)'],['saltG','Sale (g)'],['calciumMg','Calcio (mg)'],['ironMg','Ferro (mg)'],['potassiumMg','Potassio (mg)'],['vitaminCMg','Vitamina C (mg)']] as const
   const [slot, setSlot] = useState('Pranzo')
   const day = state.gymFoodDiary?.find(d => d.date === date) ?? emptyGymFoodDay(date)
   const consumed = day.meals.filter(m => m.checked)
@@ -39,10 +46,11 @@ export function GymFoodDaily() {
     if (!m) return
     update(date, { meals: [...day.meals, { name: m.name, slot, checked: false, calories: m.macros.kcal, protein: m.macros.proteinG, carbs: m.macros.carbsG, fat: m.macros.fatG }] })
   }
-  return <details>
+  return <details open={defaultOpen||undefined}>
     <summary>Diario personale · pasti, acqua e passi</summary>
     <label className="field">Data diario Gym &amp; Food<input type="date" value={date} max={todayIso()} onChange={e => { if (e.target.value && e.target.value <= todayIso()) setDate(e.target.value) }} /></label>
     <p>{calories} kcal registrate {macrosKnown && <>· P {consumed.reduce((s,m)=>s+(m.protein ?? 0),0).toFixed(1)} g · C {consumed.reduce((s,m)=>s+(m.carbs ?? 0),0).toFixed(1)} g · G {consumed.reduce((s,m)=>s+(m.fat ?? 0),0).toFixed(1)} g</>}</p>
+    {consumed.length>0&&<details><summary>Nutrienti aggiuntivi</summary><ul>{extraFields.map(([key,label])=><li key={key}>{label}: {consumed.every(m=>m[key]!==undefined)?consumed.reduce((s,m)=>s+(m[key]??0),0).toFixed(1):'Dati incompleti'}</li>)}</ul><p className="muted tiny">I valori mancanti non sono considerati zero.</p></details>}
     <p className="muted tiny">Riepilogo dei soli pasti del diario Gym &amp; Food; non si somma automaticamente al piano 30 giorni per evitare doppi conteggi.</p>
     <div className="night-times">
       <label>Acqua (bicchieri)<input type="number" min="0" max="100" step="1" value={day.water} onChange={e=>{ const n=Number(e.target.value); if (Number.isInteger(n) && n>=0 && n<=100) update(date,{water:n}) }}/></label>
@@ -57,10 +65,13 @@ export function GymFoodDaily() {
     <label className="field">Ricetta del diario<select value={recipe} onChange={e=>setRecipe(e.target.value)}>{catalog.filter(m=>m.id===recipe||m.name.toLocaleLowerCase('it').includes(search.toLocaleLowerCase('it'))).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
     <label className="field">Momento del pasto<select value={slot} onChange={e=>setSlot(e.target.value)}>{['Colazione','Spuntino','Pranzo','Merenda','Cena'].map(s=><option key={s}>{s}</option>)}</select></label>
     <button className="btn btn-primary" type="button" onClick={addMeal}>Aggiungi pasto al diario</button>
-    <details><summary>Inserimento manuale da etichetta</summary><form onSubmit={e=>{e.preventDefault();const kcal=Number(manual.calories);const nums=[manual.protein,manual.carbs,manual.fat].map(v=>v.trim()?Number(v):undefined);if(!manual.name.trim()||!manual.calories.trim()||!Number.isFinite(kcal)||kcal<0||nums.some(v=>v!==undefined&&(!Number.isFinite(v)||v<0)))return;if(update(date,{meals:[...day.meals,{name:manual.name.trim(),slot,calories:kcal,protein:nums[0],carbs:nums[1],fat:nums[2],checked:false}]}))setManual({name:'',calories:'',protein:'',carbs:'',fat:''})}}>
+    <button type="button" className="btn btn-secondary" onClick={()=>setSmart(v=>!v)}>{smart?'Chiudi assistente alimenti':'Cerca alimento, barcode o foto'}</button>
+    {smart&&<FoodSmartAssist mode="food" compact onApply={patch=>{setSuggestion(patch);setPortion('100')}}/>}
+    {smart&&suggestion&&<div className="panel"><p>{suggestion.name} · {suggestion.nutritionBasis==='per_100ml'?'per 100 ml':'per 100 g'}</p><p className="muted tiny">{suggestion.description}</p><label className="field">Porzione ({suggestion.nutritionBasis==='per_100ml'?'ml':'g'})<input type="number" min="1" max="10000" value={portion} onChange={e=>setPortion(e.target.value)}/></label><button type="button" className="btn btn-primary" onClick={()=>{const n=Number(portion);if(!Number.isFinite(n)||n<=0||n>10000||suggestion.nutritionBasis==='unknown')return;const scale=(v:string)=>String(Math.round(Number(v)*n/10)/10);setManual({...blankMeal(),name:suggestion.name,calories:scale(suggestion.caloriesPer100g),protein:scale(suggestion.proteinPer100g),carbs:scale(suggestion.carbsPer100g),fat:scale(suggestion.fatPer100g)});setSourceNote(suggestion.description.slice(0,1000));setSmart(false);setSuggestion(null)}}>Precompila valori porzione</button></div>}
+    <details open={sourceNote?true:undefined}><summary>Inserimento manuale da etichetta</summary>{sourceNote&&<p className="muted tiny">{sourceNote} · verifica prima di aggiungere.</p>}<form onSubmit={e=>{e.preventDefault();const kcal=Number(manual.calories);const nums=[manual.protein,manual.carbs,manual.fat].map(v=>v.trim()?Number(v):undefined);if(!manual.name.trim()||!manual.calories.trim()||!Number.isFinite(kcal)||kcal<0||nums.some(v=>v!==undefined&&(!Number.isFinite(v)||v<0)))return;if(update(date,{meals:[...day.meals,{name:manual.name.trim(),slot,calories:kcal,protein:nums[0],carbs:nums[1],fat:nums[2],checked:false,sourceNote:sourceNote||undefined,...Object.fromEntries(extraFields.filter(([k])=>manual[k].trim()).map(([k])=>[k,Number(manual[k])]))}]})){setManual(blankMeal());setSourceNote('')}}}>
     <label className="field">Nome alimento o pasto<input required maxLength={150} value={manual.name} onChange={e=>setManual({...manual,name:e.target.value})}/></label>
     {([['calories','Calorie porzione (kcal)'],['protein','Proteine (g)'],['carbs','Carboidrati (g)'],['fat','Grassi (g)']] as const).map(([k,label])=><label className="field" key={k}>{label}<input type="number" step="any" min="0" max="20000" required={k==='calories'} value={manual[k]} onChange={e=>setManual({...manual,[k]:e.target.value})}/></label>)}
-    <button className="btn btn-primary" type="submit">Aggiungi pasto manuale</button></form></details>
+    <details><summary>Fibre, zuccheri e micronutrienti</summary>{extraFields.map(([k,label])=><label className="field" key={k}>{label}<input type="number" min="0" max="20000" step="any" value={manual[k]} onChange={e=>setManual({...manual,[k]:e.target.value})}/></label>)}</details><button className="btn btn-primary" type="submit">Aggiungi pasto manuale</button></form></details>
     {message && <p role="status">{message}</p>}
   </details>
 }

@@ -53,3 +53,29 @@ export function muscleActivity(state:AppState,date:string){
   return {label,sets:sets.length,last:sets.map(s=>s.date).sort().at(-1)}
  })
 }
+
+// A descriptive rank, not a medical or readiness prediction. Historical records only.
+function rank(value:number|undefined,history:number[],reverse=false){
+ if(value===undefined||history.length<14)return null
+ const fraction=history.reduce((s,n)=>s+(n === value ? 0.5 : reverse ? (n > value ? 1 : 0) : (n < value ? 1 : 0)),0)/history.length
+ return Math.round(fraction*100)
+}
+export function dailyIndices(days:HealthDay[],date:string,goal:number){
+ const current=days.find(d=>d.date===date)
+ const pastValues=(metric:'hrvMs'|'restingBpm')=>metricWindow(days,addDays(date,-1),metric,28).flatMap(p=>p.value===undefined?[]:[p.value])
+ const hrvRank=rank(current?.hrvMs,pastValues('hrvMs'))
+ const pulseRank=rank(current?.restingBpm,pastValues('restingBpm'),true)
+ const sleep=progressPercent(current?.nightMinutes,goal)
+ const comparison=hrvRank===null||pulseRank===null||sleep===null?null:Math.round((hrvRank+pulseRank+sleep)/3)
+ return {hrvRank,pulseRank,sleep,comparison}
+}
+export function subjectiveTrainingLoad(state:AppState,days:HealthDay[],date:string){
+ const past=addDays(date,-6)
+ const journal=Object.assign({},...state.cycleArchives.map(c=>c.program?.wellbeingByDate??{}),state.program.wellbeingByDate) as typeof state.program.wellbeingByDate
+ return Array.from({length:7},(_,i)=>{
+ const day=addDays(past,i)
+ const effort=journal[day]?.exertion
+ const duration=state.gymFoodDiary?.find(d=>d.date===day)?.actualMinutes??days.find(d=>d.date===day)?.workoutMinutes
+ return {date:day,value:effort===undefined||duration===undefined?null:effort*duration}
+ })
+}

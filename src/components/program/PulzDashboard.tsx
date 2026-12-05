@@ -1,4 +1,5 @@
 import { PulzAdvanced } from './PulzAdvanced'
+import { dailyIndices,progressPercent } from '../../lib/pulzMetrics'
 import { defaults } from '../../lib/pulzPersonal'
 import { useState } from 'react'
 import { Activity, ArrowLeft, ArrowRight, BatteryCharging, CalendarDays, Dumbbell, HeartPulse, Moon, Utensils, Waves } from 'lucide-react'
@@ -48,19 +49,23 @@ export function PulzDashboard() {
  const d=dailySnapshot(state,days,date)
  const strength=strengthSummary(state,date)
  const source=d.health?'Apple Salute':'Nessun dato'
+ const prefs=state.pulzPreferences??defaults
+ const indices=dailyIndices(days,date,prefs.sleepGoalMinutes)
+ const activity=progressPercent(d.health?.exerciseMinutes,prefs.exerciseGoalMinutes)
  return <div className="pz-dashboard">
- <section className="pz-card pz-overview">
+ <section className="pz-card pz-overview" id="pulz-overview">
    <div className="pz-heading"><div><p className="pz-kicker">PULZ / OVERVIEW</p><h2>{date===todayIso()?'La tua giornata':formatItalianDateLong(date)}</h2></div><div className="pz-date-nav">
    <button type="button" aria-label="Giorno precedente" onClick={()=>setDate(addDays(date,-1))}><ArrowLeft size={18}/></button><button type="button" aria-label="Torna a oggi" onClick={()=>setDate(todayIso())}>Oggi</button><button type="button" aria-label="Giorno successivo" disabled={date>=todayIso()} onClick={()=>setDate(addDays(date,1))}><ArrowRight size={18}/></button></div></div>
    <p className="pz-sub">{formatItalianDateLong(date)}</p>
    <div className="pz-rings">
-   <Ring label="Sforzo" value={d.strain} max={5} display={d.strain===undefined?'—':d.strain+'/5'} source="Percepito" color="#f4ad62" onClick={()=>setDetails('strain')}/>
-   <Ring label="Recupero" value={d.recovery} max={5} display={d.recovery===undefined?'—':d.recovery+'/5'} source="Percepito" color="#6ee7a4" onClick={()=>setDetails('recovery')}/>
-   <Ring label="Sonno" value={d.sleep} max={(state.pulzPreferences??defaults).sleepGoalMinutes} display={duration(d.sleep)} source={d.sleep===undefined?'Nessun dato':'Obiettivo personale'} color="#90a5fa" onClick={()=>setDetails('sleep')}/>
+   <Ring label="Attività" value={activity??undefined} max={100} display={activity===null?'—':activity+'%'} source="Obiettivo esercizio" color="#f4ad62" onClick={()=>setDetails('strain')}/>
+   <Ring label="Recupero" value={indices.comparison??undefined} max={100} display={indices.comparison===null?'—':indices.comparison+'%'} source="Indice sperimentale" color="#6ee7a4" onClick={()=>setDetails('recovery')}/>
+   <Ring label="Sonno" value={indices.sleep??undefined} max={100} display={indices.sleep===null?'—':indices.sleep+'%'} source="Durata su obiettivo" color="#90a5fa" onClick={()=>setDetails('sleep')}/>
    </div>
-   <p className="pz-sub">Sforzo e recupero sono valutazioni personali, non indici fisiologici. Il cerchio sonno confronta la durata con il tuo obiettivo modificabile in Profilo.</p>
+   <p className="pz-sub">Attività e sonno mostrano il raggiungimento degli obiettivi; recupero è un indice comparativo sperimentale non clinico. Le valutazioni percepite restano nel diario.</p>
    <button type="button" className="pz-action" onClick={()=>setJournal(true)}>Compila diario del giorno</button>
  </section>
+ <nav className="pz-quick-nav" aria-label="Sezioni dashboard PULZ">{[['pulz-sleep-goals','Sonno'],['pulz-recovery','Recupero'],['pulz-fitness','Fitness'],['pulz-energy','Energia'],['pulz-coach','Coach']].map(([id,label])=><button type="button" className="pz-action" key={id} onClick={()=>document.getElementById(id)?.scrollIntoView({block:'start',behavior:'smooth'})}>{label}</button>)}</nav>
  <div className="pz-two">
   <MetricTile label="Energia" value={format(d.energy)} unit="/5" detail="Autovalutazione" icon={BatteryCharging}/>
   <MetricTile label="Stress" value={format(d.stress)} unit="/5" detail="Autovalutazione" icon={Waves}/>
@@ -83,8 +88,8 @@ export function PulzDashboard() {
  <PulzCoach state={state} date={date} days={days}/>
  <Timeline state={state} date={date} days={days}/>
  <Modal open={journal} title="Diario personale PULZ" onClose={()=>setJournal(false)}><WellbeingPanel date={date}/></Modal>
- <Modal open={details!==null} title={details==='sleep'?'Sonno notturno':details==='recovery'?'Recupero percepito':'Sforzo percepito'} onClose={()=>setDetails(null)}>
- {details==='sleep'?<><p>Durata registrata: {duration(d.sleep)}. Le fasi disponibili sono nella scheda Sonno. PULZ non calcola un punteggio di qualità fisiologico senza dati sufficienti.</p><button className="btn btn-primary" type="button" onClick={()=>{setDetails(null);setTab('progressi')}}>Vedi storico</button></>:<><p>Valutazione personale su scala da 1 a 5. Non è un punteggio fisiologico.</p><WellbeingPanel date={date}/></>}
+ <Modal open={details!==null} title={details==='sleep'?'Sonno notturno':details==='recovery'?'Indice comparativo di recupero':'Attività e sforzo'} onClose={()=>setDetails(null)}>
+ {details==='sleep'?<><p>Durata registrata: {duration(d.sleep)}. Le fasi disponibili sono nella scheda Sonno. PULZ non calcola un punteggio di qualità fisiologico senza dati sufficienti.</p><button className="btn btn-primary" type="button" onClick={()=>{setDetails(null);setTab('progressi')}}>Vedi storico</button></>:<><p>{details==='recovery'?'Indice sperimentale: '+(indices.comparison??'dati insufficienti')+'. Non è un punteggio fisiologico.':'Obiettivo esercizio: '+(activity??'dati insufficienti')+'%. Lo sforzo percepito si registra qui sotto.'}</p><WellbeingPanel date={date}/></>}
  </Modal>
  </div>
 }
@@ -108,6 +113,8 @@ export function PulzHealthTrends(){
 
 function PulzCoach({state,date,days}:{state:AppState;date:string;days:HealthDay[]}){
  const [topic,setTopic]=useState<'sleep'|'recovery'|'strength'|'food'>('sleep')
+ const [question,setQuestion]=useState('')
+ const [chat,setChat]=useState<{question:string;answer:string}[]>([])
  const d=dailySnapshot(state,days,date)
  const strength=strengthSummary(state,date)
  const baseline=personalBaseline(days,date,'nightMinutes')
@@ -117,5 +124,11 @@ function PulzCoach({state,date,days}:{state:AppState;date:string;days:HealthDay[
   strength:'Nella settimana: '+strength.days+' giorni con serie, '+strength.sets+' serie, '+format(strength.volume)+' kg di volume registrato. Il volume non equivale a carico cardiovascolare.',
   food:d.calories===undefined?'Nessun pasto consumato registrato nel diario Gym & Food.':'Diario Gym & Food: '+format(d.calories)+' kcal registrate. Il totale non comprende i pasti segnati nel percorso 30 giorni.'
  }
- return <section className="pz-card"><div className="pz-heading"><h2>PULZ Coach</h2><Activity size={18}/></div><p className="pz-sub">Analisi locale · gratuita · basata sui dati disponibili</p><div className="pz-topic-list">{([['sleep','Come ho dormito?'],['recovery','Come sto recuperando?'],['strength','Come procede la palestra?'],['food','Cosa ho registrato oggi?']] as const).map(([id,label])=><button type="button" className="pz-action" key={id} aria-pressed={topic===id} onClick={()=>setTopic(id)}>{label}</button>)}</div><p className="pz-coach-answer" aria-live="polite">{messages[topic]}</p><p className="pz-sub">Risposte predefinite calcolate localmente, non un modello AI né indicazioni cliniche.</p></section>
+ function ask(){
+ const q=question.trim();if(!q)return
+ const lower=q.toLocaleLowerCase('it')
+ const key=/sonn|dorm|notte/.test(lower)?'sleep':/recuper|hrv|stress|battit/.test(lower)?'recovery':/palestr|serie|allen|forza/.test(lower)?'strength':/past|calori|aliment|cibo/.test(lower)?'food':null
+ setChat(old=>[...old,{question:q,answer:key?messages[key]:'Posso riepilogare sonno, recupero, palestra e alimentazione per il giorno selezionato. Riformula la domanda su uno di questi temi.'}].slice(-20));setQuestion('')
+ }
+ return <section className="pz-card" id="pulz-coach"><div className="pz-heading"><h2>PULZ Coach</h2><Activity size={18}/></div><p className="pz-sub">Analisi locale · gratuita · basata sui dati disponibili</p><div className="pz-topic-list">{([['sleep','Come ho dormito?'],['recovery','Come sto recuperando?'],['strength','Come procede la palestra?'],['food','Cosa ho registrato oggi?']] as const).map(([id,label])=><button type="button" className="pz-action" key={id} aria-pressed={topic===id} onClick={()=>setTopic(id)}>{label}</button>)}</div><p className="pz-coach-answer" aria-live="polite">{messages[topic]}</p><div className="pz-chat" aria-live="polite">{chat.map((m,i)=><div key={i}><p className="pz-chat-user">{m.question}</p><p className="pz-coach-answer">{m.answer}</p></div>)}</div><form onSubmit={e=>{e.preventDefault();ask()}}><label className="field">Domanda al coach<input maxLength={300} value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Come ho dormito?"/></label><button type="submit" className="pz-action" disabled={!question.trim()}>Invia domanda</button></form><p className="pz-sub">Motore locale a regole, non un modello AI. Nessun dato trasmesso e nessuna indicazione clinica.</p></section>
 }
