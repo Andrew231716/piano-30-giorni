@@ -1,6 +1,7 @@
 @import './styles/tokens.css';
 @import './styles/motion.css';
 @import './styles/ui.css';
+@import './styles/pulz.css';
 
 *,
 *::before,

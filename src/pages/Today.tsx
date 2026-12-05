@@ -1,3 +1,4 @@
+import { PulzDashboard } from '../components/program/PulzDashboard'
 import { GymFoodHub } from '../components/program/GymFood'
 import { HealthSummary } from '../components/program/AppleHealth'
 import { useState } from 'react'
@@ -116,6 +117,7 @@ export function Today() {
         <ProgressBar value={progress} label="Avanzamento ciclo" valueLabel={`${progress}%`} />
       </header>
 
+      <PulzDashboard />
       <WellbeingOverview date={today} />
       <HealthSummary />
       <GymFoodHub />
