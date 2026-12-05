@@ -1,3 +1,4 @@
+import {nutritionCoverage} from '../../lib/pulzAnalytics'
 import { useState } from 'react'
 import { useAppState } from '../../context/AppStateContext'
 import { addDays, formatItalianDate, parseLocalDate, todayIso } from '../../lib/dates'
@@ -43,6 +44,7 @@ export function GymFoodDaily({defaultOpen=false}:{defaultOpen?:boolean}={}) {
   const day = state.gymFoodDiary?.find(d => d.date === date) ?? emptyGymFoodDay(date)
   const consumed = day.meals.filter(m => m.checked)
   const calories = consumed.reduce((sum,m) => sum + m.calories,0)
+  const coverage=nutritionCoverage(day.meals)
   const macrosKnown = consumed.length > 0 && consumed.every(m => m.protein !== undefined && m.carbs !== undefined && m.fat !== undefined)
   function addMeal() {
     const m = catalog.find(r => r.id === recipe)
@@ -55,6 +57,7 @@ export function GymFoodDaily({defaultOpen=false}:{defaultOpen?:boolean}={}) {
     <label className="field">Data diario Gym &amp; Food<input type="date" value={date} max={todayIso()} onChange={e => { if (e.target.value && e.target.value <= todayIso()) setDate(e.target.value) }} /></label>
     <div className="metric-row"><div className="metric"><div className="label">Energia registrata</div><div className="value">{consumed.length?Number(calories.toFixed(1))+' kcal':'—'}</div><p className="muted tiny">Obiettivo: {state.profile.calorieTargetKcal} kcal</p>{consumed.length>0&&<progress aria-label="Energia rispetto all’obiettivo" max={Math.max(1,state.profile.calorieTargetKcal)} value={Math.min(calories,state.profile.calorieTargetKcal)}/>}</div><div className="metric"><div className="label">Pasti consumati</div><div className="value">{consumed.length}</div><p className="muted tiny">{day.meals.length-consumed.length} da confermare</p></div></div>
     <p>{Number(calories.toFixed(1))} kcal registrate {macrosKnown && <>· P {consumed.reduce((s,m)=>s+(m.protein ?? 0),0).toFixed(1)} g · C {consumed.reduce((s,m)=>s+(m.carbs ?? 0),0).toFixed(1)} g · G {consumed.reduce((s,m)=>s+(m.fat ?? 0),0).toFixed(1)} g</>}</p>
+    <div className="metric"><div className="label">Completezza dati nutrizionali</div><div className="value">{coverage.score===null?'—':coverage.score+'%'}</div><p className="muted tiny">{coverage.complete}/{coverage.total} nutrienti noti per tutti i pasti consumati. Non è un giudizio di qualità della dieta.</p></div>
     {macrosKnown&&<div className="pz-macro-goals">{([['Proteine','protein',state.profile.proteinTargetG],['Carboidrati','carbs',state.profile.carbsTargetG],['Grassi','fat',state.profile.fatTargetG]] as const).map(([label,key,target])=>{const amount=consumed.reduce((s,m)=>s+(m[key]??0),0);return <div key={key}><b>{label}</b><span>{amount.toFixed(1)} / {target} g</span><progress aria-label={label} max={Math.max(1,target)} value={Math.min(amount,target)}/></div>})}</div>}
     {consumed.length>0&&<details><summary>Nutrienti aggiuntivi</summary><ul>{extraFields.map(([key,label])=><li key={key}>{label}: {consumed.every(m=>m[key]!==undefined)?consumed.reduce((s,m)=>s+(m[key]??0),0).toFixed(1):'Dati incompleti'}</li>)}</ul><p className="muted tiny">I valori mancanti non sono considerati zero.</p></details>}
     <p className="muted tiny">Riepilogo dei pasti del diario effettivamente consumati. Le registrazioni storiche restano separate per evitare doppi conteggi.</p>

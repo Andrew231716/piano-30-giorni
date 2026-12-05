@@ -1,3 +1,4 @@
+import {SleepRoutineCard,CardiacAndEnergy,MuscleMap,HabitInsights} from './PulzDeepDive'
 import { wellbeingHistory } from '../../lib/wellbeing'
 import {useState} from 'react'
 import {Activity,CalendarDays,HeartPulse,Moon,Dumbbell,FlaskConical} from 'lucide-react'
@@ -33,6 +34,7 @@ export function PulzAdvanced({state,days,date}:{state:AppState;days:HealthDay[];
  <Bar label="Obiettivo sonno" value={sleep.attainment} detail={duration(sleep.current)+' / '+duration(prefs.sleepGoalMinutes)}/>
  <div className="pz-two"><article className="pz-metric"><span className="pz-sub">Minuti sotto l’obiettivo · 7 notti</span><strong>{duration(sleep.shortfall)}</strong><small>{sleep.nights}/7 notti disponibili</small></article><article className="pz-metric"><span className="pz-sub">Riferimento personale</span><strong>{duration(prefs.sleepGoalMinutes)}</strong><small>Modificabile in Profilo</small></article></div>
  <p className="pz-sub">Somma dei minuti sotto l’obiettivo nelle sole notti registrate; non è una misura clinica del debito di sonno o della qualità.</p></section>
+ <SleepRoutineCard state={state} days={days} date={date}/>
  <section className="pz-card" id="pulz-recovery"><div className="pz-heading"><h2>Recupero · confronto personale</h2><HeartPulse size={18}/></div><div className="pz-two">
  <article className="pz-metric"><span className="pz-sub">HRV rispetto alla media</span><strong>{percent(r.hrvChange)}</strong><small>{r.hrvCount} misure precedenti</small></article>
  <article className="pz-metric"><span className="pz-sub">Battito a riposo vs media</span><strong>{percent(r.pulseChange)}</strong><small>{r.pulseCount} misure precedenti</small></article></div>
@@ -50,12 +52,14 @@ export function PulzAdvanced({state,days,date}:{state:AppState;days:HealthDay[];
  <PulzActivityDetails key={date} date={date}/>
  {zone&&<div>{zone.map((n,i)=><Bar key={i} label={'Zona '+(i+1)} value={zone.reduce((s,v)=>s+v,0)?Math.round(n/zone.reduce((s,v)=>s+v,0)*100):0} detail={n+' min riportati manualmente'}/>)}</div>}
  </section>
+ <CardiacAndEnergy state={state} days={days} date={date}/><MuscleMap state={state} date={date}/>
  <section className="pz-card"><div className="pz-heading"><h2>Gruppi muscolari · ultimi 7 giorni</h2><Dumbbell size={18}/></div>
  {muscles.map(m=><div className="pz-baseline" key={m.label}><span>{m.label}</span><strong>{m.sets} serie</strong><small>{m.last?'Ultima registrazione: '+formatItalianDate(m.last):'Nessuna serie riconosciuta'}</small></div>)}
  <p className="pz-sub">Classificazione indicativa degli esercizi registrati; non misura il recupero del muscolo.</p></section>
  <section className="pz-card"><div className="pz-heading"><h2>Relazioni fra abitudini e salute</h2><Activity size={18}/></div>
  {correlations.map(c=><div className="pz-baseline" key={c.label}><span>{c.label}</span><strong>{c.value===null?'—':c.value.toFixed(2)}</strong><small>{c.count} giorni abbinati · minimo 14</small></div>)}
  <p className="pz-sub">Correlazione descrittiva di Pearson su massimo 90 giorni; da −1 a +1. Non dimostra causalità.</p></section>
+ <HabitInsights state={state} days={days} date={date}/>
  </>
 }
 

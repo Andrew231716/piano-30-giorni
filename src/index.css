@@ -1196,3 +1196,19 @@ body{background:#092723}
 .pz-habit-row{border-bottom:1px solid var(--line);padding:8px 0}
 .pz-habit-row button[aria-pressed=true]{background:var(--forest);color:var(--ivory);font-weight:700}
 .pz-custom-list button{min-width:40px}
+
+.pz-metric-button{text-align:left;font:inherit;width:100%;cursor:pointer}
+.pz-metric-button:focus-visible,.pz-calendar button:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
+.pz-anatomy{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:12px}
+.pz-anatomy svg{width:100%;max-width:350px;height:auto;color:var(--ink)}
+.pz-muscle-controls{display:grid;gap:5px}
+.pz-muscle-controls button{font-size:.77rem;white-space:normal;min-height:36px}
+.pz-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.pz-calendar>span{font-size:.7rem;color:var(--muted)}
+.pz-calendar button{font:inherit;min-width:0;min-height:45px;padding:4px 0;border-radius:10px;border:1px solid var(--line);background:var(--mist);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pz-calendar button>span{font-size:.67rem;color:var(--sage-text);min-height:10px;letter-spacing:1px}
+.pz-calendar button[aria-pressed=true]{border:2px solid var(--forest);font-weight:750}
+.pz-calendar button.outside,.pz-calendar button:disabled{opacity:.42}
+.pz-detail{display:grid;gap:12px;margin:12px 0;min-width:0}
+.pz-detail .btn-row button[aria-pressed=true]{background:var(--forest);color:var(--ivory)}
+@media(max-width:360px){.pz-anatomy{grid-template-columns:1fr}.pz-anatomy svg{max-width:210px;margin:auto}.pz-muscle-controls{grid-template-columns:1fr 1fr}.pz-calendar{gap:2px}}
