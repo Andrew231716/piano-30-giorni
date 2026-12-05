@@ -136,7 +136,8 @@ test.describe('Sprint 5 visual QA screenshots', () => {
       path: join(OUT, '10-program-empty.png'),
       fullPage: true,
     })
-    await page.getByRole('button', { name: 'Duplica built-in' }).click()
+    await page.getByRole('button', { name: 'Nuovo vuoto' }).click()
+    await page.getByRole('dialog',{name:'Nuovo programma di allenamento'}).getByRole('button',{name:'Crea',exact:true}).click()
     await expect(page.getByRole('dialog', { name: /Organizza:/ })).toBeVisible()
     await page.screenshot({
       path: join(OUT, '11-program-editor.png'),

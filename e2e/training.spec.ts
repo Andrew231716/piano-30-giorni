@@ -1,3 +1,4 @@
+import {duplicateBuiltinWorkoutPlan} from '../src/lib/personalization/customPrograms'
 import { expect, test } from '@playwright/test'
 import {
   goToTab,
@@ -16,6 +17,7 @@ function programSeed() {
   profile.schemaVersion = 3
   return {
     ...state,
+    customPrograms:[{...duplicateBuiltinWorkoutPlan('Scheda test'),status:'active'}],
     program: {
       mealOverridesByDate: {},
       mealsCompletedByDate: {},
@@ -34,14 +36,14 @@ test.describe('Allenamento Premium Sprint 3', () => {
     await expect(
       page.getByRole('heading', { name: 'Allenamento', exact: true }),
     ).toBeVisible()
+    await page.getByRole('button',{name:'Apri sessione personale'}).click()
     await expect(page.getByText('Camminata tranquilla')).toBeVisible()
-    await expect(page.getByText('Non ancora eseguibili')).toBeVisible()
-    await expect(page.getByText('Bird dog controllato')).toBeVisible()
     await expect(
       page.getByRole('button', { name: 'Avvia sessione guidata' }),
     ).toBeVisible()
-    await page.getByRole('button', { name: 'Giorno successivo' }).click()
-    await expect(page.getByRole('heading', { name: /Giorno 2 di 30/ })).toBeVisible()
+    await page.getByLabel('Scegli sessione').selectOption('2')
+    await page.getByRole('button',{name:'Apri sessione personale'}).click()
+    await expect(page.getByRole('heading', { name: 'Sessione 2' })).toBeVisible()
     await expect(page.getByText('Alzarsi e sedersi dalla sedia')).toBeVisible()
   })
 
@@ -50,6 +52,7 @@ test.describe('Allenamento Premium Sprint 3', () => {
   }) => {
     await openApp(page, programSeed())
     await goToTab(page, 'Allenamento')
+    await page.getByRole('button',{name:'Apri sessione personale'}).click()
     await page.getByRole('button', { name: 'Avvia sessione guidata' }).click()
     await expect(
       page.getByRole('heading', { name: 'Sessione guidata' }),
@@ -76,6 +79,7 @@ test.describe('Allenamento Premium Sprint 3', () => {
 
     await page.reload()
     await goToTab(page, 'Allenamento')
+    await page.getByRole('button',{name:'Apri sessione personale'}).click()
     await expect(page.getByText(/Sessione registrata: completed/)).toBeVisible()
     const stored = await readStorage(page)
     const program = stored?.program as {

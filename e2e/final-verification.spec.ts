@@ -1,3 +1,4 @@
+import {duplicateBuiltinWorkoutPlan} from '../src/lib/personalization/customPrograms'
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -364,7 +365,7 @@ test.describe('Sprint 3.2 — verifica finale pre-merge', () => {
       userFoodLibrary: [],
       userRecipeLibrary: [],
       userExerciseLibrary: [],
-      customPrograms: [],
+      customPrograms: [duplicateBuiltinWorkoutPlan('Scheda test')],
       program: {
         mealOverridesByDate: {},
         mealsCompletedByDate: {},
@@ -384,27 +385,11 @@ test.describe('Sprint 3.2 — verifica finale pre-merge', () => {
     }
     await openApp(page, state)
 
-    await goToTab(page, 'Allenamento')
-    await expect(page.getByText(/Sessione registrata: completed/)).toBeVisible()
-    await expect(page.getByText(/lieve storico/)).toBeVisible()
-    await expect(
-      page.getByText(/non riscrive lo storico/i),
-    ).toBeVisible()
-
-    await page.getByRole('tab', { name: 'Programmi' }).click()
-    await page.getByRole('button', { name: 'Duplica built-in' }).click()
-    await page.getByRole('button', { name: 'Chiudi' }).click()
-    await page.getByRole('button', { name: 'Attiva' }).click()
-    await expect(page.getByText(/Programma attivato/)).toBeVisible()
-
-    await page.getByRole('tab', { name: 'Programma 30 giorni' }).click()
-    await expect(page.getByText(/Sessione registrata: completed/)).toBeVisible()
-    await expect(page.getByText(/lieve storico/)).toBeVisible()
-    await expect(page.getByText(/sotto built-in/)).toBeVisible()
-    await expect(
-      page.getByText(/non riscrive lo storico/i),
-    ).toBeVisible()
-
+    await goToTab(page,'Allenamento')
+    await page.getByRole('tab',{name:'Programmi'}).click()
+    await page.getByRole('button',{name:'Attiva',exact:true}).click()
+    await page.getByRole('tab',{name:'Registro'}).click()
+    await expect(page.getByRole('heading',{name:'Scheda personale attiva'})).toBeVisible()
     const stored = await readStorage(page)
     const sessions =
       (
@@ -424,12 +409,9 @@ test.describe('Sprint 3.2 — verifica finale pre-merge', () => {
     expect(sessions[0]?.notes).toBe('sotto built-in')
 
     await goToTab(page, 'Progressi')
-    await page.getByRole('button', { name: 'Report' }).click()
-    await expect(
-      page.getByText(/non viene riscritto quando cambi programma/i),
-    ).toBeVisible()
-    await expect(
-      page.getByText(/Sessioni attività completate:\s*1/),
-    ).toBeVisible()
+    await page.getByText('Archivio precedente · sola lettura',{exact:true}).click()
+    await page.getByText('Storico sedute',{exact:true}).click()
+    await expect(page.getByText('Fastidio registrato: lieve storico')).toBeVisible()
+    await expect(page.getByText('sotto built-in',{exact:true})).toBeVisible()
   })
 })

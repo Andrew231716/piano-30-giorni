@@ -56,7 +56,8 @@ async function flushProgramAutosaveFromPage(page: Page) {
 async function openProgramEditor(page: Page) {
   await goToTab(page, 'Allenamento')
   await page.getByRole('tab', { name: 'Programmi' }).click()
-  await page.getByRole('button', { name: 'Duplica built-in' }).click()
+  await page.getByRole('button', { name: 'Nuovo vuoto' }).click()
+    await page.getByRole('dialog',{name:'Nuovo programma di allenamento'}).getByRole('button',{name:'Crea',exact:true}).click()
   const dialog = page.getByRole('dialog', { name: /Organizza:/ })
   await expect(dialog).toBeVisible()
   await expect
