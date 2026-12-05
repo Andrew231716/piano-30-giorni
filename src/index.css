@@ -1212,3 +1212,63 @@ body{background:#092723}
 .pz-detail{display:grid;gap:12px;margin:12px 0;min-width:0}
 .pz-detail .btn-row button[aria-pressed=true]{background:var(--forest);color:var(--ivory)}
 @media(max-width:360px){.pz-anatomy{grid-template-columns:1fr}.pz-anatomy svg{max-width:210px;margin:auto}.pz-muscle-controls{grid-template-columns:1fr 1fr}.pz-calendar{gap:2px}}
+
+/* Theme contrast: CSS custom-property aliases are resolved where declared.
+   Rebind legacy aliases on the SAME theme scope as the underlying colors.
+   Otherwise the root's white surfaces survive inside dark PULZ. */
+.app-shell[data-pulz-theme]{
+ --teal:var(--forest);
+ --mint:var(--sage);
+ --mint-soft:var(--mist);
+ --paper:var(--ivory);
+ --paper-2:var(--ivory-deep);
+ --surface:var(--card);
+ --surface-solid:var(--card);
+ --shadow-soft:var(--shadow-sm);
+ --on-accent:#163d2c;
+ --chart-weight:#83d8c5;
+ --chart-waist:#f3b59f;
+}
+.app-shell[data-pulz-theme=light]{
+ --on-accent:#fff;
+ --chart-weight:#205e45;
+ --chart-waist:#9e4935;
+}
+/* Explicit pairs for both legacy and modern surfaces. */
+.app-shell :is(.metric,.check-item:not(.on),.day-cell:not(.completed):not(.partial),.day-picker-cell:not(.active),.list-plain li,.archive-item,.tabs-inline button:not(.active)){
+ background:var(--card);
+ color:var(--ink);
+ border-color:var(--line);
+}
+.app-shell .metric .value{color:var(--ink)}
+.app-shell :is(.metric .label,.metric .muted,.status-pill.not-started){color:var(--muted)}
+.app-shell :is(.status-pill.not-started,.pw-badge--neutral){background:var(--ivory-deep);color:var(--muted);border:1px solid var(--line)}
+.app-shell :is(.field input:not([type=checkbox]):not([type=radio]),.field select,.field textarea,.night-times input,.trend-controls select){
+ background:var(--card);color:var(--ink);border-color:var(--line-strong);
+}
+.app-shell :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea):not(.pz-card input):not(.pz-controls select){
+ background:var(--card);color:var(--ink);border-color:var(--line-strong);
+}
+.app-shell :is(input,textarea)::placeholder{color:var(--muted);opacity:1}
+.app-shell select option{color:var(--ink);background:var(--card)}
+.app-shell .check-item .box{border-color:var(--teal-mid)}
+.app-shell .check-item.on .box{background:var(--ok);border-color:var(--ok);color:var(--on-accent)}
+.app-shell :is(.tabs-inline button.active,.journal-scale button[aria-pressed=true],.trend-controls button[aria-pressed=true],.pz-detail .btn-row button[aria-pressed=true],.pz-habit-row button[aria-pressed=true]){
+ background:var(--forest);color:var(--on-accent);border-color:var(--forest)
+}
+.app-shell[data-pulz-theme=light] .check-item.on{background:#e5f2e7;border-color:#96b9a7;color:#19392d}
+.app-shell[data-pulz-theme=light] .check-item.on .box{background:#2f6f4e;color:white}
+.app-shell :is(.pw-card,.pw-library-card,.pw-program-card,.pw-expandable,.pw-swap-option,.food-smart-assist__result,.pw-session){color:var(--ink)}
+.app-shell .pz-card select{background:var(--pz-inner);color:var(--pz-text);border-color:var(--pz-edge);border-radius:10px;padding:8px;max-width:100%}
+.app-shell .pz-metric>small{color:var(--pz-muted)}
+.app-shell .pz-chart .pz-missing{background:transparent}
+.app-shell .pz-topic-list button[aria-pressed=true]{background:var(--pulz-gradient);color:#163d2c}
+.app-shell[data-pulz-theme=light] .pz-topic-list button[aria-pressed=true]{background:#205e45;color:white}
+.app-shell .pz-card .pz-action:disabled{opacity:.55}
+.app-shell :is(.pw-badge--neutral,.status-pill.not-started){color:var(--muted)}
+.app-shell .recharts-cartesian-axis-tick-value{fill:var(--muted)}
+.app-shell .recharts-cartesian-axis-line,.app-shell .recharts-cartesian-axis-tick-line{stroke:var(--line-strong)}
+.app-shell .recharts-default-tooltip{background-color:var(--card)!important;color:var(--ink)!important;border-color:var(--line-strong)!important;border-radius:12px}
+.app-shell :is(.recharts-tooltip-label,.recharts-tooltip-item){color:var(--ink)!important}
+.app-shell .daily-cover .muted{color:#d4e8cf}
+.hero-onboarding{background:var(--ivory);color:var(--ink)}

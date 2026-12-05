@@ -39,7 +39,7 @@ export function ProgressCharts({
           <div className="chart-wrap">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={sortedWeights}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(16,40,38,0.08)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
                 <XAxis
                   dataKey="date"
                   tickFormatter={(v) => formatItalianDate(String(v))}
@@ -47,13 +47,16 @@ export function ProgressCharts({
                 />
                 <YAxis domain={['auto', 'auto']} unit=" kg" width={48} fontSize={11} />
                 <Tooltip
+                  contentStyle={{backgroundColor:'var(--card)',color:'var(--ink)',borderColor:'var(--line-strong)',borderRadius:12}}
+                  labelStyle={{color:'var(--ink)'}}
+                  itemStyle={{color:'var(--ink)'}}
                   labelFormatter={(v) => formatItalianDate(String(v))}
                   formatter={(value) => [`${value} kg`, 'Peso']}
                 />
                 <Line
                   type="monotone"
                   dataKey="weightKg"
-                  stroke="#1f6b63"
+                  stroke="var(--chart-weight, #205e45)"
                   strokeWidth={2.5}
                   dot={{ r: 3 }}
                 />
@@ -92,7 +95,7 @@ export function ProgressCharts({
           <div className="chart-wrap">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={sortedWaists}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(16,40,38,0.08)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
                 <XAxis
                   dataKey="date"
                   tickFormatter={(v) => formatItalianDate(String(v))}
@@ -100,13 +103,16 @@ export function ProgressCharts({
                 />
                 <YAxis domain={['auto', 'auto']} unit=" cm" width={48} fontSize={11} />
                 <Tooltip
+                  contentStyle={{backgroundColor:'var(--card)',color:'var(--ink)',borderColor:'var(--line-strong)',borderRadius:12}}
+                  labelStyle={{color:'var(--ink)'}}
+                  itemStyle={{color:'var(--ink)'}}
                   labelFormatter={(v) => formatItalianDate(String(v))}
                   formatter={(value) => [`${value} cm`, 'Girovita']}
                 />
                 <Line
                   type="monotone"
                   dataKey="waistCm"
-                  stroke="#e07a5f"
+                  stroke="var(--chart-waist, #9e4935)"
                   strokeWidth={2.5}
                   dot={{ r: 3 }}
                 />

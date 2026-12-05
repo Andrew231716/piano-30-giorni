@@ -85,8 +85,9 @@ test.describe('V1.3 Secure import', () => {
     await expect(page.getByText(/non sono stati modificati/)).toBeVisible()
 
     await goToTab(page, 'Progressi')
-    await expect(page.getByRole('heading', { name: 'Cicli precedenti' })).toBeVisible()
-    await expect(page.getByText(/Inizio /).first()).toBeVisible()
-    await expect(page.getByText(/Nessun ciclo archiviato/)).toHaveCount(0)
+    await page.getByText('Archivio precedente · sola lettura',{exact:true}).click()
+    await expect(page.getByText(/1 archivi/)).toBeVisible()
+    const stored = await readStorage(page)
+    expect((stored?.cycleArchives as unknown[])?.length).toBe(1)
   })
 })

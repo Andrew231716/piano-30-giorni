@@ -236,7 +236,7 @@ export async function completeOnboarding(page: Page) {
   await page.getByRole('button', { name: 'Continua' }).click()
   await page.getByRole('button', { name: 'Continua' }).click()
   await page.getByRole('button', { name: 'Avvia il percorso' }).click()
-  await expect(page.getByRole('heading', { name: /Giorno|Ancora|Ciclo/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Il tuo benessere, ogni giorno' })).toBeVisible()
 }
 
 export async function goToTab(page: Page, label: string) {
