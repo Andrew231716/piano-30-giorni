@@ -14,7 +14,7 @@ test('Alimentazione: pattern ARIA tabs e tastiera', async ({ page }) => {
   const tablist = page.getByRole('tablist', { name: 'Sezioni alimentazione' })
   await expect(tablist).toHaveAttribute('aria-orientation', 'horizontal')
 
-  const programma = page.getByRole('tab', { name: 'Programma 30 giorni' })
+  const programma = page.getByRole('tab', { name: 'Diario' })
   const alimenti = page.getByRole('tab', { name: 'Alimenti' })
   const ricette = page.getByRole('tab', { name: 'Ricette' })
   const target = page.getByRole('tab', { name: 'Target' })
@@ -33,7 +33,7 @@ test('Alimentazione: pattern ARIA tabs e tastiera', async ({ page }) => {
   const panel = page.getByRole('tabpanel')
   await expect(panel).toHaveAttribute('id', 'nutrition-panel-programma')
   await expect(panel).toHaveAttribute('aria-labelledby', 'nutrition-tab-programma')
-  await expect(page.getByRole('heading', { name: /Giorno \d+ di 30/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Diario alimentare' })).toBeVisible()
 
   await programma.focus()
   await page.keyboard.press('ArrowRight')

@@ -1,0 +1,21 @@
+import {test,expect} from '@playwright/test'
+import {openApp,goToTab,syntheticOnboardedState,isoDaysAgo,readStorage} from './helpers'
+test('monitoraggio continuo anche oltre la vecchia scadenza, sfondo astratto e diario libero',async({page})=>{
+ await page.setViewportSize({width:390,height:844})
+ await openApp(page,syntheticOnboardedState({startDate:isoDaysAgo(90),withLogs:true,withArchives:true}))
+ await expect(page.getByRole('heading',{name:'Il tuo benessere, ogni giorno'})).toBeVisible()
+ await expect(page.getByText('Avanzamento ciclo',{exact:true})).toHaveCount(0)
+ expect(await page.locator('.daily-cover').evaluate(el=>getComputedStyle(el).backgroundImage)).not.toContain('url(')
+ await expect(page.locator('.bottom-nav').getByRole('button',{name:'Piano',exact:true})).toHaveCount(0)
+ await goToTab(page,'Benessere')
+ await expect(page.getByRole('heading',{name:'Benessere',exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'Giorno precedente',exact:true}).click()
+ await expect(page.getByLabel('Data del diario')).toHaveValue(isoDaysAgo(1))
+ await goToTab(page,'Alimentazione')
+ await expect(page.getByRole('tab',{name:'Diario',exact:true})).toHaveAttribute('aria-selected','true')
+ await expect(page.getByRole('tab',{name:'Programma 30 giorni'})).toHaveCount(0)
+ await goToTab(page,'Allenamento')
+ await expect(page.getByRole('tab',{name:'Registro',exact:true})).toHaveAttribute('aria-selected','true')
+ const stored=await readStorage(page)
+ expect((stored?.cycleArchives as unknown[]).length).toBe(1)
+})

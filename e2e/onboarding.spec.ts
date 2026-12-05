@@ -4,8 +4,8 @@ import { completeOnboarding, readStorage } from './helpers'
 test('A. Onboarding: profilo → dashboard', async ({ page }) => {
   await completeOnboarding(page)
 
-  await expect(page.getByRole('heading', { name: /Giorno|Ancora|Ciclo/ })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Focus di oggi' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Il tuo benessere, ogni giorno' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'La tua giornata' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Registra peso' })).toBeVisible()
 
   const stored = await readStorage(page)

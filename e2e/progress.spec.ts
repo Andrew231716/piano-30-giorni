@@ -12,16 +12,14 @@ test.describe('C. Progressi', () => {
     await expect(page.getByRole('heading', { name: 'Girovita (cm)' })).toBeVisible()
     await expect(page.locator('.chart-wrap').first()).toBeVisible()
 
-    await expect(
-      page.getByRole('heading', { name: 'Cicli precedenti' }),
-    ).toBeVisible()
-    await expect(page.getByText(/Nessun ciclo archiviato/)).toBeVisible()
+    await page.getByText('Archivio precedente · sola lettura',{exact:true}).click()
+    await expect(page.getByText(/0 archivi/)).toBeVisible()
   })
 
   test('mostra archivio quando presente', async ({ page }) => {
     await openApp(page, syntheticOnboardedState({ withArchives: true }))
     await goToTab(page, 'Progressi')
-    await expect(page.getByText(/Inizio /).first()).toBeVisible()
-    await expect(page.getByText(/Archiviato il /).first()).toBeVisible()
+    await page.getByText('Archivio precedente · sola lettura',{exact:true}).click()
+    await expect(page.getByText(/1 archivi/)).toBeVisible()
   })
 })

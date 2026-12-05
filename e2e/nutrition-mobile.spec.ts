@@ -40,27 +40,16 @@ for (const vp of VIEWPORTS) {
     await expect(
       page.getByRole('heading', { name: 'Alimentazione', exact: true }),
     ).toBeVisible()
-    await expect(page.getByText(/30 giornate diverse/)).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'Programma 30 giorni' })).toBeVisible()
+    await expect(page.getByText(/Registra liberamente pasti/)).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Diario' })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Target' })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Weekend e dolci' })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Spesa' })).toBeVisible()
 
-    await expect(page.getByRole('heading', { name: /Giorno \d+ di 30/ })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Giorno precedente' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Giorno successivo' })).toBeVisible()
-
-    const dayButtons = page.locator('.day-picker-grid .day-picker-cell')
-    await expect(dayButtons).toHaveCount(30)
-    await expect(dayButtons.first()).toBeVisible()
-    await expect(dayButtons.nth(29)).toBeVisible()
-
+    await expect(page.getByRole('heading', { name: 'Diario alimentare' })).toBeVisible()
+    await expect(page.getByLabel('Data diario Gym & Food')).toBeVisible()
+    await expect(page.locator('.day-picker-grid .day-picker-cell')).toHaveCount(0)
     await assertNoHorizontalOverflow(page)
-
-    await page.getByRole('button', { name: 'Giorno successivo' }).click()
-    await expect(page.getByRole('heading', { name: /Giorno 2 di 30/ })).toBeVisible()
-    await assertNoHorizontalOverflow(page)
-
     await page.getByRole('tab', { name: 'Target' }).click()
     await expect(page.getByRole('heading', { name: 'Target giornaliero stimato' })).toBeVisible()
     await assertNoHorizontalOverflow(page)
@@ -72,6 +61,6 @@ test('Alimentazione layout desktop senza regressione overflow', async ({ page })
   await openApp(page, syntheticOnboardedState({ startDate: todayIso() }))
   await goToTab(page, 'Alimentazione')
   await expect(page.getByRole('heading', { name: 'Alimentazione', exact: true })).toBeVisible()
-  await expect(page.locator('.day-picker-grid .day-picker-cell')).toHaveCount(30)
+  await expect(page.locator('.day-picker-grid .day-picker-cell')).toHaveCount(0)
   await assertNoHorizontalOverflow(page)
 })

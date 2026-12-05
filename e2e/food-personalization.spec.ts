@@ -16,7 +16,7 @@ const VIEWPORTS = [
 ] as const
 
 test.describe('Sprint 2 — personalizzazione alimenti/ricette', () => {
-  test('CRUD alimento e ricetta + sostituzione pasto persistente', async ({
+  test('CRUD alimento e ricetta + registrazione pasto persistente', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
@@ -63,17 +63,13 @@ test.describe('Sprint 2 — personalizzazione alimenti/ricette', () => {
     await publish.click({ force: true })
     await expect(page.getByText('Bowl pollo test')).toBeVisible({ timeout: 15_000 })
 
-    await page.getByRole('tab', { name: 'Programma 30 giorni' }).click()
-    await page.getByRole('button', { name: 'Sostituisci' }).first().click()
-    const swap = page.getByRole('dialog', { name: 'Sostituisci pasto' })
-    await swap.getByPlaceholder('Nome ricetta').fill('Bowl pollo')
-    await swap.getByRole('button', { name: /Bowl pollo test/ }).click()
-    await expect(page.getByText('Ricetta personale').first()).toBeVisible()
-
+    await page.getByRole('tab', { name: 'Diario' }).click()
+    await page.getByLabel('Ricetta del diario').selectOption({label:'Bowl pollo test'})
+    await page.getByRole('button',{name:'Aggiungi pasto al diario'}).click()
+    await page.getByRole('checkbox',{name:/Pranzo · Bowl pollo test/}).check()
     await page.reload()
-    await goToTab(page, 'Alimentazione')
-    await expect(page.getByText('Bowl pollo test').first()).toBeVisible()
-    await expect(page.getByText('Sostituito').first()).toBeVisible()
+    await goToTab(page,'Alimentazione')
+    await expect(page.getByRole('checkbox',{name:/Pranzo · Bowl pollo test/})).toBeChecked()
   })
 
   for (const vp of VIEWPORTS) {
@@ -81,7 +77,7 @@ test.describe('Sprint 2 — personalizzazione alimenti/ricette', () => {
       await page.setViewportSize(vp)
       await openApp(page, syntheticOnboardedState({ startDate: todayIso() }))
       await goToTab(page, 'Alimentazione')
-      for (const name of ['Programma 30 giorni', 'Alimenti', 'Ricette'] as const) {
+      for (const name of ['Diario', 'Alimenti', 'Ricette'] as const) {
         await page.getByRole('tab', { name }).click()
         const overflow = await page.evaluate(
           () =>

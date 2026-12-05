@@ -8,7 +8,7 @@ import {
 
 test('B. Checklist, note, peso, girovita e persistenza', async ({ page }) => {
   await openApp(page, syntheticOnboardedState())
-  await expect(page.getByRole('heading', { name: /Giorno/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Il tuo benessere, ogni giorno' })).toBeVisible()
 
   const firstHabit = page.locator('.check-item').first()
   await firstHabit.click()

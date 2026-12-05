@@ -104,34 +104,21 @@ test.describe('Sprint 3 — personalizzazione allenamento', () => {
     )
   })
 
-  test('duplica built-in, organizza giorno, attiva programma', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await openApp(page, programSeed())
-    await goToTab(page, 'Allenamento')
-    await page.getByRole('tab', { name: 'Programmi' }).click()
-
-    await page.getByRole('button', { name: 'Duplica built-in' }).click()
-    await expect(
-      page.getByRole('dialog', { name: /Organizza:/ }),
-    ).toBeVisible()
-    await page.getByRole('button', { name: 'Chiudi' }).click()
-
-    await expect(
-      page.getByText('Il mio piano allenamento (copia)'),
-    ).toBeVisible()
-    await page.getByRole('button', { name: 'Attiva' }).click()
-    await expect(page.getByText(/Programma attivato/)).toBeVisible()
-    await expect(
-      page.locator('.pw-badge', { hasText: 'Attivo' }),
-    ).toBeVisible()
-
-    await page.getByRole('tab', { name: 'Programma 30 giorni' }).click()
-    await expect(
-      page.getByText('Il mio piano allenamento (copia)').first(),
-    ).toBeVisible()
-    await expect(page.getByText('Camminata tranquilla')).toBeVisible()
+  test('crea scheda libera con numero di sessioni scelto',async({page})=>{
+    await page.setViewportSize({width:390,height:844})
+    await openApp(page,programSeed())
+    await goToTab(page,'Allenamento')
+    await page.getByRole('tab',{name:'Programmi'}).click()
+    await expect(page.getByRole('button',{name:'Duplica built-in'})).toHaveCount(0)
+    await page.getByRole('button',{name:'Nuovo vuoto'}).click()
+    const modal=page.getByRole('dialog',{name:'Nuovo programma di allenamento'})
+    await modal.getByLabel('Nome',{exact:true}).fill('Scheda personale test')
+    await modal.getByLabel('Numero di sessioni').fill('3')
+    await modal.getByRole('button',{name:'Crea',exact:true}).click()
+    await expect(page.getByRole('dialog',{name:/Organizza:/})).toBeVisible()
+    await page.getByRole('dialog',{name:/Organizza:/}).getByRole('button',{name:'Chiudi'}).click()
+    const stored=await readStorage(page)
+    expect((stored?.customPrograms as {name:string;durationDays:number}[]).some(p=>p.name==='Scheda personale test'&&p.durationDays===3)).toBe(true)
   })
 
   for (const vp of VIEWPORTS) {
@@ -142,7 +129,7 @@ test.describe('Sprint 3 — personalizzazione allenamento', () => {
       await openApp(page, programSeed())
       await goToTab(page, 'Allenamento')
       for (const name of [
-        'Programma 30 giorni',
+        'Registro',
         'Esercizi',
         'Programmi',
       ] as const) {

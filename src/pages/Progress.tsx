@@ -190,6 +190,7 @@ export function Progress() {
         <summary>Archivio precedente · sola lettura</summary>
         <p className="lede">I dati del percorso precedente sono conservati nei backup. Non è più necessario avviare o completare cicli.</p>
         <p>{state.cycleArchives.length} archivi · {state.program.workoutSessions.length} sedute storiche · {state.dailyLogs.length} giornate registrate.</p>
+        {state.program.workoutSessions.length>0&&<details><summary>Storico sedute</summary>{[...state.program.workoutSessions].sort((a,b)=>b.date.localeCompare(a.date)).map(s=><div key={s.id} className="panel"><b>{formatItalianDate(s.date)} · {s.status==='completed'?'Completata':s.status==='interrupted'?'Interrotta':'Saltata'}</b><p>{s.notes}</p>{s.discomfort&&<p>Fastidio registrato: {s.discomfort}</p>}</div>)}</details>}
         {state.cycleArchives.map(c=><details key={c.id}><summary>{formatItalianDate(c.archivedAt)}</summary><p>{c.weightEntries.length} pesate · {c.waistEntries.length} misure · {c.dailyLogs.length} giornate</p></details>)}
       </details>
 

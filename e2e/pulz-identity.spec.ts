@@ -10,7 +10,7 @@ test('marchio senza riquadro e identità coerente nelle sei sezioni mobile',asyn
  await expect(logo).toHaveCSS('border-top-width','0px')
  expect(await logo.evaluate((img:HTMLImageElement)=>img.decode().then(()=>img.naturalWidth))).toBe(880)
  await expect(page.locator('.app-shell')).toHaveAttribute('data-pulz-theme','sport')
- for(const label of ['Piano','Alimentazione','Allenamento','Progressi','Profilo']){
+ for(const label of ['Benessere','Alimentazione','Allenamento','Progressi','Profilo']){
   await page.locator('.bottom-nav').getByRole('button',{name:label,exact:true}).click()
   await expect(page.locator('.pulz-mobile-masthead img')).toBeVisible()
   await expect(page.locator('.pulz-mobile-masthead')).toContainText(label)
