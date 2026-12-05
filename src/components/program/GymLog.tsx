@@ -80,12 +80,12 @@ export function GymLog() {
     <p className="lede">Annota ogni serie eseguita e ritrova i carichi dell’ultima seduta.</p>
     {state.profile.health?.clinicianClearedActivity === true && <details><summary>Schede macchine Gym &amp; Food</summary>
       <div className="btn-row" aria-label="Scheda macchine">{(['A','B','C'] as const).map(letter =>
-        <button key={letter} type="button" className="btn btn-ghost" aria-pressed={plan === letter} onClick={() => {setPlan(letter);selectExercise(0,letter)}}>Scheda {letter}</button>
+        <button key={letter} type="button" className="btn btn-ghost" aria-pressed={plan === letter} disabled={guided} onClick={() => {setPlan(letter);selectExercise(0,letter)}}>Scheda {letter}</button>
       )}</div>
       <ul>{plans[plan].map(ex => <li key={ex.machine}>
         <strong>{ex.machine}</strong> · {ex.reps} rip. · recupero {ex.rest} s
-        <div className="btn-row">{[ex.machine, ex.alternative].map(name =>
-          <button key={name} type="button" className="btn btn-ghost" onClick={() => {
+        <div className="btn-row">{[...new Set([ex.machine, ex.alternative])].map(name =>
+          <button key={name} type="button" className="btn btn-ghost" disabled={guided} onClick={() => {
             setGuided(false); setMachine(name); setRestSeconds(ex.rest); setMessage('')
           }}>{name}</button>
         )}</div>

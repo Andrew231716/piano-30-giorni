@@ -23,7 +23,15 @@ export function mergeCloudDays(history: HealthDay[] = [], days: HealthDay[]) {
   const byDate = new Map(history.map(day => [day.date, day]))
   for (const day of days) {
     const previous = byDate.get(day.date)
-    byDate.set(day.date, { ...previous, ...Object.fromEntries(Object.entries(day).filter(([,v])=>v!==undefined)), date:day.date, sources: [...new Set([...(previous?.sources ?? []), ...day.sources])] })
+    const merged:HealthDay = { ...previous, ...Object.fromEntries(Object.entries(day).filter(([,v])=>v!==undefined)), date:day.date, sources: [...new Set([...(previous?.sources ?? []), ...day.sources])] }
+    const stages=['remMinutes','coreMinutes','deepMinutes'] as const
+    // A changed total or a new phase snapshot must not be mixed with stale phases.
+    const replaceStages=day.sleepStagesConflict===true || stages.some(k=>day[k]!==undefined) || (day.nightMinutes!==undefined&&day.nightMinutes!==previous?.nightMinutes)
+    if(replaceStages){
+      for(const k of stages){delete merged[k];if(day.sleepStagesConflict!==true&&day[k]!==undefined)merged[k]=day[k]}
+      if(day.sleepStagesConflict!==true)delete merged.sleepStagesConflict
+    }
+    byDate.set(day.date,merged)
   }
   return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date))
 }

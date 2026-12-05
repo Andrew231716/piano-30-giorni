@@ -16,6 +16,8 @@ export type HealthDay = {
   workoutMinutes?: number
   steps?: number
   activeKcal?: number
+  /** Explicit conflict from an XML import: do not retain older contradictory sleep stages. */
+  sleepStagesConflict?: boolean
   sources: string[]
 }
 
@@ -31,6 +33,7 @@ export function validHealthHistory(value: unknown): value is HealthDay[] {
     const keys = ['nightMinutes', 'sleepMinutes', 'restingBpm', 'hrvMs', 'workouts', 'remMinutes', 'coreMinutes', 'deepMinutes', 'respiratoryRate', 'oxygenPercent', 'vo2Max', 'wristTemperatureC', 'exerciseMinutes', 'workoutMinutes', 'steps', 'activeKcal'] as const
     return Array.isArray(day.sources) && day.sources.every((s: unknown) => typeof s === 'string') &&
       keys.some(k => day[k] !== undefined) &&
+      (day.sleepStagesConflict===undefined||typeof day.sleepStagesConflict==='boolean') &&
       keys.every(k => day[k] === undefined || (Number.isFinite(day[k]) && day[k] >= 0)) &&
       (day.oxygenPercent === undefined || day.oxygenPercent <= 100)
   })

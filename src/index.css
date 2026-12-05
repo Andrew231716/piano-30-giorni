@@ -1020,3 +1020,14 @@ body{background:#edf1f5}
 .pulz-tagline{font-weight:650;margin-top:8px}
 .pulz-intro-meaning{font-size:.9rem;line-height:1.55;margin-bottom:12px}
 @media(min-width:650px){.pulz-about{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
+
+/* Keep controls reachable on narrow displays and above the iPhone home indicator. */
+.modal-backdrop{padding: max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.modal{max-height:min(900px,calc(100dvh - max(24px,env(safe-area-inset-top) + env(safe-area-inset-bottom) + 24px)));overscroll-behavior:contain}
+.night-times label,.pulz-measures div{min-width:0;overflow-wrap:anywhere}
+.pulz-measures dd{overflow-wrap:anywhere}
+@media(max-width:360px){.main-panel{padding-inline:10px}.bottom-nav{padding-inline:3px;gap:1px}.bottom-nav button{font-size:.58rem;padding-inline:0}.wellness-readings{gap:5px}.reading{padding:8px;min-width:0}.reading strong{font-size:1.3rem}.reading span{font-size:.75rem;overflow-wrap:anywhere}.wellness-title,.trend-controls{flex-wrap:wrap}.trend-controls select{max-width:100%;min-width:0}}
+[data-pulz-theme=dark]{color-scheme:dark;--forest-deep:#c5eadd;--danger:#ffaca0;--ok:#a5e3bb;--partial:#e5c28a;--info:#a9d8e6}
+[data-pulz-theme=dark] .check-item.on{background:#203d34}
+[data-pulz-theme=dark] .btn-danger{color:#8e2d25}
+[data-pulz-theme=dark] .bottom-nav button.active{background:#243e55}

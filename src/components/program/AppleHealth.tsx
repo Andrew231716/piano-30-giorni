@@ -1,3 +1,4 @@
+import { mergeCloudDays } from '../../lib/appleHealth/cloud'
 import { ShortcutHealth } from './ShortcutHealth'
 import { useHealthDays, NativeHealthControl } from './NativeHealth'
 import { isPulzIPhone } from '../../lib/appleHealth/native'
@@ -8,7 +9,7 @@ import { formatItalianDateLong, todayIso } from '../../lib/dates'
 import { saveState } from '../../lib/storage'
 
 function duration(minutes: number | undefined) {
-  return minutes == null ? null : Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' min'
+  return minutes == null ? null : Math.floor(Math.round(minutes) / 60) + ' h ' + Math.round(minutes) % 60 + ' min'
 }
 
 function Measurements({ day }: { day: HealthDay }) {
@@ -101,17 +102,11 @@ export function HealthImport() {
   }
 
   function confirm() {
-    const byDate = new Map((state.healthHistory ?? []).map(day => [day.date, day]))
-    for (const day of preview) {
-      const existing = byDate.get(day.date)
-      const defined = Object.fromEntries(Object.entries(day).filter(([,value])=>value!==undefined))
-      byDate.set(day.date, { ...existing, ...defined, date:day.date, sources:[...new Set([...(existing?.sources??[]),...day.sources])] })
-    }
-    const next = { ...state, healthHistory: [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date)) }
+    const next = { ...state, healthHistory: mergeCloudDays(state.healthHistory,preview) }
     try {
       saveState(next)
       applyImportedState(next)
-      setMessage('Importazione completata. Giorni disponibili nello storico: ' + byDate.size + '.')
+      setMessage('Importazione completata. Giorni disponibili nello storico: ' + next.healthHistory.length + '.')
       setPreview([])
     } catch { setMessage('Spazio insufficiente per salvare lo storico su questo dispositivo.') }
   }

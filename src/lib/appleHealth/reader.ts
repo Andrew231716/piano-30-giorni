@@ -36,13 +36,13 @@ function sleepMinutes(intervals: [number, number][]) {
   return Math.round(total / 60000)
 }
 
-function sleepStageTotals(stages: Record<Stage,Interval[]>): Partial<Record<Stage,number>> {
+function sleepStageTotals(stages: Record<Stage,Interval[]>): Partial<Record<Stage,number>> & {sleepStagesConflict?:boolean} {
   const keys = Object.keys(stages) as Stage[]
   // Do not assign a phase when overlapping sources disagree. Total asleep remains available.
   const sorted = keys.flatMap(stage=>stages[stage].map(([start,end])=>({stage,start,end}))).sort((a,b)=>a.start-b.start)
   const latest:Partial<Record<Stage,number>>={}
   for (const interval of sorted) {
-    if (keys.some(key=>key!==interval.stage&&(latest[key]??-Infinity)>interval.start)) return {}
+    if (keys.some(key=>key!==interval.stage&&(latest[key]??-Infinity)>interval.start)) return {sleepStagesConflict:true}
     latest[interval.stage]=Math.max(latest[interval.stage]??-Infinity,interval.end)
   }
   const result:Partial<Record<Stage,number>>={}

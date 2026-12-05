@@ -89,3 +89,21 @@
 .pz-card .field{margin-top:8px;color:inherit}
 [data-pulz-theme=light] .pz-chat-user{color:#fff}
 [data-pulz-theme=light] .pz-week-chart small,[data-pulz-theme=light] .pz-axis,[data-pulz-theme=light] .pz-data-list li{color:#465a76}
+
+/* Mobile overflow and legibility fixes. Missing metrics are visually distinct from zero. */
+.pz-dashboard,.pz-quick-nav,.pz-card,.pz-two,.pz-stage-grid{max-width:100%;min-width:0}
+.pz-card,.pz-metric,.pz-baseline,.pz-stage-grid>div{overflow-wrap:anywhere}
+.pz-baseline{grid-template-columns:minmax(0,1fr) auto}
+.pz-baseline strong{max-width:100%;text-align:right}
+.pz-stage-grid strong{white-space:normal;line-height:1.35}
+.pz-heading>div{min-width:0;max-width:100%}
+.pz-date-nav{flex-wrap:wrap}
+.pz-empty-progress{height:8px;border-radius:8px;border:1px dashed #7e8da3;background:transparent}
+.pz-controls>label{min-width:0;max-width:100%}
+.pz-card .pz-controls input{font-size:16px;min-height:44px}
+.pz-card .pz-action{white-space:normal;overflow-wrap:anywhere}
+.pz-quick-nav{overscroll-behavior-x:contain}
+.pz-quick-nav button{white-space:nowrap;overflow-wrap:normal}
+.pz-chat-user,.pz-coach-answer{overflow-wrap:anywhere}
+@media(max-width:360px){.pz-card{padding:12px;border-radius:17px}.pz-metric{padding:10px}.pz-ring-source{font-size:.66rem}.pz-stage-grid{gap:4px}.pz-stage-grid>div{padding:7px}.pz-stage-grid strong{font-size:.79rem}.pz-baseline{font-size:.8rem}.pz-topic-list{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.pz-dashboard *{scroll-behavior:auto!important}}

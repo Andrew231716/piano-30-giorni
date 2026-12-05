@@ -68,3 +68,9 @@ it('importa durata allenamenti e aggrega fonti di passi senza sommarle',()=>{
  expect(row.workoutMinutes).toBe(30)
  expect(row.workouts).toBe(1)
 })
+
+it('segnala esplicitamente le fasi in conflitto',()=>{
+ const r=healthXmlReader()
+ r.write('<HealthData>'+night+night.replace('AsleepCore','AsleepREM')+'</HealthData>')
+ expect(r.finish()[0].sleepStagesConflict).toBe(true)
+})
