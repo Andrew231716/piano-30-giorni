@@ -37,3 +37,12 @@ it('conserva i macro del backup e le attività pianificate future', () => {
   const restored = importBackupJson(exportStateJson(merged))
   expect(restored.ok && restored.state.gymFoodDiary).toEqual(merged.gymFoodDiary)
 })
+
+it('mantiene la scheda originale delle serie e importa i pasti pianificati come non consumati', () => {
+  const date = '2026-12-06'
+  const data = readGymFoodBackup(JSON.stringify({data: {profile:{}, gymSets:[{id:'one',date,machine:'Hack squat',exercise:'Leg press',day:'A',load:50,reps:10}],
+    plannedMeals:{[date]:[{name:'Riso',slot:'Pranzo',calories:300,protein:7,carbs:65,fat:1,checked:true}]}
+  }}))
+  expect(data.sets[0]).toMatchObject({plan:'A',exercise:'Leg press'})
+  expect(data.diary[0].meals[0].checked).toBe(false)
+})

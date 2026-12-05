@@ -26,7 +26,9 @@ export function readGymFoodBackup(text: string) {
       const date = entry.date === 'Oggi' && field === 'weightData' ? data.dayKey : entry.date
       if (typeof date !== 'string' || validateDate(date)) { skipped++; continue }
       if (field === 'gymSets') {
-        const item = { id: entry.id, date, machine: entry.machine, reps: entry.reps, kg: entry.load }
+        const item = { id: entry.id, date, machine: entry.machine, reps: entry.reps, kg: entry.load,
+          ...(entry.day === 'A' || entry.day === 'B' || entry.day === 'C' ? { plan: entry.day } : {}),
+          ...(typeof entry.exercise === 'string' && entry.exercise.trim() && entry.exercise.length <= 100 ? { exercise: entry.exercise } : {}) }
         const candidate = [item]
         if (validGymLog(candidate)) sets.push(candidate[0])
         else skipped++
@@ -45,6 +47,16 @@ export function readGymFoodBackup(text: string) {
     if (!isGymFoodDay(row)) { skipped++; continue }
     days.set(row.date, { date: row.date, water: row.water, steps: row.steps, workoutDone: row.workoutDone,
       meals: row.meals.map(({ name, slot, calories, checked, protein, carbs, fat }) => ({ name, slot, calories, checked, protein, carbs, fat })) })
+  }
+  if (record(data.plannedMeals)) for (const [date, meals] of Object.entries(data.plannedMeals)) {
+    if (validateDate(date) || !Array.isArray(meals)) { skipped++; continue }
+    const previous = days.get(date) ?? emptyGymFoodDay(date)
+    if (previous.meals.length) continue
+    const candidate = { ...previous, meals: meals.map(m => record(m) ? {
+      name: m.name, slot: m.slot, calories: m.calories, protein: m.protein, carbs: m.carbs, fat: m.fat, checked: false
+    } : m) }
+    if (!isGymFoodDay(candidate)) { skipped++; continue }
+    days.set(date, candidate)
   }
   if (record(data.overrides)) for (const [date, activity] of Object.entries(data.overrides)) {
     if (validateDate(date) || !validGymFoodActivity(activity)) { skipped++; continue }

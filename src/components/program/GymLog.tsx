@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useAppState } from '../../context/AppStateContext'
 import { todayIso, formatItalianDate } from '../../lib/dates'
 import { validGymLog, type GymSet } from '../../lib/gymLog'
+import { upsertGymFoodDay } from '../../lib/gymFoodDiary'
 import { saveState } from '../../lib/storage'
 
 import { plans, type GymDay } from '../../content/gymFoodTraining'
@@ -9,6 +10,9 @@ import { plans, type GymDay } from '../../content/gymFoodTraining'
 export function GymLog() {
   const { state, applyImportedState } = useAppState()
   const [plan, setPlan] = useState<GymDay>(() => state.gymFoodDiary?.find(d => d.date === todayIso())?.activity?.plan ?? 'A')
+  const [guided, setGuided] = useState(false)
+  const [exerciseIndex, setExerciseIndex] = useState(0)
+  const [targetSets, setTargetSets] = useState('3')
   const [restSeconds, setRestSeconds] = useState(0)
   const [restEnd, setRestEnd] = useState(0)
   const [now, setNow] = useState(Date.now)
@@ -31,6 +35,10 @@ export function GymLog() {
   const history = sets.filter(row => row.machine.toLocaleLowerCase('it') === key)
   const onDate = history.filter(row => row.date === date)
   const previous = history.filter(row => row.date < date).map(row => row.date).sort().at(-1)
+  const exercise = plans[plan][exerciseIndex] ?? plans[plan][0]
+  const guidedSets = sets.filter(row => row.date === date && row.plan === plan)
+  const recorded = guidedSets.filter(row => row.exercise === exercise.machine).length
+  const done = state.gymFoodDiary?.find(d => d.date === date)?.workoutDone ?? false
   const names = Array.from(new Set(sets.map(row => row.machine)))
   const persist = (gymLog: GymSet[], feedback: string) => {
     const next = { ...state, gymLog }
@@ -44,7 +52,8 @@ export function GymLog() {
 
   function registerSet(event: FormEvent) {
       event.preventDefault()
-      const row = { id: crypto.randomUUID(), date, machine: history[0]?.machine ?? machine.trim(), kg: Number(kg), reps: Number(reps) }
+      const row = { id: crypto.randomUUID(), date, machine: history[0]?.machine ?? machine.trim(), kg: Number(kg), reps: Number(reps), ...(guided ? { plan, exercise: exercise.machine } : {}) }
+      if (guided && (state.profile.health.clinicianClearedActivity !== true || ![exercise.machine, exercise.alternative].includes(machine))) { setMessage('Seleziona la macchina della scheda autorizzata.'); return }
       if (!kg.trim() || !validGymLog([row]) || date > todayIso()) { setMessage('Verifica data, macchina, carico e ripetizioni.'); return }
       if (persist([...sets, row], 'Serie registrata.') && restSeconds && date === todayIso()) {
         const start = Date.now()
@@ -52,31 +61,62 @@ export function GymLog() {
       }
   }
 
+  function selectExercise(index: number, letter: GymDay = plan) {
+    const next = plans[letter][index]
+    if (!next) return
+    setExerciseIndex(index);setMachine(next.machine);setRestSeconds(next.rest);setMessage('')
+    setKg('');setReps('');setRestEnd(0)
+  }
+  function finishSession() {
+    if (!guidedSets.length || date > todayIso() || state.profile.health.clinicianClearedActivity !== true) return
+    try {
+      const next = { ...state, gymFoodDiary: upsertGymFoodDay(state.gymFoodDiary,date,{workoutDone:true}) }
+      saveState(next);applyImportedState(next);setGuided(false);setRestEnd(0);setMessage('Seduta registrata nel diario.')
+    } catch { setMessage('Salvataggio non riuscito.') }
+  }
+
   return <section className="panel">
     <h2>Registro macchine</h2>
     <p className="lede">Annota ogni serie eseguita e ritrova i carichi dell’ultima seduta.</p>
     {state.profile.health?.clinicianClearedActivity === true && <details><summary>Schede macchine Gym &amp; Food</summary>
       <div className="btn-row" aria-label="Scheda macchine">{(['A','B','C'] as const).map(letter =>
-        <button key={letter} type="button" className="btn btn-ghost" aria-pressed={plan === letter} onClick={() => setPlan(letter)}>Scheda {letter}</button>
+        <button key={letter} type="button" className="btn btn-ghost" aria-pressed={plan === letter} onClick={() => {setPlan(letter);selectExercise(0,letter)}}>Scheda {letter}</button>
       )}</div>
       <ul>{plans[plan].map(ex => <li key={ex.machine}>
         <strong>{ex.machine}</strong> · {ex.reps} rip. · recupero {ex.rest} s
         <div className="btn-row">{[ex.machine, ex.alternative].map(name =>
           <button key={name} type="button" className="btn btn-ghost" onClick={() => {
-            setMachine(name); setRestSeconds(ex.rest); setMessage('')
+            setGuided(false); setMachine(name); setRestSeconds(ex.rest); setMessage('')
           }}>{name}</button>
         )}</div>
       </li>)}</ul>
     </details>}
+    {state.profile.health.clinicianClearedActivity === true && <div>
+      {!guided ? <button className="btn btn-primary" type="button" onClick={()=>{setDate(todayIso());selectExercise(0);setGuided(true)}}>Avvia scheda macchine guidata</button> : <section aria-label="Seduta guidata">
+        <p>Scheda {plan} · esercizio {exerciseIndex+1}/{plans[plan].length}</p>
+        <h3>{exercise.machine}</h3>
+        <label className="field">Macchina della scheda<select value={machine} onChange={e=>{setMachine(e.target.value);setKg('');setReps('')}}>{[exercise.machine,exercise.alternative].map(m=><option key={m}>{m}</option>)}</select></label>
+        <label className="field">Serie previste concordate<select value={targetSets} onChange={e=>setTargetSets(e.target.value)}>{[1,2,3,4,5].map(n=><option key={n}>{n}</option>)}</select></label>
+        <p>{recorded}/{targetSets} serie registrate · {exercise.reps} rip. · recupero {exercise.rest} s</p>
+        <progress value={Math.min(recorded,Number(targetSets))} max={Number(targetSets)} aria-label="Serie registrate" />
+        <div className="btn-row">
+          <button type="button" className="btn btn-ghost" disabled={exerciseIndex===0} onClick={()=>selectExercise(exerciseIndex-1)}>Precedente</button>
+          <button type="button" className="btn btn-ghost" disabled={exerciseIndex===plans[plan].length-1} onClick={()=>selectExercise(exerciseIndex+1)}>Successivo</button>
+          <button type="button" className="btn btn-primary" disabled={!guidedSets.length || done} onClick={finishSession}>{done?'Seduta già registrata':'Conferma seduta completata'}</button>
+          <button type="button" className="btn btn-ghost" onClick={()=>{setGuided(false);setRestEnd(0)}}>Esci dalla guida</button>
+        </div>
+      </section>}
+    </div>}
     <form onSubmit={registerSet}>
       <div className="field"><label htmlFor="gym-machine">Macchina</label>
-        <input id="gym-machine" list="gym-machines" required maxLength={100} value={machine}
+        <input id="gym-machine" list="gym-machines" readOnly={guided} required maxLength={100} value={machine}
           placeholder="Es. Pressa" onChange={event => { setMachine(event.target.value); setRestSeconds(0); setMessage('') }} />
         <datalist id="gym-machines">{names.map(name => <option key={name}>{name}</option>)}</datalist>
       </div>
       <div className="field"><label htmlFor="gym-date">Data della seduta</label>
-        <input id="gym-date" type="date" required max={todayIso()} value={date} onChange={event => setDate(event.target.value)} />
+        <input id="gym-date" type="date" readOnly={guided} required max={todayIso()} value={date} onChange={event => setDate(event.target.value)} />
       </div>
+      {!!history.length && <button className="btn btn-ghost" type="button" onClick={()=>{const last=[...history].filter(r=>r.date<=date).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);if(last){setKg(String(last.kg));setReps(String(last.reps))}}}>Riprendi ultimo carico e ripetizioni</button>}
       {previous && <p>Ultima seduta · {formatItalianDate(previous)} · {history.filter(row => row.date === previous).map(row => row.kg + ' kg × ' + row.reps).join(' · ')}</p>}
       <div className="night-times">
         <label>Carico (kg)<input type="number" inputMode="decimal" min="0" step="any" required value={kg} onChange={e => setKg(e.target.value)} /></label>
