@@ -44,7 +44,7 @@ export function journalCorrelations(state:AppState,days:HealthDay[],date:string)
 }
 const muscleRules:[string,RegExp][]=[
  ['Gambe e glutei',/leg press|hack squat|leg extension|leg curl|glute|kickback/i],
- ['Petto',/chest press|pec deck/i],['Dorso',/low row|rematore|lat machine/i],
+ ['Petto',/chest press|(?<!reverse )pec deck/i],['Dorso',/low row|rematore|lat machine/i],
  ['Spalle',/shoulder press|alzate laterali|reverse pec deck|alzate posteriori/i],
  ['Polpacci',/calf/i],['Addome',/crunch/i]]
 export function muscleActivity(state:AppState,date:string){

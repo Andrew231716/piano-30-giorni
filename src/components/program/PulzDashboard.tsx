@@ -1,3 +1,4 @@
+import {sleepRoutine,cardiacDeviation,zoneLoad,habitAssociations,nutritionCoverage} from '../../lib/pulzAnalytics'
 import {HealthDetail,SleepRoutineCard,CardiacAndEnergy} from './PulzDeepDive'
 import {Fragment} from 'react'
 import {DashboardEditor} from './PulzTracking'
@@ -127,23 +128,35 @@ export function PulzHealthTrends(){
 }
 
 function PulzCoach({state,date,days}:{state:AppState;date:string;days:HealthDay[]}){
- const [topic,setTopic]=useState<'sleep'|'recovery'|'strength'|'food'>('sleep')
+ const [topic,setTopic]=useState<'sleep'|'recovery'|'strength'|'food'|'energy'|'habits'|'week'>('sleep')
  const [question,setQuestion]=useState('')
  const [chat,setChat]=useState<{question:string;answer:string}[]>([])
  const d=dailySnapshot(state,days,date)
  const strength=strengthSummary(state,date)
  const baseline=personalBaseline(days,date,'nightMinutes')
+ const prefs=state.pulzPreferences??defaults
+ const routine=sleepRoutine(state,days,date,prefs.sleepGoalMinutes)
+ const cardiac=cardiacDeviation(days,date,prefs.sleepGoalMinutes)
+ const zones=zoneLoad(d.diary?.heartZoneMinutes)
+ const nutrition=nutritionCoverage(d.diary?.meals??[])
+ const habits=habitAssociations(state,days,date).filter(h=>h.difference!==null)
+ const lastWeek=metricWindow(days,date,'nightMinutes',7)
+ const prevWeek=metricWindow(days,addDays(date,-7),'nightMinutes',7)
+ const lastMean=mean(lastWeek.map(x=>x.value)),prevMean=mean(prevWeek.map(x=>x.value))
  const messages={
-  sleep:d.sleep===undefined?'Nessun dato notturno per questa data. Importa Apple Salute o consulta il diario.':'Sonno registrato: '+duration(d.sleep)+'. '+(baseline.value===null?'Riferimento personale non ancora disponibile.':'Media precedente su '+baseline.count+' notti: '+duration(baseline.value)+'.'),
+  sleep:d.sleep===undefined?'Nessun dato notturno per questa data. Importa Apple Salute o consulta il diario.':'Sonno registrato: '+duration(d.sleep)+'. '+(baseline.value===null?'Riferimento personale non ancora disponibile.':'Media precedente su '+baseline.count+' notti: '+duration(baseline.value)+'.')+(routine.score===null?' Registra gli orari di letto e risveglio per calcolare la regolarità.':' Indice di routine: '+routine.score+'/100 (formula PULZ).'),
   recovery:'Recupero percepito: '+(d.recovery===undefined?'non registrato':d.recovery+'/5')+'. HRV: '+format(d.health?.hrvMs,1)+' ms. Questi dati non determinano da soli l’idoneità all’allenamento.',
-  strength:'Nella settimana: '+strength.days+' giorni con serie, '+strength.sets+' serie, '+format(strength.volume)+' kg di volume registrato. Il volume non equivale a carico cardiovascolare.',
-  food:d.calories===undefined?'Nessun pasto consumato registrato nel diario Gym & Food.':'Diario Gym & Food: '+format(d.calories)+' kcal registrate. Le registrazioni storiche non vengono sommate automaticamente.'
+  strength:'Nella settimana: '+strength.days+' giorni con serie, '+strength.sets+' serie, '+format(strength.volume)+' kg di volume registrato. '+(zones?'Carico zone riportate: '+zones.weighted+' unità arbitrarie. ':'Zone cardiache non registrate per questa data. ')+'Il volume non equivale a carico cardiovascolare.',
+  food:d.calories===undefined?'Nessun pasto consumato registrato nel diario Gym & Food.':'Diario Gym & Food: '+format(d.calories)+' kcal registrate; obiettivo impostato '+prefs.stepGoal.toLocaleString('it-IT')+' passi indipendente dalla nutrizione. Completezza nutrienti: '+(nutrition.score??'—')+'%. Non è una valutazione della dieta.',
+  energy:'Energia percepita: '+format(d.energy)+'/5; stress percepito: '+format(d.stress)+'/5. Scostamento cardiaco dai ranghi personali: '+(cardiac===null?'non disponibile':cardiac+'/100')+'. Non è stress fisiologico in tempo reale.',
+  habits:habits.length?habits.slice(0,3).map(h=>h.habit+' · '+h.metric+': differenza sì/no '+format(h.difference??undefined,1)+' ('+h.yes+'/'+h.no+' giorni).').join(' ')+' Associazioni, non cause.':'Registra le abitudini personali e almeno 7 giorni con valori in ciascun gruppo sì/no per ottenere confronti.',
+  week:'Ultimi 7 giorni: '+(lastMean===null?'sonno non disponibile':duration(lastMean)+' di sonno medio su '+lastWeek.filter(p=>p.value!==undefined).length+' notti')+'. Settimana precedente: '+(prevMean===null?'dati insufficienti':duration(prevMean)+' di media')+'. Allenamenti con serie: '+strength.days+'.'
  }
  function ask(){
  const q=question.trim();if(!q)return
  const lower=q.toLocaleLowerCase('it')
- const key=/sonn|dorm|notte/.test(lower)?'sleep':/recuper|hrv|stress|battit/.test(lower)?'recovery':/palestr|serie|allen|forza/.test(lower)?'strength':/past|calori|aliment|cibo/.test(lower)?'food':null
- setChat(old=>[...old,{question:q,answer:key?messages[key]:'Posso riepilogare sonno, recupero, palestra e alimentazione per il giorno selezionato. Riformula la domanda su uno di questi temi.'}].slice(-20));setQuestion('')
+ const key=/settiman|riepilog|report|confronto/.test(lower)?'week':/abitudin|correlaz/.test(lower)?'habits':/energi|stress/.test(lower)?'energy':/sonn|dorm|notte/.test(lower)?'sleep':/recuper|hrv|battit/.test(lower)?'recovery':/palestr|serie|allen|forza/.test(lower)?'strength':/past|calori|aliment|cibo/.test(lower)?'food':null
+ setChat(old=>[...old,{question:q,answer:key?messages[key]:'Posso confrontare sonno, recupero, energia, stress, palestra, alimentazione, abitudini e riepiloghi settimanali. Riformula la domanda su uno di questi temi.'}].slice(-20));setQuestion('')
  }
- return <section className="pz-card" id="pulz-coach"><div className="pz-heading"><h2>PULZ Coach</h2><Activity size={18}/></div><p className="pz-sub">Analisi locale · gratuita · basata sui dati disponibili</p><div className="pz-topic-list">{([['sleep','Come ho dormito?'],['recovery','Come sto recuperando?'],['strength','Come procede la palestra?'],['food','Cosa ho registrato oggi?']] as const).map(([id,label])=><button type="button" className="pz-action" key={id} aria-pressed={topic===id} onClick={()=>setTopic(id)}>{label}</button>)}</div><p className="pz-coach-answer" aria-live="polite">{messages[topic]}</p><div className="pz-chat" aria-live="polite">{chat.map((m,i)=><div key={i}><p className="pz-chat-user">{m.question}</p><p className="pz-coach-answer">{m.answer}</p></div>)}</div><form onSubmit={e=>{e.preventDefault();ask()}}><label className="field">Domanda al coach<input maxLength={300} value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Come ho dormito?"/></label><button type="submit" className="pz-action" disabled={!question.trim()}>Invia domanda</button></form><p className="pz-sub">Motore locale a regole, non un modello AI. Nessun dato trasmesso e nessuna indicazione clinica.</p></section>
+ return <section className="pz-card" id="pulz-coach"><div className="pz-heading"><h2>PULZ Coach</h2><Activity size={18}/></div><p className="pz-sub">Analisi locale · gratuita · basata sui dati disponibili</p><div className="pz-topic-list">{([['sleep','Come ho dormito?'],['recovery','Come sto recuperando?'],['strength','Come procede la palestra?'],['food','Cosa ho registrato oggi?'],['energy','Energia e stress'],['habits','Come incidono le abitudini?'],['week','Riepilogo settimana']] as const).map(([id,label])=><button type="button" className="pz-action" key={id} aria-pressed={topic===id} onClick={()=>setTopic(id)}>{label}</button>)}</div><p className="pz-coach-answer" aria-live="polite">{messages[topic]}</p><div className="pz-chat" aria-live="polite">{chat.map((m,i)=><div key={i}><p className="pz-chat-user">{m.question}</p><p className="pz-coach-answer">{m.answer}</p></div>)}</div><form onSubmit={e=>{e.preventDefault();ask()}}><label className="field">Domanda al coach<input maxLength={300} value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Come ho dormito?"/></label><button type="submit" className="pz-action" disabled={!question.trim()}>Invia domanda</button></form><p className="pz-sub">Motore locale a regole, non un modello AI. Nessun dato trasmesso e nessuna indicazione clinica.</p></section>
 }

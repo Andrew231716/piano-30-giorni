@@ -1,3 +1,5 @@
+import {PulzPeriodReview} from '../components/program/PulzReview'
+import {useHealthDays} from '../components/program/NativeHealth'
 import {PressureLog} from '../components/program/PulzTracking'
 import { PulzHealthTrends } from '../components/program/PulzDashboard'
 import { GymFoodHistory } from '../components/program/GymFood'
@@ -27,6 +29,7 @@ export function Progress() {
     deleteWeight,
     deleteWaist,
   } = useAppState()
+  const days=useHealthDays(state.healthHistory)
   const [tab, setTab] = useState<'grafici' | 'tabella'>('grafici')
   const [weightOpen, setWeightOpen] = useState(false)
   const [waistOpen, setWaistOpen] = useState(false)
@@ -105,6 +108,7 @@ export function Progress() {
         ))}
       </div>
 
+      {tab === 'grafici' && <PulzPeriodReview state={state} days={days} date={todayIso()}/>}
       {tab === 'grafici' && <PulzHealthTrends />}
       {tab === 'tabella' && <PressureLog/>}
       {tab === 'grafici' && <WellbeingTrends date={todayIso()} />}
