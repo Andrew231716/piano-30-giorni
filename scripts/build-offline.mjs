@@ -3,7 +3,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 
 const dist = new URL('../dist/', import.meta.url)
 const template = await readFile(new URL('./offline-worker.js', import.meta.url), 'utf8')
-const files = ['index.html', 'site.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'favicon.svg', 'favicon-32.png']
+const files = ['index.html', 'site.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'favicon.svg', 'favicon-32.png', 'pulz-logo.webp']
 for (const name of (await readdir(new URL('assets/', dist))).sort()) {
   files.push('assets/' + name)
 }

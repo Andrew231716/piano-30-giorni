@@ -1,3 +1,4 @@
+import { PulzLogo } from './PulzBrand'
 import {
   CalendarDays,
   ChartNoAxesCombined,
@@ -40,8 +41,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="app-shell with-nav" data-pulz-theme={state.pulzPreferences?.theme ?? 'sport'}>
       <aside className="side-nav" aria-label="Navigazione principale">
         <div className="brand pw-brand-mark">
-          <strong>PULZ</strong>
-          <span>Allenamento e recupero</span>
+          <PulzLogo className="pulz-sidebar-logo" />
         </div>
         {TABS.map(({ id, label, icon: Icon }) => (
           <button

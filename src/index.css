@@ -1005,3 +1005,18 @@ body{background:#edf1f5}
 .app-shell .bottom-nav button.active{color:#254c80}
 .app-shell .daily-cover{background:#151c27;color:#f5f7fb}
 .app-shell .daily-cover .pw-progress__label{color:#e1e9f2}
+
+/* Official PULZ artwork: a light surface keeps the dark wordmark and its tagline legible in all themes. */
+.pulz-wordmark{display:block;width:100%;height:auto;max-width:100%;object-fit:contain;background:#f8fbff;border:1px solid #dfeaf7;border-radius:12px;padding:3px}
+.side-nav .pulz-sidebar-logo{width:100%;max-width:200px;border-radius:10px}
+.daily-cover .pulz-today-logo{width:clamp(170px,55vw,260px);margin-bottom:14px}
+.hero-visual h1.pulz-onboarding-brand{width:min(100%,520px);max-width:100%;margin:0;line-height:1}
+.hero-visual .pulz-wordmark{width:100%;padding:5px;border-radius:16px}
+.hero-visual{background:radial-gradient(ellipse at 18% 0%,#1d4e7a 0%,transparent 65%),linear-gradient(145deg,#102440,#151c27 55%,#29234b)}
+.pulz-about{display:grid;gap:14px;align-items:center}
+.pulz-about .pulz-wordmark{width:min(100%,440px);margin:0 auto}
+.pulz-about h2{margin-bottom:8px}
+.pulz-about p{line-height:1.55;overflow-wrap:anywhere}
+.pulz-tagline{font-weight:650;margin-top:8px}
+.pulz-intro-meaning{font-size:.9rem;line-height:1.55;margin-bottom:12px}
+@media(min-width:650px){.pulz-about{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}

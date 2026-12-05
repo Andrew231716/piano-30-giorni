@@ -1,3 +1,4 @@
+import { PulzLogo, PULZ_NAME_MEANING } from '../components/PulzBrand'
 import { useState } from 'react'
 import { useAppState } from '../context/AppStateContext'
 import { COPY } from '../lib/content'
@@ -70,7 +71,7 @@ export function Onboarding() {
         <p className="tiny" style={{ opacity: 0.8, marginBottom: 8, position: 'relative', zIndex: 1 }}>
           Allenamento, sonno e recupero
         </p>
-        <h1 className="brand-mark">PULZ</h1>
+        <h1 className="brand-mark pulz-onboarding-brand"><PulzLogo /></h1>
         <p className="brand-sub">{COPY.welcome}</p>
       </section>
 
@@ -91,6 +92,7 @@ export function Onboarding() {
         {step === 0 && (
           <div className="panel fade-in">
             <h2>Come funziona</h2>
+            <p className="pulz-intro-meaning">{PULZ_NAME_MEANING}</p>
             <p className="lede">
               Monitori abitudini, alimentazione, peso e girovita. I numeri sono stime
               modificabili. Nessun giudizio, nessuna perfezione richiesta.

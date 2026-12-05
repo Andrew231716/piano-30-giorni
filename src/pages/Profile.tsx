@@ -1,3 +1,4 @@
+import { PulzAbout } from '../components/PulzBrand'
 import { PulzCloudBackup } from '../components/program/PulzCloudBackup'
 import { PulzPersonalSettings, PulzLabs } from '../components/program/PulzAdvanced'
 import { GymFoodImport } from '../components/program/GymFood'
@@ -98,6 +99,7 @@ export function Profile() {
           </div>
         ) : null}
       </header>
+      <PulzAbout />
       <PulzPersonalSettings />
       <PulzLabs />
       <PulzCloudBackup />
