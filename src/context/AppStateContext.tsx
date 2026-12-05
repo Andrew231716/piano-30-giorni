@@ -1,3 +1,4 @@
+import { isPulzIPhone, nativeHealth } from '../lib/appleHealth/native'
 import { SCORE_KEYS, isClockTime, isValidWellbeingScore } from '../lib/wellbeing'
 import {
   createContext,
@@ -454,6 +455,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const resetAll = useCallback(() => {
+    if (isPulzIPhone) void nativeHealth.disconnect().catch(() => {})
     clearState()
     void wipeMediaLibrary().catch(() => {
       /* IndexedDB assente: ignora */

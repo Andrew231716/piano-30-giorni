@@ -27,7 +27,7 @@ function sleepMinutes(intervals: [number, number][]) {
   return Math.round(total / 60000)
 }
 
-export function healthXmlReader() {
+export function healthXmlReader(allowEmpty = false) {
   const days = new Map<string, Bucket>()
   const parser = new SaxesParser()
   let root = false
@@ -94,7 +94,7 @@ export function healthXmlReader() {
         sleepMinutes: d.sleep.length ? sleepMinutes(d.sleep) : undefined,
         restingBpm: d.pulse?.value, hrvMs: d.hrv?.value, workouts: d.workouts.size || undefined,
       }))
-      if (!rows.length) throw Error('Il file non contiene misure compatibili.')
+      if (!rows.length && !allowEmpty) throw Error('Il file non contiene misure compatibili.')
       return rows
     },
   }

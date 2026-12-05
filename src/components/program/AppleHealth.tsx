@@ -1,3 +1,5 @@
+import { useHealthDays, NativeHealthControl } from './NativeHealth'
+import { isPulzIPhone } from '../../lib/appleHealth/native'
 import { useEffect, useRef, useState } from 'react'
 import { useAppState } from '../../context/AppStateContext'
 import type { HealthDay } from '../../lib/appleHealth/history'
@@ -26,19 +28,19 @@ function Measurements({ day }: { day: HealthDay }) {
 
 export function HealthSummary() {
   const { state, setTab } = useAppState()
-  const day = state.healthHistory?.find(row => row.date <= todayIso())
+  const day = useHealthDays(state.healthHistory).find(row => row.date <= todayIso())
   return <section className="panel">
     <div className="wellness-title"><h2>Misure da Apple Salute</h2>
-      <button type="button" className="journal-action" onClick={() => setTab(day ? 'progressi' : 'profilo')}>{day ? 'Storico' : 'Importa dati'}</button>
+      <button type="button" className="journal-action" onClick={() => setTab(day ? 'progressi' : 'profilo')}>{day ? 'Storico' : isPulzIPhone ? 'Collega' : 'Importa dati'}</button>
     </div>
     {day ? <><p className="muted">{formatItalianDateLong(day.date)}</p><Measurements day={day} /></>
-      : <p className="muted">Importa l’esportazione del tuo iPhone per vedere sonno, battito e allenamenti.</p>}
+      : <p className="muted">{isPulzIPhone ? 'Collega Apple Salute dal profilo.' : 'Importa l’esportazione del tuo iPhone per vedere sonno, battito e allenamenti.'}</p>}
   </section>
 }
 
 export function HealthHistory() {
   const { state } = useAppState()
-  const days = state.healthHistory ?? []
+  const days = useHealthDays(state.healthHistory)
   const [date, setDate] = useState('')
   const day = days.find(d => d.date === date) ?? days[0]
   if (!day) return null
@@ -98,7 +100,7 @@ export function HealthImport() {
     } catch { setMessage('Spazio insufficiente per salvare lo storico su questo dispositivo.') }
   }
 
-  return <section className="panel">
+  return <>{isPulzIPhone && <NativeHealthControl />}<section className="panel">
     <h2>Importa da Apple Salute</h2>
     <p className="lede">Su iPhone apri Salute, tocca la foto del profilo e scegli «Esporta tutti i dati sanitari». Seleziona lo ZIP oppure il file XML estratto. La lettura avviene sul dispositivo.</p>
     <div className="field"><label htmlFor="apple-export">Esportazione Apple Salute</label>
@@ -111,5 +113,5 @@ export function HealthImport() {
       <button type="button" className="btn btn-primary" onClick={confirm}>Conferma importazione</button></>}
     {(busy || !!preview.length) && <button type="button" className="btn btn-ghost" onClick={cancel}>Annulla</button>}
     {message && <p role="status">{message}</p>}
-  </section>
+  </section></>
 }
