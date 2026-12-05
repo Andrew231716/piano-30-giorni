@@ -1,3 +1,4 @@
+import { GymLog } from '../components/program/GymLog'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { DayWorkoutPanel } from '../components/program/DayWorkoutPanel'
 import { ExerciseLibraryPanel } from '../components/program/ExerciseLibraryPanel'
@@ -126,7 +127,7 @@ export function Training() {
     <div className="stack pw-training">
       <header className="pw-training-hero pw-rise">
         <div className="pw-training-hero__copy">
-          <p className="pw-training-hero__eyebrow">Premium Wellness</p>
+          <p className="pw-training-hero__eyebrow">PULZ</p>
           <h1 className="pw-training-hero__title">Allenamento</h1>
           <p className="pw-training-hero__lede">
             Movimento delicato, guidato e coerente con il tuo programma di 30
@@ -171,6 +172,8 @@ export function Training() {
           <MediaImage kind="decor" id="organic-wave" label="" fallback="" />
         </div>
       </header>
+
+      {tab === 'Programma 30 giorni' && <GymLog />}
 
       <div
         className="pw-section-tabs"

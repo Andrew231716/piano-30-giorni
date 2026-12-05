@@ -145,7 +145,7 @@ export function Plan() {
   return (
     <div className="stack">
       <header className="panel">
-        <h1 style={{ fontSize: '1.7rem' }}>Piano 30 giorni</h1>
+        <h1 style={{ fontSize: '1.7rem' }}>Piano30 · Percorso di 30 giorni</h1>
         <p className="lede">
           Quattro fasi, senza penalità. Puoi aggiornare anche i giorni precedenti.
         </p>

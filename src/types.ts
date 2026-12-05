@@ -166,6 +166,8 @@ export type ProgramState = {
 }
 
 export type AppState = {
+  gymLog?: import('./lib/gymLog').GymSet[]
+  healthHistory?: import('./lib/appleHealth/history').HealthDay[]
   profile: UserProfile
   weightEntries: WeightEntry[]
   waistEntries: WaistEntry[]

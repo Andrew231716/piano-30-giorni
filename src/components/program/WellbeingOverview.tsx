@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { BatteryCharging, BookOpen, Leaf, Moon, PenLine } from 'lucide-react'
 import { useAppState } from '../../context/AppStateContext'
 import { addDays, formatItalianDate } from '../../lib/dates'
@@ -50,7 +50,7 @@ export function WellbeingTrends({ date }: { date: string }) {
   const { state } = useAppState()
   const [metric, setMetric] = useState<WellbeingMetric>('energy')
   const [days, setDays] = useState(7)
-  const entries = state.program?.wellbeingByDate ?? {}
+  const entries = useMemo(() => Object.assign({}, ...state.cycleArchives.map(cycle => cycle.program?.wellbeingByDate ?? {}), state.program?.wellbeingByDate) as typeof state.program.wellbeingByDate, [state.cycleArchives, state.program])
   const points = Array.from({ length: days }, (_, i) => {
     const day = addDays(date, i + 1 - days)
     return { day, score: entries[day]?.[metric] }

@@ -1,3 +1,4 @@
+import { HealthHistory } from '../components/program/AppleHealth'
 import { WellbeingTrends } from '../components/program/WellbeingOverview'
 import { Suspense, lazy, useMemo, useState } from 'react'
 import { Modal } from '../components/Modal'
@@ -115,6 +116,7 @@ export function Progress() {
       </div>
 
       {tab === 'grafici' && <WellbeingTrends date={todayIso()} />}
+      {tab === 'grafici' && <HealthHistory />}
       {tab === 'grafici' && (
         <Suspense fallback={<PageLoading label="Caricamento grafici…" />}>
           <ProgressCharts

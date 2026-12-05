@@ -1,3 +1,5 @@
+import { validGymLog } from './gymLog'
+import { validHealthHistory } from './appleHealth/history'
 import { isClockTime } from './wellbeing'
 import type {
   AppState,
@@ -356,7 +358,10 @@ export function parseAppState(raw: unknown, fallback: AppState): AppState | null
       customPrograms: raw.customPrograms,
     }
     // Migrazione deterministica idempotente → schema 4 (librerie vuote se assenti).
-    return migrateStateToSchema4(base)
+    const state = migrateStateToSchema4(base)
+    if (validGymLog(raw.gymLog)) state.gymLog = raw.gymLog
+    if (validHealthHistory(raw.healthHistory)) state.healthHistory = raw.healthHistory.sort((a,b) => b.date.localeCompare(a.date))
+    return state
   } catch {
     return null
   }

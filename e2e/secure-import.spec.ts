@@ -13,7 +13,7 @@ const fixtures = path.join(__dirname, 'fixtures')
 
 async function importFile(page: import('@playwright/test').Page, filePath: string) {
   await page.getByRole('button', { name: 'Importa backup' }).click()
-  await page.locator('input[type="file"]').setInputFiles(filePath)
+  await page.getByLabel('File di backup JSON').setInputFiles(filePath)
 }
 
 test.describe('V1.3 Secure import', () => {

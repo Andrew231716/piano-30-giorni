@@ -1,3 +1,5 @@
+import { validGymLog } from './gymLog'
+import { validHealthHistory } from './appleHealth/history'
 import { isClockTime } from './wellbeing'
 import { isKnownMealId } from '../content/mealIds'
 import type {
@@ -845,9 +847,15 @@ export function parseBackupStrict(raw: unknown): ImportResult {
     }
   }
 
+  if (raw.gymLog !== undefined && !validGymLog(raw.gymLog)) return fail('Il registro macchine nel backup non è valido.')
+  if (raw.healthHistory !== undefined && !validHealthHistory(raw.healthHistory)) {
+    return fail('Lo storico Apple Salute nel backup non è valido.')
+  }
   return {
     ok: true,
     state: {
+      ...(raw.gymLog ? { gymLog: raw.gymLog } : {}),
+      ...(raw.healthHistory ? { healthHistory: raw.healthHistory.sort((a,b) => b.date.localeCompare(a.date)) } : {}),
       profile,
       weightEntries,
       waistEntries,

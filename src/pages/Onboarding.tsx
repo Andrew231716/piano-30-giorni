@@ -68,9 +68,9 @@ export function Onboarding() {
     <div className="hero-onboarding">
       <section className="hero-visual" aria-label="Introduzione">
         <p className="tiny" style={{ opacity: 0.8, marginBottom: 8, position: 'relative', zIndex: 1 }}>
-          Percorso personale · 30 giorni
+          Allenamento, sonno e recupero
         </p>
-        <h1 className="brand-mark">Piano 30 Giorni</h1>
+        <h1 className="brand-mark">PULZ</h1>
         <p className="brand-sub">{COPY.welcome}</p>
       </section>
 

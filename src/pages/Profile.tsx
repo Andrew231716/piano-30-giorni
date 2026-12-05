@@ -1,3 +1,4 @@
+import { HealthImport } from '../components/program/AppleHealth'
 import { useRef, useState } from 'react'
 import { SafetyBanner } from '../components/SafetyBanner'
 import { useAppState } from '../context/AppStateContext'
@@ -94,6 +95,7 @@ export function Profile() {
           </div>
         ) : null}
       </header>
+      <HealthImport />
 
       <section className="panel">
         <h2>Dati personali</h2>
@@ -303,7 +305,7 @@ export function Profile() {
             type="button"
             className="btn btn-secondary"
             onClick={() =>
-              download(exportJson(), 'piano30-backup.json', 'application/json')
+              download(exportJson(), 'pulz-backup.json', 'application/json')
             }
           >
             Esporta JSON
@@ -316,7 +318,7 @@ export function Profile() {
                 const json = await exportJsonWithMedia()
                 download(
                   json,
-                  'piano30-backup-media.json',
+                  'pulz-backup-media.json',
                   'application/json',
                 )
               } catch {
@@ -331,7 +333,7 @@ export function Profile() {
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => download(exportCsv(), 'piano30-misure.csv', 'text/csv')}
+            onClick={() => download(exportCsv(), 'pulz-misure.csv', 'text/csv')}
           >
             Esporta CSV
           </button>
@@ -345,6 +347,7 @@ export function Profile() {
           </button>
           <input
             ref={fileRef}
+            aria-label="File di backup JSON"
             type="file"
             accept="application/json,.json"
             className="sr-only"

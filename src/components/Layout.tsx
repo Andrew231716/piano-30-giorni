@@ -40,8 +40,8 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="app-shell with-nav">
       <aside className="side-nav" aria-label="Navigazione principale">
         <div className="brand pw-brand-mark">
-          <strong>Piano 30 Giorni</strong>
-          <span>Premium Wellness</span>
+          <strong>PULZ</strong>
+          <span>Allenamento e recupero</span>
         </div>
         {TABS.map(({ id, label, icon: Icon }) => (
           <button

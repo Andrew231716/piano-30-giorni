@@ -1,4 +1,4 @@
-# Piano 30 Giorni
+# PULZ
 
 Web app personale (italiano, mobile-first) per un percorso di 30 giorni su alimentazione, abitudini, peso e girovita.
 

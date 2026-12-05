@@ -990,3 +990,8 @@ ul.field.error {
 .night-times { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
 .night-times label { display: grid; gap: 4px; font-size: .85rem; }
 .night-times input { width: 100%; min-width: 0; border: 1px solid var(--line-strong); min-height: 44px; border-radius: 10px; padding: 6px; background: var(--card); }
+.daily-cover .pulz-brand { font: italic 800 1.15rem/1 var(--font-body); letter-spacing: .14em; color: #b6f287; margin-bottom: 10px; }
+.pulz-measures { display:grid; grid-template-columns: repeat(auto-fit,minmax(115px,1fr)); gap:9px; margin:12px 0; }
+.pulz-measures div { padding:10px; border-radius:12px; background:var(--mist); }
+.pulz-measures dt { font-size:.8rem; color:var(--ink-soft); }
+.pulz-measures dd { font-weight:700; margin:5px 0 0; font-size:1.1rem; }

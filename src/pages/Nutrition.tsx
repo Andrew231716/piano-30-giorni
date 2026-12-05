@@ -128,7 +128,7 @@ export function Nutrition() {
       <header className="pw-card pw-rise">
         <SectionHeader
           title="Alimentazione"
-          eyebrow="Premium Wellness"
+          eyebrow="PULZ"
           as="h1"
         />
         <p className="lede">

@@ -1,3 +1,4 @@
+import { HealthSummary } from '../components/program/AppleHealth'
 import { useState } from 'react'
 import { Ruler, Scale, Dumbbell, Utensils, ArrowUpRight } from 'lucide-react'
 import { Checklist } from '../components/Checklist'
@@ -106,6 +107,7 @@ export function Today() {
   return (
     <div className="stack">
       <header className="daily-cover">
+        <p className="pulz-brand">PULZ</p>
         <p>{formatItalianDateLong(today)}</p>
         <h1>{program.kind === 'active' ? `Giorno ${program.dayNumber} di 30`
           : program.kind === 'before' ? 'Ancora non iniziato' : 'Ciclo completato'}</h1>
@@ -114,6 +116,7 @@ export function Today() {
       </header>
 
       <WellbeingOverview date={today} />
+      <HealthSummary />
       {dayNumber !== null && (
         <div className="daily-links">
           <button type="button" onClick={() => setTab('alimentazione')}>
