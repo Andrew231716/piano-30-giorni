@@ -173,7 +173,7 @@ export function Profile() {
           />
         </div>
         <div className="field">
-          <label htmlFor="sd">Data di inizio</label>
+          <label htmlFor="sd">Data di riferimento iniziale</label>
           <input
             id="sd"
             type="date"

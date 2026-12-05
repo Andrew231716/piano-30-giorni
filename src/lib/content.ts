@@ -1,6 +1,6 @@
 export const COPY = {
   welcome:
-    'Benvenuto nel tuo percorso di 30 giorni. L’obiettivo è costruire abitudini sostenibili, monitorare il girovita e migliorare la regolarità. Non serve essere perfetti: conta la continuità.',
+    'Benvenuto in PULZ. Monitora il tuo benessere, il sonno, l’allenamento e l’alimentazione nel tempo, senza scadenze fisse.',
   localizedFat:
     'Non possiamo scegliere da quale zona perdere grasso. La riduzione avviene a livello complessivo; il girovita è una misura utile per osservare i cambiamenti nel tempo.',
   calorieTarget:
@@ -24,7 +24,7 @@ export const COPY = {
   urgentSymptoms:
     'Chiedi assistenza medica urgente (112/118) se compaiono sintomi nuovi come: difficoltà a urinare o perdita di controllo di vescica/intestino; perdita di sensibilità nella zona genitale/perineale; debolezza importante o progressiva a una o entrambe le gambe.',
   privacy:
-    'Nella prima versione tutti i dati restano sul tuo dispositivo. Nessun account, cloud o analytics. Puoi esportare, importare o cancellare tutto quando vuoi.',
+    'I dati vengono salvati sul dispositivo; backup cloud e sincronizzazione sono facoltativi. Puoi esportare o importare i dati e cancellare quelli locali.',
   disclaimer:
     'Questa app è uno strumento di organizzazione e auto-monitoraggio, non un dispositivo medico, un dietologo o un fisioterapista.',
 } as const

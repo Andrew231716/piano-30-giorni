@@ -1,6 +1,6 @@
 import { PulzLogo } from './PulzBrand'
 import {
-  CalendarDays,
+  HeartPulse,
   ChartNoAxesCombined,
   Dumbbell,
   Salad,
@@ -14,7 +14,7 @@ import type { TabId } from '../types'
 
 const TABS: { id: TabId; label: string; icon: typeof SunMedium }[] = [
   { id: 'oggi', label: 'Oggi', icon: SunMedium },
-  { id: 'piano', label: 'Piano', icon: CalendarDays },
+  { id: 'piano', label: 'Benessere', icon: HeartPulse },
   { id: 'alimentazione', label: 'Alimentazione', icon: Salad },
   { id: 'allenamento', label: 'Allenamento', icon: Dumbbell },
   { id: 'progressi', label: 'Progressi', icon: ChartNoAxesCombined },

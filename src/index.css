@@ -936,7 +936,7 @@ ul.field.error {
 .daily-cover {
   padding: clamp(22px, 5vw, 42px);
   border-radius: var(--radius);
-  background: linear-gradient(95deg, rgba(14,48,41,.99), rgba(23,66,54,.96) 45%, rgba(19,54,49,.73)), url('/media/decor/training-hero.webp') center 43% / cover;
+  background: linear-gradient(95deg, rgba(14,48,41,.99), rgba(23,66,54,.96) 45%, rgba(19,54,49,.73));
   color: #fffdf6;
 }
 .daily-cover h1 { font-size: clamp(2.15rem, 6vw, 3.6rem); margin: 8px 0; color: inherit; }
@@ -1104,7 +1104,7 @@ body{background:#092723}
 @media(min-width:900px){.pulz-mobile-masthead{display:none}}
 .app-shell .daily-cover,.hero-visual{
  color:#f6f7ea;
- background:radial-gradient(ellipse at 9% 0%,#367b6466,transparent 58%),linear-gradient(110deg,#082d28f5 15%,#0f3f35e8 58%,#183f32ad),url('/media/decor/training-hero.webp') center 43%/cover;
+ background:radial-gradient(ellipse at 9% 0%,#367b6466,transparent 58%),linear-gradient(110deg,#082d28f5 15%,#0f3f35e8 58%,#183f32ad);
  border:1px solid #4d7864;box-shadow:0 12px 32px #051c1b38;overflow:hidden;
 }
 .app-shell .daily-cover{padding:clamp(18px,5vw,36px);position:relative}
@@ -1180,3 +1180,7 @@ body{background:#092723}
 .app-shell .modal{background:var(--card);color:var(--ink);border:1px solid var(--line-strong)}
 @media(max-width:360px){.daily-cover .pulz-today-logo{width:min(100%,230px)}.pulz-mobile-masthead{padding:6px 10px}.pulz-mobile-masthead>span{font-size:.65rem}}
 @media(prefers-reduced-motion:reduce){.app-shell .pz-ring-arc{transition:none}.hero-visual::after{animation:none}}
+
+/* Abstract brand surfaces only: no photographic people in any background. */
+.app-shell .daily-cover,.hero-visual{background:radial-gradient(ellipse at 85% 4%,#47795777,transparent 52%),radial-gradient(ellipse at 10% 100%,#1b63585c,transparent 60%),linear-gradient(145deg,#082d28,#164c3f 66%,#0a2925);isolation:isolate}
+.pulz-section-hero{background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--sage) 20%,transparent),transparent 58%),var(--card);border-color:var(--line-strong)}

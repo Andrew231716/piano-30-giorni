@@ -178,12 +178,12 @@ export function Onboarding() {
                 <span className="error">{errors.goalWeightKg}</span>
               )}
               <span className="muted tiny">
-                Non è un traguardo da raggiungere in 30 giorni.
+                Non c’è una scadenza fissa.
               </span>
             </div>
 
             <div className="field">
-              <label htmlFor="startDate">Data di inizio</label>
+              <label htmlFor="startDate">Data di riferimento iniziale</label>
               <input
                 id="startDate"
                 type="date"

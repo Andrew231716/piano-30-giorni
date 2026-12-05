@@ -1,27 +1,19 @@
 import { GymFoodDaily } from '../components/program/GymFoodNative'
 import { GymFoodRecipes } from '../components/program/GymFood'
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { DayMealsPanel } from '../components/program/DayMealsPanel'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { FoodLibraryPanel } from '../components/program/FoodLibraryPanel'
 import { RecipeLibraryPanel } from '../components/program/RecipeLibraryPanel'
-import { CircularIndicator } from '../components/ui/CircularIndicator'
 import { SectionHeader } from '../components/ui/SectionHeader'
 import { useAppState } from '../context/AppStateContext'
-import { createMealLookup, resolveMealById } from '../content/mealCatalog'
-import { MEAL_PLAN_30, getMealPlanDay } from '../content/mealPlan30'
-import { dayMacroTotals } from '../content/programNutrition'
-import { MEAL_SLOTS, MEAL_SLOT_LABELS } from '../content/programTypes'
 import {
   calcBmr,
   calcSedentaryTdee,
-  getProgramDay,
 } from '../lib/calculations'
 import { COPY, SHOPPING_LIST } from '../lib/content'
-import { addDays, todayIso } from '../lib/dates'
 
 const TAB_DEFS = [
   {
-    label: 'Programma 30 giorni',
+    label: 'Diario',
     id: 'nutrition-tab-programma',
     panelId: 'nutrition-panel-programma',
   },
@@ -60,32 +52,9 @@ function tabDef(label: NutritionTab) {
 
 export function Nutrition() {
   const { state, updateProfile } = useAppState()
-  const [tab, setTab] = useState<NutritionTab>('Programma 30 giorni')
+  const [tab, setTab] = useState<NutritionTab>('Diario')
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const { profile } = state
-  const today = todayIso()
-  const program = getProgramDay(profile.startDate, today)
-  const currentDay =
-    program.kind === 'active'
-      ? program.dayNumber
-      : program.kind === 'after'
-        ? 30
-        : 1
-  const [browseDay, setBrowseDay] = useState(currentDay)
-  const browseDate =
-    program.kind === 'before'
-      ? today
-      : addDays(profile.startDate, browseDay - 1)
-  const plan = getMealPlanDay(browseDay)
-  const mealLookup = useMemo(
-    () => createMealLookup(state.userRecipeLibrary),
-    [state.userRecipeLibrary],
-  )
-  const totals = dayMacroTotals(
-    browseDay,
-    state.program?.mealOverridesByDate[browseDate],
-    mealLookup,
-  )
   const bmr = calcBmr(
     profile.startWeightKg,
     profile.heightCm,
@@ -134,12 +103,10 @@ export function Nutrition() {
           as="h1"
         />
         <p className="lede">
-          30 giornate diverse, ricette semplici e sostituzioni salvate sul
-          dispositivo. {COPY.calorieTarget}
+          Registra liberamente pasti, ricette e nutrienti. {COPY.calorieTarget}
         </p>
       </header>
 
-      <section className="panel"><h2>Diario libero PULZ</h2><GymFoodDaily /></section>
       <div
         className="pw-section-tabs"
         role="tablist"
@@ -170,112 +137,10 @@ export function Nutrition() {
         })}
       </div>
 
-      {tab === 'Programma 30 giorni' && (
-        <div
-          role="tabpanel"
-          id={TAB_DEFS[0].panelId}
-          aria-labelledby={TAB_DEFS[0].id}
-          className="stack"
-        >
-          <section className="pw-card fade-in">
-            <div className="pw-nutrition-hero">
-              <div style={{ minWidth: 0, flex: '1 1 200px' }}>
-                <SectionHeader
-                  title={`Giorno ${browseDay} di 30`}
-                  eyebrow="Programma"
-                  meta={plan?.title}
-                />
-                <p className="muted tiny">
-                  Menu pianificato: {totals.kcal} kcal · P {totals.proteinG}g · C{' '}
-                  {totals.carbsG}g · G {totals.fatG}g
-                </p>
-              </div>
-              <CircularIndicator
-                value={browseDay}
-                max={30}
-                label={`${browseDay}/30`}
-                size={76}
-              />
-            </div>
-            <div className="nutrition-day-nav">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={browseDay <= 1}
-                onClick={() => setBrowseDay((d) => Math.max(1, d - 1))}
-              >
-                Giorno precedente
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={browseDay >= 30}
-                onClick={() => setBrowseDay((d) => Math.min(30, d + 1))}
-              >
-                Giorno successivo
-              </button>
-            </div>
-            <label className="field" htmlFor="day-select">
-              Vai al giorno
-              <input
-                id="day-select"
-                type="number"
-                min={1}
-                max={30}
-                value={browseDay}
-                onChange={(e) => {
-                  const n = Number(e.target.value)
-                  if (Number.isFinite(n)) {
-                    setBrowseDay(Math.min(30, Math.max(1, Math.round(n))))
-                  }
-                }}
-              />
-            </label>
-            <div
-              className="day-picker-grid"
-              role="group"
-              aria-label="Seleziona il giorno del programma"
-            >
-              {MEAL_PLAN_30.map((d) => (
-                <button
-                  key={d.dayNumber}
-                  type="button"
-                  className={`day-picker-cell${browseDay === d.dayNumber ? ' active' : ''}`}
-                  onClick={() => setBrowseDay(d.dayNumber)}
-                  aria-label={`Giorno ${d.dayNumber}`}
-                  aria-current={browseDay === d.dayNumber ? 'true' : undefined}
-                >
-                  {d.dayNumber}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <DayMealsPanel date={browseDate} dayNumber={browseDay} />
-
-          {plan && (
-            <section className="pw-card fade-in">
-              <SectionHeader title="Anteprima pasti" eyebrow="Menu base" />
-              <ul className="list-plain">
-                {MEAL_SLOTS.map((slot) => {
-                  const id = plan.meals[slot]
-                  if (!id) return null
-                  const meal = resolveMealById(id, state.userRecipeLibrary)
-                  if (!meal) return null
-                  return (
-                    <li key={slot}>
-                      <strong>{MEAL_SLOT_LABELS[slot]}</strong>: {meal.name}
-                    </li>
-                  )
-                })}
-              </ul>
-              <p className="muted tiny" style={{ marginTop: 8 }}>
-                Anteprima del menu built-in. Le sostituzioni personali appaiono
-                sopra nei pasti del giorno.
-              </p>
-            </section>
-          )}
-        </div>
+      {tab === 'Diario' && (
+        <section className="panel" role="tabpanel" id={tabDef('Diario').panelId} aria-labelledby={tabDef('Diario').id}>
+          <h2>Diario alimentare</h2><GymFoodDaily defaultOpen />
+        </section>
       )}
 
       {tab === 'Alimenti' && (

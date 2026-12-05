@@ -38,7 +38,7 @@ function Timeline({state,date,days}:{state:AppState;date:string;days:HealthDay[]
  {d.diary?.meals.filter(m=>m.checked).map((m,i)=><div key={i}><Utensils size={18}/><span><b>{m.slot} · {m.name}</b><small>{m.calories} kcal registrate</small></span></div>)}
  <div><Dumbbell size={18}/><span><b>Allenamento</b><small>{d.sets.length} serie · {d.diary?.workoutDone||d.sessions.some(s=>s.status==='completed')?'Seduta confermata':'Nessuna seduta confermata'}</small></span></div>
  <div><Activity size={18}/><span><b>Diario</b><small>{d.journal?.notes|| (d.journal?'Valutazioni registrate':'Nessuna nota')}</small></span></div>
- </div><p className="pz-sub">Riepilogo per giorno, non cronologia oraria. Pasti Gym &amp; Food separati dal programma 30 giorni.</p></section>
+ </div><p className="pz-sub">Riepilogo per giorno, non cronologia oraria. Sono mostrati i pasti registrati nel diario.</p></section>
 }
 export function PulzDashboard() {
  const {state,setTab}=useAppState()
@@ -122,7 +122,7 @@ function PulzCoach({state,date,days}:{state:AppState;date:string;days:HealthDay[
   sleep:d.sleep===undefined?'Nessun dato notturno per questa data. Importa Apple Salute o consulta il diario.':'Sonno registrato: '+duration(d.sleep)+'. '+(baseline.value===null?'Riferimento personale non ancora disponibile.':'Media precedente su '+baseline.count+' notti: '+duration(baseline.value)+'.'),
   recovery:'Recupero percepito: '+(d.recovery===undefined?'non registrato':d.recovery+'/5')+'. HRV: '+format(d.health?.hrvMs,1)+' ms. Questi dati non determinano da soli l’idoneità all’allenamento.',
   strength:'Nella settimana: '+strength.days+' giorni con serie, '+strength.sets+' serie, '+format(strength.volume)+' kg di volume registrato. Il volume non equivale a carico cardiovascolare.',
-  food:d.calories===undefined?'Nessun pasto consumato registrato nel diario Gym & Food.':'Diario Gym & Food: '+format(d.calories)+' kcal registrate. Il totale non comprende i pasti segnati nel percorso 30 giorni.'
+  food:d.calories===undefined?'Nessun pasto consumato registrato nel diario Gym & Food.':'Diario Gym & Food: '+format(d.calories)+' kcal registrate. Le registrazioni storiche non vengono sommate automaticamente.'
  }
  function ask(){
  const q=question.trim();if(!q)return

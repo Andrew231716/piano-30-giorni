@@ -55,7 +55,7 @@ export function GymFoodDaily({defaultOpen=false}:{defaultOpen?:boolean}={}) {
     <label className="field">Data diario Gym &amp; Food<input type="date" value={date} max={todayIso()} onChange={e => { if (e.target.value && e.target.value <= todayIso()) setDate(e.target.value) }} /></label>
     <p>{Number(calories.toFixed(1))} kcal registrate {macrosKnown && <>· P {consumed.reduce((s,m)=>s+(m.protein ?? 0),0).toFixed(1)} g · C {consumed.reduce((s,m)=>s+(m.carbs ?? 0),0).toFixed(1)} g · G {consumed.reduce((s,m)=>s+(m.fat ?? 0),0).toFixed(1)} g</>}</p>
     {consumed.length>0&&<details><summary>Nutrienti aggiuntivi</summary><ul>{extraFields.map(([key,label])=><li key={key}>{label}: {consumed.every(m=>m[key]!==undefined)?consumed.reduce((s,m)=>s+(m[key]??0),0).toFixed(1):'Dati incompleti'}</li>)}</ul><p className="muted tiny">I valori mancanti non sono considerati zero.</p></details>}
-    <p className="muted tiny">Riepilogo dei soli pasti del diario Gym &amp; Food; non si somma automaticamente al piano 30 giorni per evitare doppi conteggi.</p>
+    <p className="muted tiny">Riepilogo dei pasti del diario effettivamente consumati. Le registrazioni storiche restano separate per evitare doppi conteggi.</p>
     <div className="night-times">
       <label>Acqua (bicchieri)<input type="number" min="0" max="100" step="1" value={day.water} onChange={e=>{ const n=Number(e.target.value); if (Number.isInteger(n) && n>=0 && n<=100) update(date,{water:n}) }}/></label>
       <label>Passi manuali<input type="number" min="0" max="200000" step="1" value={day.steps} onChange={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=0&&n<=200000) update(date,{steps:n})}} /></label>
