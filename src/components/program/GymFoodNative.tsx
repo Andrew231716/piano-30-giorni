@@ -24,6 +24,7 @@ function useDiary() {
 }
 
 export function GymFoodDaily({defaultOpen=false}:{defaultOpen?:boolean}={}) {
+  const [open,setOpen]=useState(defaultOpen)
   const { state, update, message } = useDiary()
   const [date, setDate] = useState(todayIso)
   const [recipe, setRecipe] = useState(gymFoodMeals[0].id)
@@ -46,8 +47,9 @@ export function GymFoodDaily({defaultOpen=false}:{defaultOpen?:boolean}={}) {
     if (!m) return
     update(date, { meals: [...day.meals, { name: m.name, slot, checked: false, calories: m.macros.kcal, protein: m.macros.proteinG, carbs: m.macros.carbsG, fat: m.macros.fatG }] })
   }
-  return <details open={defaultOpen||undefined}>
+  return <details open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>Diario personale · pasti, acqua e passi</summary>
+    {open && <>
     <label className="field">Data diario Gym &amp; Food<input type="date" value={date} max={todayIso()} onChange={e => { if (e.target.value && e.target.value <= todayIso()) setDate(e.target.value) }} /></label>
     <p>{calories} kcal registrate {macrosKnown && <>· P {consumed.reduce((s,m)=>s+(m.protein ?? 0),0).toFixed(1)} g · C {consumed.reduce((s,m)=>s+(m.carbs ?? 0),0).toFixed(1)} g · G {consumed.reduce((s,m)=>s+(m.fat ?? 0),0).toFixed(1)} g</>}</p>
     {consumed.length>0&&<details><summary>Nutrienti aggiuntivi</summary><ul>{extraFields.map(([key,label])=><li key={key}>{label}: {consumed.every(m=>m[key]!==undefined)?consumed.reduce((s,m)=>s+(m[key]??0),0).toFixed(1):'Dati incompleti'}</li>)}</ul><p className="muted tiny">I valori mancanti non sono considerati zero.</p></details>}
@@ -73,6 +75,7 @@ export function GymFoodDaily({defaultOpen=false}:{defaultOpen?:boolean}={}) {
     {([['calories','Calorie porzione (kcal)'],['protein','Proteine (g)'],['carbs','Carboidrati (g)'],['fat','Grassi (g)']] as const).map(([k,label])=><label className="field" key={k}>{label}<input type="number" step="any" min="0" max="20000" required={k==='calories'} value={manual[k]} onChange={e=>setManual({...manual,[k]:e.target.value})}/></label>)}
     <details><summary>Fibre, zuccheri e micronutrienti</summary>{extraFields.map(([k,label])=><label className="field" key={k}>{label}<input type="number" min="0" max="20000" step="any" value={manual[k]} onChange={e=>setManual({...manual,[k]:e.target.value})}/></label>)}</details><button className="btn btn-primary" type="submit">Aggiungi pasto manuale</button></form></details>
     {message && <p role="status">{message}</p>}
+    </>}
   </details>
 }
 
