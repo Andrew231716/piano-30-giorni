@@ -66,7 +66,7 @@ test.describe('Sprint 4.1 — Media reliability', () => {
 
     // Errore import: dati precedenti conservati
     await page.getByRole('button', { name: 'Importa backup' }).click()
-    await page.locator('input[type="file"][accept*="json"]').setInputFiles(invalidBackup)
+    await page.getByLabel('File di backup JSON', { exact: true }).setInputFiles(invalidBackup)
     await expect(page.getByText(/non è un JSON valido/)).toBeVisible()
     await expect(page.getByText(/non sono stati modificati/)).toBeVisible()
     const afterBad = await readStorage(page)
@@ -93,7 +93,7 @@ test.describe('Sprint 4.1 — Media reliability', () => {
     await goToTab(page, 'Profilo')
     page.once('dialog', (d) => d.accept())
     await page.getByRole('button', { name: 'Importa backup' }).click()
-    await page.locator('input[type="file"][accept*="json"]').setInputFiles(exportPath)
+    await page.getByLabel('File di backup JSON', { exact: true }).setInputFiles(exportPath)
     await expect(page.getByText(/Backup importato correttamente/)).toBeVisible({
       timeout: 20_000,
     })

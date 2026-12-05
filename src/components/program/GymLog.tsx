@@ -8,7 +8,7 @@ import { plans, type GymDay } from '../../content/gymFoodTraining'
 
 export function GymLog() {
   const { state, applyImportedState } = useAppState()
-  const [plan, setPlan] = useState<GymDay>('A')
+  const [plan, setPlan] = useState<GymDay>(() => state.gymFoodDiary?.find(d => d.date === todayIso())?.activity?.plan ?? 'A')
   const [restSeconds, setRestSeconds] = useState(0)
   const [restEnd, setRestEnd] = useState(0)
   const [now, setNow] = useState(Date.now)

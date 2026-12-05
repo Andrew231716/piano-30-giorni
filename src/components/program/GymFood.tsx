@@ -4,24 +4,21 @@ import { formatItalianDate } from '../../lib/dates'
 import { mergeGymFood, readGymFoodBackup } from '../../lib/gymFoodImport'
 import { saveState } from '../../lib/storage'
 import { gymFoodMeals } from '../../content/gymFoodMeals'
+import { GymFoodPlanner, GymFoodCoach, GymFoodDaily } from './GymFoodNative'
 
 const legacy = 'https://addome-piatto.vercel.app'
-const sections = [
-  ['Planner e diario', '/'], ['Allenamento guidato', '/allenamenti'], ['Coach', '/coach'],
-] as const
-
 export function GymFoodHub() {
-  const [section, setSection] = useState<string | null>(null)
+  const { setTab } = useAppState()
   return <section className="panel">
-    <h2>Gym &amp; Food</h2>
-    <div className="btn-row">{sections.map(([label, path]) =>
-      <button key={path} type="button" className="btn btn-ghost" aria-pressed={section === path} onClick={() => setSection(path)}>{label}</button>)}</div>
-    {section !== null && <>
-      <p className="muted">Area online di Gym &amp; Food. Se Safari richiede di nuovo l’accesso, aprila a schermo intero con il tuo account abituale.</p>
-      <div className="btn-row"><a href={legacy + section} target="_blank" rel="noreferrer">Apri a schermo intero</a>
-        <button type="button" className="btn btn-ghost" onClick={() => setSection(null)}>Chiudi</button></div>
-      <iframe key={section} src={legacy + section} title="Area Gym & Food" style={{width:'100%',height:'72dvh',border:0}} allow="fullscreen" />
-    </>}
+    <h2>Gym &amp; Food · PULZ</h2>
+    <p className="muted">Planner, diario e allenamento sono ora disponibili direttamente in PULZ.</p>
+    <div className="btn-row">
+      <button type="button" className="btn btn-ghost" onClick={() => setTab('allenamento')}>Allenamento e registro</button>
+      <button type="button" className="btn btn-ghost" onClick={() => setTab('alimentazione')}>Alimentazione</button>
+    </div>
+    <GymFoodDaily />
+    <GymFoodPlanner />
+    <GymFoodCoach />
   </section>
 }
 
@@ -41,7 +38,7 @@ export function GymFoodImport() {
   const next = preview ? mergeGymFood(state, preview) : null
   return <section className="panel"><h2>Importa da Gym &amp; Food</h2>
     <p>Nel <a href={legacy + '/profilo'} target="_blank" rel="noreferrer">Profilo di Gym &amp; Food</a> scegli «Esporta backup». Qui puoi aggiungere misure, serie e diario giornaliero. Le voci già presenti in PULZ hanno la precedenza.</p>
-    <label className="field">Backup Gym &amp; Food (.json)<input type="file" accept=".json,application/json" disabled={reading} onChange={async event => {
+    <label className="field">Backup Gym &amp; Food (.json)<input type="file" aria-label="Backup Gym & Food JSON" accept=".json,application/json" disabled={reading} onChange={async event => {
       const file = event.target.files?.[0]; event.target.value = ''
       if (!file) return
       setReading(true); setPreview(undefined); setMessage('')

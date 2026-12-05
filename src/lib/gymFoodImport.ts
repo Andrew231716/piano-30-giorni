@@ -1,4 +1,4 @@
-import { isGymFoodDay, type GymFoodDay } from './gymFoodDiary'
+import { emptyGymFoodDay, isGymFoodDay, validGymFoodActivity, type GymFoodDay } from './gymFoodDiary'
 import type { AppState, WeightEntry, WaistEntry } from '../types'
 import { validGymLog, type GymSet } from './gymLog'
 import { validateDate } from './validation'
@@ -44,7 +44,11 @@ export function readGymFoodBackup(text: string) {
   for (const row of rows) {
     if (!isGymFoodDay(row)) { skipped++; continue }
     days.set(row.date, { date: row.date, water: row.water, steps: row.steps, workoutDone: row.workoutDone,
-      meals: row.meals.map(({ name, slot, calories, checked }) => ({ name, slot, calories, checked })) })
+      meals: row.meals.map(({ name, slot, calories, checked, protein, carbs, fat }) => ({ name, slot, calories, checked, protein, carbs, fat })) })
+  }
+  if (record(data.overrides)) for (const [date, activity] of Object.entries(data.overrides)) {
+    if (validateDate(date) || !validGymFoodActivity(activity)) { skipped++; continue }
+    days.set(date, { ...(days.get(date) ?? emptyGymFoodDay(date)), activity })
   }
   return { weights, waists, sets, diary: [...days.values()], skipped }
 }
