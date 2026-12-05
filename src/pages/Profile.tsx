@@ -1,3 +1,4 @@
+import { PulzCloudBackup } from '../components/program/PulzCloudBackup'
 import { PulzPersonalSettings, PulzLabs } from '../components/program/PulzAdvanced'
 import { GymFoodImport } from '../components/program/GymFood'
 import { HealthImport } from '../components/program/AppleHealth'
@@ -99,6 +100,7 @@ export function Profile() {
       </header>
       <PulzPersonalSettings />
       <PulzLabs />
+      <PulzCloudBackup />
       <HealthImport />
       <GymFoodImport />
 

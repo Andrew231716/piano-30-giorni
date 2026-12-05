@@ -48,7 +48,7 @@ export function ShortcutHealth() {
       <p>URL di invio</p><code style={{overflowWrap:'anywhere'}}>{apiBase}/pulz_write</code>
       <p>Intestazione <code>apikey</code></p><code style={{overflowWrap:'anywhere'}}>{publicKey}</code>
       <p>Intestazione <code>x-pulz-key</code>: valore privato di <code>pulz_write</code>.</p>
-      <p>Per altre misure puoi inviare anche <code>hrvMs</code> (ultima variabilità in millisecondi), <code>workouts</code> (numero di allenamenti nel giorno), <code>sleepMinutes</code> (minuti totali dormiti nel giorno) o <code>nightMinutes</code> (minuti dormiti nella notte conclusa in quella data). Invia solo le misure disponibili. Per il sonno conta una sola volta gli intervalli sovrapposti.</p>
+      <p>Per altre misure puoi inviare anche <code>hrvMs</code> (ultima variabilità in millisecondi), <code>workouts</code> (numero di allenamenti nel giorno), <code>sleepMinutes</code> (minuti totali dormiti nel giorno) o <code>nightMinutes</code> (minuti dormiti nella notte conclusa in quella data). Puoi anche inviare remMinutes, coreMinutes, deepMinutes, respiratoryRate (respiri/min), oxygenPercent (0–100), vo2Max (ml/kg/min), wristTemperatureC (°C assoluti), exerciseMinutes, workoutMinutes, steps e activeKcal. Per passi, minuti ed energia invia il totale giornaliero aggiornato, non l’incremento dell’ultima ora. Invia solo le misure disponibili. Per il sonno conta una sola volta gli intervalli sovrapposti.</p>
     </details>
   </section>
 }

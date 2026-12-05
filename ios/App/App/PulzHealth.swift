@@ -17,6 +17,9 @@ final class HealthSync {
         HKCategoryType.categoryType(forIdentifier: .sleepAnalysis)!,
         HKQuantityType.quantityType(forIdentifier: .restingHeartRate)!,
         HKQuantityType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!,
+        HKQuantityType.quantityType(forIdentifier: .respiratoryRate)!,
+        HKQuantityType.quantityType(forIdentifier: .oxygenSaturation)!,
+        HKQuantityType.quantityType(forIdentifier: .vo2Max)!,
         HKObjectType.workoutType()
     ]
     private var observers: [HKObserverQuery] = []
@@ -124,12 +127,22 @@ final class HealthSync {
                 } else if let category = sample as? HKCategorySample {
                     // Apple sleep values 1, 3, 4 and 5 are asleep (unspecified, core, deep, REM).
                     if [1, 3, 4, 5].contains(category.value) {
-                        records.append("<Record \(common) type=\"\(type.identifier)\" value=\"HKCategoryValueSleepAnalysisAsleep\"/>")
+                        let stage = [1: "", 3: "Core", 4: "Deep", 5: "REM"][category.value] ?? ""
+                        records.append("<Record \(common) type=\"\(type.identifier)\" value=\"HKCategoryValueSleepAnalysisAsleep\(stage)\"/>")
                     }
                 } else if let measurement = sample as? HKQuantitySample {
-                    let isPulse = type.identifier == HKQuantityTypeIdentifier.restingHeartRate.rawValue
-                    let unit = isPulse ? HKUnit.count().unitDivided(by: .minute()) : HKUnit.secondUnit(with: .milli)
-                    let label = isPulse ? "count/min" : "ms"
+                    let unit: HKUnit
+                    let label: String
+                    switch type.identifier {
+                    case HKQuantityTypeIdentifier.restingHeartRate.rawValue, HKQuantityTypeIdentifier.respiratoryRate.rawValue:
+                        unit = HKUnit.count().unitDivided(by: .minute()); label = "count/min"
+                    case HKQuantityTypeIdentifier.oxygenSaturation.rawValue:
+                        unit = HKUnit.percent(); label = "%"
+                    case HKQuantityTypeIdentifier.vo2Max.rawValue:
+                        unit = HKUnit.literUnit(with: .milli).unitDivided(by: HKUnit.minute().unitMultiplied(by: HKUnit.gramUnit(with: .kilo))); label = "mL/min·kg"
+                    default:
+                        unit = HKUnit.secondUnit(with: .milli); label = "ms"
+                    }
                     records.append("<Record \(common) type=\"\(type.identifier)\" value=\"\(measurement.quantity.doubleValue(for: unit))\" unit=\"\(label)\"/>")
                 }
             }

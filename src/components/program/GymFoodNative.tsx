@@ -4,6 +4,7 @@ import { addDays, formatItalianDate, parseLocalDate, todayIso } from '../../lib/
 import { emptyGymFoodDay, upsertGymFoodDay, type GymFoodActivity, type GymFoodDay } from '../../lib/gymFoodDiary'
 import { saveState } from '../../lib/storage'
 import { gymFoodMeals } from '../../content/gymFoodMeals'
+import { listSelectableMeals } from '../../content/mealCatalog'
 import { journalInsight } from '../../lib/wellbeing'
 
 function useDiary() {
@@ -25,13 +26,16 @@ export function GymFoodDaily() {
   const { state, update, message } = useDiary()
   const [date, setDate] = useState(todayIso)
   const [recipe, setRecipe] = useState(gymFoodMeals[0].id)
+  const catalog=listSelectableMeals(state.userRecipeLibrary)
+  const [search,setSearch]=useState('')
+  const [manual,setManual]=useState({name:'',calories:'',protein:'',carbs:'',fat:''})
   const [slot, setSlot] = useState('Pranzo')
   const day = state.gymFoodDiary?.find(d => d.date === date) ?? emptyGymFoodDay(date)
   const consumed = day.meals.filter(m => m.checked)
   const calories = consumed.reduce((sum,m) => sum + m.calories,0)
   const macrosKnown = consumed.length > 0 && consumed.every(m => m.protein !== undefined && m.carbs !== undefined && m.fat !== undefined)
   function addMeal() {
-    const m = gymFoodMeals.find(r => r.id === recipe)
+    const m = catalog.find(r => r.id === recipe)
     if (!m) return
     update(date, { meals: [...day.meals, { name: m.name, slot, checked: false, calories: m.macros.kcal, protein: m.macros.proteinG, carbs: m.macros.carbsG, fat: m.macros.fatG }] })
   }
@@ -49,9 +53,14 @@ export function GymFoodDaily() {
       <label><input type="checkbox" checked={m.checked} onChange={e=>update(date,{meals:day.meals.map((item,j)=>j===i?{...item,checked:e.target.checked}:item)})}/> {m.slot} · {m.name} · {m.calories} kcal</label>
       <button className="btn btn-ghost" type="button" aria-label={'Rimuovi '+m.name+' '+(i+1)} onClick={()=>update(date,{meals:day.meals.filter((_,j)=>j!==i)})}>Rimuovi</button>
     </li>)}</ul>
-    <label className="field">Ricetta del diario<select value={recipe} onChange={e=>setRecipe(e.target.value)}>{gymFoodMeals.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+    <label className="field">Cerca ricetta<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Cerca nel catalogo completo"/></label>
+    <label className="field">Ricetta del diario<select value={recipe} onChange={e=>setRecipe(e.target.value)}>{catalog.filter(m=>m.id===recipe||m.name.toLocaleLowerCase('it').includes(search.toLocaleLowerCase('it'))).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
     <label className="field">Momento del pasto<select value={slot} onChange={e=>setSlot(e.target.value)}>{['Colazione','Spuntino','Pranzo','Merenda','Cena'].map(s=><option key={s}>{s}</option>)}</select></label>
     <button className="btn btn-primary" type="button" onClick={addMeal}>Aggiungi pasto al diario</button>
+    <details><summary>Inserimento manuale da etichetta</summary><form onSubmit={e=>{e.preventDefault();const kcal=Number(manual.calories);const nums=[manual.protein,manual.carbs,manual.fat].map(v=>v.trim()?Number(v):undefined);if(!manual.name.trim()||!manual.calories.trim()||!Number.isFinite(kcal)||kcal<0||nums.some(v=>v!==undefined&&(!Number.isFinite(v)||v<0)))return;if(update(date,{meals:[...day.meals,{name:manual.name.trim(),slot,calories:kcal,protein:nums[0],carbs:nums[1],fat:nums[2],checked:false}]}))setManual({name:'',calories:'',protein:'',carbs:'',fat:''})}}>
+    <label className="field">Nome alimento o pasto<input required maxLength={150} value={manual.name} onChange={e=>setManual({...manual,name:e.target.value})}/></label>
+    {([['calories','Calorie porzione (kcal)'],['protein','Proteine (g)'],['carbs','Carboidrati (g)'],['fat','Grassi (g)']] as const).map(([k,label])=><label className="field" key={k}>{label}<input type="number" step="any" min="0" max="20000" required={k==='calories'} value={manual[k]} onChange={e=>setManual({...manual,[k]:e.target.value})}/></label>)}
+    <button className="btn btn-primary" type="submit">Aggiungi pasto manuale</button></form></details>
     {message && <p role="status">{message}</p>}
   </details>
 }
