@@ -182,6 +182,7 @@ type AppContextValue = {
   createTrainingProgram: (input: {
     name: string
     description?: string
+    durationDays?: number
   }) => { ok: true; value: CustomProgram } | { ok: false; errors: string[] }
   duplicateBuiltinTrainingProgram: (
     name?: string,
@@ -207,6 +208,7 @@ type AppContextValue = {
   recordWorkoutSession: (input: {
     date: string
     dayNumber: number
+    personalProgramId?: string
     status: WorkoutSessionStatus
     discomfort?: string
     notes?: string
@@ -535,6 +537,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     (input: {
       date: string
       dayNumber: number
+      personalProgramId?: string
       status: WorkoutSessionStatus
       discomfort?: string
       notes?: string
@@ -545,12 +548,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           id: crypto.randomUUID(),
           date: input.date,
           dayNumber: input.dayNumber,
+          personalProgramId: input.personalProgramId,
           status: input.status,
           completedAt: new Date().toISOString(),
           discomfort: input.discomfort,
           notes: input.notes,
         }
-        const others = program.workoutSessions.filter((s) => s.date !== input.date)
+        const others = program.workoutSessions.filter((s) => s.date !== input.date || (input.personalProgramId ? s.personalProgramId!==input.personalProgramId || s.dayNumber!==input.dayNumber : !!s.personalProgramId))
         return {
           ...prev,
           program: {
@@ -1090,12 +1094,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const createTrainingProgram = useCallback(
-    (input: { name: string; description?: string }) => {
+    (input: { name: string; description?: string; durationDays?: number }) => {
       const program = createEmptyCustomProgram({
         name: input.name,
         description: input.description,
         type: 'training',
-        durationDays: 30,
+        durationDays: Math.min(30,Math.max(1,Math.trunc(input.durationDays??7))),
       })
       setState((prev) => ({
         ...prev,

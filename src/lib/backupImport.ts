@@ -599,9 +599,10 @@ function parseStrictWorkoutSessions(
     if (!isString(item.completedAt) || item.completedAt.length === 0) {
       return 'Il backup contiene sessioni di attività non valide.'
     }
-    // Coerenza data ↔ dayNumber quando la data cade nei 30 giorni del ciclo.
+    if(item.personalProgramId!==undefined&&(!isString(item.personalProgramId)||!item.personalProgramId.length||item.personalProgramId.length>200))return 'Identificativo scheda personale non valido.'
+    // Keep strict date checks for legacy cycle records only.
     const offset = daysBetween(programStartDate, item.date)
-    if (offset >= 0 && offset < 30) {
+    if (item.personalProgramId===undefined && offset >= 0 && offset < 30) {
       const expected = offset + 1
       if (item.dayNumber !== expected) {
         return 'Il backup contiene sessioni con giorno programma incoerente rispetto alla data.'
@@ -624,6 +625,7 @@ function parseStrictWorkoutSessions(
       id: item.id,
       date: item.date,
       dayNumber: item.dayNumber as number,
+      personalProgramId: isString(item.personalProgramId) ? item.personalProgramId : undefined,
       status: item.status as WorkoutSessionStatus,
       completedAt: item.completedAt,
       discomfort: isString(item.discomfort) ? item.discomfort : undefined,

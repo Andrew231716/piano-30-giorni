@@ -58,14 +58,14 @@ describe('Training tabs Sprint 3', () => {
     seedCleared()
   })
 
-  it('espone tab Programma / Esercizi / Programmi accessibili', async () => {
+  it('espone tab Registro / Esercizi / Programmi accessibili', async () => {
     const user = userEvent.setup()
     render(
       <AppStateProvider>
         <Training />
       </AppStateProvider>,
     )
-    const programma = screen.getByRole('tab', { name: 'Programma 30 giorni' })
+    const programma = screen.getByRole('tab', { name: 'Registro' })
     expect(programma).toHaveAttribute('id', 'training-tab-programma')
     expect(programma).toHaveAttribute('aria-selected', 'true')
 

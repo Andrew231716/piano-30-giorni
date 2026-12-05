@@ -137,6 +137,8 @@ export type WorkoutSession = {
   id: string
   date: string
   dayNumber: number
+  /** Independent personal template, not tied to the legacy cycle. */
+  personalProgramId?: string
   status: WorkoutSessionStatus
   completedAt: string
   discomfort?: string

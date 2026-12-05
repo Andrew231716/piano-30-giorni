@@ -78,7 +78,6 @@ export function WorkoutProgramPanel() {
   const {
     state,
     createTrainingProgram,
-    duplicateBuiltinTrainingProgram,
     duplicateTrainingProgram,
     updateTrainingProgram,
     activateTrainingProgram,
@@ -101,6 +100,7 @@ export function WorkoutProgramPanel() {
   const [success, setSuccess] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [newName, setNewName] = useState('')
+  const [newDuration,setNewDuration]=useState(7)
   const [newDescription, setNewDescription] = useState('')
   const [editor, setEditor] = useState<CustomProgram | null>(null)
   const [editDay, setEditDay] = useState(1)
@@ -315,7 +315,7 @@ export function WorkoutProgramPanel() {
     if (program.trainingDays.length > 0) {
       return [...program.trainingDays].sort((a, b) => a.dayNumber - b.dayNumber)
     }
-    return Array.from({ length: program.durationDays || 30 }, (_, i) =>
+    return Array.from({ length: program.durationDays || 7 }, (_, i) =>
       emptyDay(i + 1),
     )
   }
@@ -604,8 +604,7 @@ export function WorkoutProgramPanel() {
           meta={`${programs.length} programmi`}
         />
         <p className="lede">
-          Il programma built-in resta immutabile. Puoi creare un piano vuoto o
-          duplicarlo, poi organizzarlo giorno per giorno. L’attivazione richiede
+          Crea una scheda personale e organizzala in sessioni riutilizzabili. L’attivazione richiede
           validazioni di sicurezza — non è un’approvazione clinica automatica.
         </p>
 
@@ -638,18 +637,6 @@ export function WorkoutProgramPanel() {
           <Button variant="primary" onClick={() => setCreateOpen(true)}>
             Nuovo vuoto
           </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              const r = duplicateBuiltinTrainingProgram()
-              if (r.ok) {
-                flashOk('Copia del piano built-in creata (bozza).')
-                openEditor(r.value)
-              }
-            }}
-          >
-            Duplica built-in
-          </Button>
         </div>
 
         {success && !liveEditor ? (
@@ -668,7 +655,7 @@ export function WorkoutProgramPanel() {
         {filtered.length === 0 ? (
           <EmptyState
             title="Nessun programma personale"
-            text="Crea un piano vuoto o duplica il programma built-in per personalizzarlo."
+            text="Crea una scheda personale con il numero di sessioni desiderato."
             action={
               <Button variant="primary" onClick={() => setCreateOpen(true)}>
                 Crea programma
@@ -719,7 +706,7 @@ export function WorkoutProgramPanel() {
                           if (!r.ok) flashErr(r.errors)
                           else
                             flashOk(
-                              'Programma attivato. Sostituisce il piano built-in in Allenamento.',
+                              'Scheda attivata. Puoi scegliere una sessione nel Registro.',
                             )
                         }}
                       >
@@ -768,18 +755,22 @@ export function WorkoutProgramPanel() {
               rows={2}
             />
           </label>
+          <label className="field">Numero di sessioni<input type="number" min="1" max="30" value={newDuration} onChange={e=>setNewDuration(Number(e.target.value))}/></label>
           <div className="btn-row">
             <Button
               variant="primary"
+              disabled={!Number.isInteger(newDuration)||newDuration<1||newDuration>30}
               onClick={() => {
                 const r = createTrainingProgram({
                   name: newName || 'Programma personale',
                   description: newDescription,
+                  durationDays:newDuration,
                 })
                 if (r.ok) {
                   setCreateOpen(false)
                   setNewName('')
                   setNewDescription('')
+                  setNewDuration(7)
                   flashOk('Programma vuoto creato.')
                   openEditor(r.value)
                 }
@@ -819,8 +810,7 @@ export function WorkoutProgramPanel() {
               ) : null}
             </div>
             <p className="muted tiny">
-              Il piano built-in non viene modificato. Se attivi questo programma,
-              sostituisce solo la vista giornaliera finché resta attivo.
+              Se attivi questa scheda, puoi scegliere liberamente una sessione dal Registro.
             </p>
             <label className="field">
               Nome programma
@@ -841,14 +831,14 @@ export function WorkoutProgramPanel() {
                 <input
                   type="number"
                   min={1}
-                  max={liveEditor.durationDays || 30}
+                  max={liveEditor.durationDays || 7}
                   value={editDay}
                   onChange={(e) => {
                     const n = Number(e.target.value)
                     if (!Number.isFinite(n)) return
                     changeEditDay(
                       Math.min(
-                        liveEditor.durationDays || 30,
+                        liveEditor.durationDays || 7,
                         Math.max(1, Math.round(n)),
                       ),
                     )
@@ -864,7 +854,7 @@ export function WorkoutProgramPanel() {
               </Button>
               <Button
                 variant="ghost"
-                disabled={editDay >= (liveEditor.durationDays || 30)}
+                disabled={editDay >= (liveEditor.durationDays || 7)}
                 onClick={() => changeEditDay(editDay + 1)}
               >
                 Giorno +

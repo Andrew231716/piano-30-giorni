@@ -276,6 +276,7 @@ function parseWorkoutSessions(raw: unknown): WorkoutSession[] {
       id: item.id,
       date: item.date,
       dayNumber: item.dayNumber,
+      personalProgramId: isString(item.personalProgramId) && item.personalProgramId.length>0 && item.personalProgramId.length<=200 ? item.personalProgramId : undefined,
       status: item.status,
       completedAt: item.completedAt,
       discomfort: isString(item.discomfort) ? item.discomfort : undefined,

@@ -30,25 +30,27 @@ type Props = {
   dayNumber: number
   /** Compact embed su Oggi: nasconde navigazione esterna. */
   compact?: boolean
+  personalOnly?: boolean
 }
 
 function blockKey(dayNumber: number, blockIndex: number, exerciseId: string) {
   return `${dayNumber}-${blockIndex}-${exerciseId}`
 }
 
-export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
+export function DayWorkoutPanel({ date, dayNumber, compact = false, personalOnly = false }: Props) {
   const { state, recordWorkoutSession } = useAppState()
   const resolved = useMemo(
     () => resolveWorkoutDayPlan(dayNumber, state.customPrograms),
     [dayNumber, state.customPrograms],
   )
-  const plan = resolved.plan
+  const plan = personalOnly && resolved.source!=='custom' ? undefined : resolved.plan
+  const personalProgramId=personalOnly?resolved.programId:undefined
   const activeProgram = getActiveTrainingProgram(state.customPrograms)
   const cleared = canShowPrescribedActivity(
     state.profile.health.clinicianClearedActivity,
   )
   const existing = (state.program?.workoutSessions ?? []).find(
-    (s) => s.date === date,
+    (s) => s.date === date && (personalOnly ? s.personalProgramId===personalProgramId && s.dayNumber===dayNumber : !s.personalProgramId),
   )
   const [detailId, setDetailId] = useState<string | null>(null)
   const [logOpen, setLogOpen] = useState(false)
@@ -154,7 +156,7 @@ export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
       <div className="pw-nutrition-hero">
         <div style={{ minWidth: 0, flex: '1 1 200px' }}>
           <SectionHeader
-            title={compact ? 'Allenamento di oggi' : `Giorno ${dayNumber} di 30`}
+            title={personalOnly ? `Sessione ${dayNumber}` : compact ? 'Allenamento di oggi' : `Giorno ${dayNumber} di 30`}
             eyebrow={plan.kind === 'recovery' ? 'Recupero' : 'Attività'}
             meta={plan.title}
             as={compact ? 'h2' : 'h2'}
@@ -184,12 +186,12 @@ export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
             {plan.focus}
           </p>
         </div>
-        <CircularIndicator
+        {!personalOnly && <CircularIndicator
           value={dayNumber}
           max={30}
           label={`${dayNumber}/30`}
           size={76}
-        />
+        />}
       </div>
 
       <ProgressBar
@@ -398,6 +400,7 @@ export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
               recordWorkoutSession({
                 date,
                 dayNumber,
+                personalProgramId,
                 status,
                 discomfort: discomfort || undefined,
                 notes: notes || undefined,
@@ -422,6 +425,7 @@ export function DayWorkoutPanel({ date, dayNumber, compact = false }: Props) {
             recordWorkoutSession({
               date,
               dayNumber,
+              personalProgramId,
               status: input.status,
               discomfort: input.discomfort,
               notes: input.notes,

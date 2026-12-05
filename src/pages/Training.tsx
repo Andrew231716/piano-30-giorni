@@ -1,3 +1,4 @@
+import { PulzPersonalSession } from '../components/program/PulzPersonalSession'
 import { GymFoodPlanner } from '../components/program/GymFoodNative'
 import { PulzStrengthProgress } from '../components/program/PulzStrengthProgress'
 import { GymLog } from '../components/program/GymLog'
@@ -107,7 +108,7 @@ export function Training() {
 
       {tab === 'Registro' && (
         <div role="tabpanel" id={tabDef('Registro').panelId} aria-labelledby={tabDef('Registro').id} className="stack">
-          <GymLog/><PulzStrengthProgress/><section className="panel"><h2>Pianificazione libera</h2><GymFoodPlanner/></section>
+          <GymLog/><PulzPersonalSession/><PulzStrengthProgress/><section className="panel"><h2>Pianificazione libera</h2><GymFoodPlanner/></section>
         </div>
       )}
 

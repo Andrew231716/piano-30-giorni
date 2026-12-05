@@ -33,7 +33,7 @@ describe('Nutrition tabs a11y', () => {
 
   it('seleziona il tab iniziale con tabIndex 0 e gli altri a -1', () => {
     renderNutrition()
-    const first = screen.getByRole('tab', { name: 'Programma 30 giorni' })
+    const first = screen.getByRole('tab', { name: 'Diario' })
     const alimenti = screen.getByRole('tab', { name: 'Alimenti' })
     const ricette = screen.getByRole('tab', { name: 'Ricette' })
     const target = screen.getByRole('tab', { name: 'Target' })
@@ -52,7 +52,7 @@ describe('Nutrition tabs a11y', () => {
 
   it('associa aria-controls e aria-labelledby al pannello attivo', () => {
     renderNutrition()
-    const first = screen.getByRole('tab', { name: 'Programma 30 giorni' })
+    const first = screen.getByRole('tab', { name: 'Diario' })
     const panelId = first.getAttribute('aria-controls')
     expect(panelId).toBe('nutrition-panel-programma')
     expect(first).toHaveAttribute('id', 'nutrition-tab-programma')
@@ -60,13 +60,13 @@ describe('Nutrition tabs a11y', () => {
     const panel = screen.getByRole('tabpanel')
     expect(panel).toHaveAttribute('id', panelId!)
     expect(panel).toHaveAttribute('aria-labelledby', 'nutrition-tab-programma')
-    expect(within(panel).getByRole('heading', { name: /Giorno \d+ di 30/ })).toBeInTheDocument()
+    expect(within(panel).getByRole('heading', { name: 'Diario alimentare' })).toBeInTheDocument()
   })
 
   it('freccia destra/sinistra naviga e attiva il contenuto (circolare)', async () => {
     const user = userEvent.setup()
     renderNutrition()
-    const first = screen.getByRole('tab', { name: 'Programma 30 giorni' })
+    const first = screen.getByRole('tab', { name: 'Diario' })
     first.focus()
 
     await user.keyboard('{ArrowRight}')
@@ -106,7 +106,7 @@ describe('Nutrition tabs a11y', () => {
   it('Home e End selezionano primo e ultimo tab', async () => {
     const user = userEvent.setup()
     renderNutrition()
-    screen.getByRole('tab', { name: 'Programma 30 giorni' }).focus()
+    screen.getByRole('tab', { name: 'Diario' }).focus()
 
     await user.keyboard('{End}')
     const spesa = screen.getByRole('tab', { name: 'Spesa' })
@@ -115,7 +115,7 @@ describe('Nutrition tabs a11y', () => {
     expect(screen.getByRole('tabpanel')).toHaveAttribute('id', 'nutrition-panel-spesa')
 
     await user.keyboard('{Home}')
-    const first = screen.getByRole('tab', { name: 'Programma 30 giorni' })
+    const first = screen.getByRole('tab', { name: 'Diario' })
     expect(first).toHaveAttribute('aria-selected', 'true')
     expect(first).toHaveFocus()
     expect(screen.getByRole('tabpanel')).toHaveAttribute(
@@ -151,9 +151,9 @@ describe('Nutrition tabs a11y', () => {
       'nutrition-panel-weekend',
     )
 
-    await user.click(screen.getByRole('tab', { name: 'Programma 30 giorni' }))
+    await user.click(screen.getByRole('tab', { name: 'Diario' }))
     expect(
-      screen.getByRole('heading', { name: /Giorno \d+ di 30/ }),
+      screen.getByRole('heading', { name: 'Diario alimentare' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Target giornaliero stimato' })).toBeNull()
   })
