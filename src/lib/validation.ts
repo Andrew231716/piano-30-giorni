@@ -1,3 +1,4 @@
+import { validTracking } from './pulzTracking'
 import { validPulzPreferences, validLabRecords } from './pulzPersonal'
 import { validGymFoodDiary } from './gymFoodDiary'
 import { validGymLog } from './gymLog'
@@ -362,6 +363,7 @@ export function parseAppState(raw: unknown, fallback: AppState): AppState | null
     }
     // Migrazione deterministica idempotente → schema 4 (librerie vuote se assenti).
     const state = migrateStateToSchema4(base)
+    if (validTracking(raw.pulzTracking)) state.pulzTracking = raw.pulzTracking
     if (validPulzPreferences(raw.pulzPreferences)) state.pulzPreferences = raw.pulzPreferences
     if (validLabRecords(raw.pulzLabRecords)) state.pulzLabRecords = raw.pulzLabRecords
     if (validGymFoodDiary(raw.gymFoodDiary)) state.gymFoodDiary = raw.gymFoodDiary

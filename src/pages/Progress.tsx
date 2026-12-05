@@ -1,3 +1,4 @@
+import {PressureLog} from '../components/program/PulzTracking'
 import { PulzHealthTrends } from '../components/program/PulzDashboard'
 import { GymFoodHistory } from '../components/program/GymFood'
 import { HealthHistory } from '../components/program/AppleHealth'
@@ -105,6 +106,7 @@ export function Progress() {
       </div>
 
       {tab === 'grafici' && <PulzHealthTrends />}
+      {tab === 'tabella' && <PressureLog/>}
       {tab === 'grafici' && <WellbeingTrends date={todayIso()} />}
       {tab === 'grafici' && <><HealthHistory /><GymFoodHistory /></>}
       {tab === 'grafici' && (

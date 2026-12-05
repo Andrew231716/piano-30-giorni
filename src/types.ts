@@ -168,6 +168,7 @@ export type ProgramState = {
 }
 
 export type AppState = {
+  pulzTracking?: import('./lib/pulzTracking').PulzTracking
   pulzPreferences?: import('./lib/pulzPersonal').PulzPreferences
   pulzLabRecords?: import('./lib/pulzPersonal').LabRecord[]
   gymFoodDiary?: import('./lib/gymFoodDiary').GymFoodDay[]

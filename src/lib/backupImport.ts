@@ -1,3 +1,4 @@
+import { validTracking } from './pulzTracking'
 import { validPulzPreferences, validLabRecords } from './pulzPersonal'
 import { validGymFoodDiary } from './gymFoodDiary'
 import { validGymLog } from './gymLog'
@@ -851,6 +852,7 @@ export function parseBackupStrict(raw: unknown): ImportResult {
     }
   }
 
+  if (raw.pulzTracking!==undefined&&!validTracking(raw.pulzTracking)) return fail('Dati personalizzazione e diario PULZ non validi.')
   if (raw.pulzPreferences !== undefined && !validPulzPreferences(raw.pulzPreferences)) return fail('Preferenze PULZ non valide.')
   if (raw.pulzLabRecords !== undefined && !validLabRecords(raw.pulzLabRecords)) return fail('Archivio esami non valido.')
   if (raw.gymFoodDiary !== undefined && !validGymFoodDiary(raw.gymFoodDiary)) return fail('Diario Gym & Food non valido.')
@@ -861,6 +863,7 @@ export function parseBackupStrict(raw: unknown): ImportResult {
   return {
     ok: true,
     state: {
+      ...(validTracking(raw.pulzTracking)?{pulzTracking:raw.pulzTracking}:{}),
       ...(validPulzPreferences(raw.pulzPreferences) ? { pulzPreferences:raw.pulzPreferences } : {}),
       ...(validLabRecords(raw.pulzLabRecords) ? { pulzLabRecords:raw.pulzLabRecords } : {}),
       ...(validGymFoodDiary(raw.gymFoodDiary) ? { gymFoodDiary: raw.gymFoodDiary } : {}),

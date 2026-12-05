@@ -1,3 +1,7 @@
+import {Fragment} from 'react'
+import {DashboardEditor} from './PulzTracking'
+import {emptyTracking,normalizedOrder,type DashboardCard} from '../../lib/pulzTracking'
+import {PulzPeriodReview} from './PulzReview'
 import { PulzAdvanced } from './PulzAdvanced'
 import { dailyIndices,progressPercent } from '../../lib/pulzMetrics'
 import { defaults } from '../../lib/pulzPersonal'
@@ -52,6 +56,32 @@ export function PulzDashboard() {
  const prefs=state.pulzPreferences??defaults
  const indices=dailyIndices(days,date,prefs.sleepGoalMinutes)
  const activity=progressPercent(d.health?.exerciseMinutes,prefs.exerciseGoalMinutes)
+ const tracking=state.pulzTracking??emptyTracking()
+ const order=normalizedOrder(tracking).filter(k=>!tracking.hidden.includes(k))
+ const cards:Record<DashboardCard,React.ReactNode>={
+ vitals:(<div className="pz-two">
+  <MetricTile label="Energia" value={format(d.energy)} unit="/5" detail="Autovalutazione" icon={BatteryCharging}/>
+  <MetricTile label="Stress" value={format(d.stress)} unit="/5" detail="Autovalutazione" icon={Waves}/>
+  <MetricTile label="Battito a riposo" value={format(d.health?.restingBpm)} unit="bpm" detail={d.health?.restingBpm===undefined?'Nessun dato':source} icon={HeartPulse}/>
+  <MetricTile label="HRV" value={format(d.health?.hrvMs,1)} unit="ms" detail={d.health?.hrvMs===undefined?'Nessun dato':source} icon={Activity}/>
+ </div>),
+sleep:(<section className="pz-card"><div className="pz-heading"><h2>Sonno · dettaglio</h2><Moon size={18}/></div><p className="pz-sub">Fasi notturne disponibili dall’importazione Apple Salute</p><div className="pz-stage-grid">{([{label:'REM',value:d.health?.remMinutes,color:'#b8b2ef'},{label:'Leggero',value:d.health?.coreMinutes,color:'#8eddd1'},{label:'Profondo',value:d.health?.deepMinutes,color:'#8b83c7'}]).map(s=><div key={s.label}><span>{s.label}</span><strong>{duration(s.value)}</strong><div className="pz-stage-track"><span style={{background:s.color,width:s.value!==undefined&&d.sleep?Math.min(100,s.value/d.sleep*100)+'%':'0%'}}/></div></div>)}</div><p className="pz-sub">Fasi mancanti o in conflitto non stimate. Non rappresentano un punteggio di qualità.</p></section>),
+health:(<section className="pz-card"><div className="pz-heading"><h2>Monitor salute</h2><HeartPulse size={18}/></div><div className="pz-baselines">
+ <Baseline days={days} date={date} metric="restingBpm" label="Battito a riposo" unit="bpm"/>
+ <Baseline days={days} date={date} metric="hrvMs" label="Variabilità cardiaca" unit="ms"/>
+ <Baseline days={days} date={date} metric="nightMinutes" label="Sonno notturno" unit="min"/>
+ </div><div className="pz-two" style={{marginTop:12}}><MetricTile label="Respirazione" value={format(d.health?.respiratoryRate,1)} unit="resp/min" detail={d.health?.respiratoryRate===undefined?'Nessun dato':source} icon={Waves}/><MetricTile label="SpO₂" value={format(d.health?.oxygenPercent,1)} unit="%" detail={d.health?.oxygenPercent===undefined?'Nessun dato':source} icon={HeartPulse}/></div><button type="button" className="pz-action" onClick={()=>setTab('profilo')}>Fonti e sincronizzazione</button></section>),
+fitness:(<section className="pz-card"><div className="pz-heading"><h2>Allenamento e alimentazione</h2><Dumbbell size={18}/></div><div className="pz-two">
+ <MetricTile label="Ultimi 7 giorni" value={String(strength.sets)} unit="serie" detail={strength.days+' giorni registrati'} icon={Dumbbell}/>
+ <MetricTile label="Volume registrato" value={format(strength.volume)} unit="kg" detail="Carico × ripetizioni, 7 giorni" icon={Activity}/>
+ <MetricTile label="Pasti del diario" value={format(d.calories)} unit="kcal" detail="Solo pasti Gym & Food consumati" icon={Utensils}/>
+ <MetricTile label="Passi manuali" value={format(d.diary?.steps)} detail="Dal diario Gym & Food" icon={Activity}/>
+ </div><div className="pz-links"><button className="pz-action" type="button" onClick={()=>setTab('allenamento')}>Allenamento</button><button className="pz-action" type="button" onClick={()=>setTab('alimentazione')}>Alimentazione</button></div></section>),
+advanced:(<PulzAdvanced state={state} date={date} days={days}/>),
+coach:(<PulzCoach key={date} state={state} date={date} days={days}/>),
+timeline:(<Timeline state={state} date={date} days={days}/>),
+ insights:<PulzPeriodReview state={state} days={days} date={date}/>
+ }
  return <div className="pz-dashboard">
  <section className="pz-card pz-overview" id="pulz-overview">
    <div className="pz-heading"><div><p className="pz-kicker">PULZ / OVERVIEW</p><h2>{date===todayIso()?'La tua giornata':formatItalianDateLong(date)}</h2></div><div className="pz-date-nav">
@@ -64,29 +94,10 @@ export function PulzDashboard() {
    </div>
    <p className="pz-sub">Attività e sonno mostrano il raggiungimento degli obiettivi; recupero è un indice comparativo sperimentale non clinico. Le valutazioni percepite restano nel diario.</p>
    <button type="button" className="pz-action" onClick={()=>setJournal(true)}>Compila diario del giorno</button>
+ <DashboardEditor/>
  </section>
- <nav className="pz-quick-nav" aria-label="Sezioni dashboard PULZ">{[['pulz-sleep-goals','Sonno'],['pulz-recovery','Recupero'],['pulz-fitness','Fitness'],['pulz-energy','Energia'],['pulz-coach','Coach']].map(([id,label])=><button type="button" className="pz-action" key={id} onClick={()=>document.getElementById(id)?.scrollIntoView({block:'start',behavior:'smooth'})}>{label}</button>)}</nav>
- <div className="pz-two">
-  <MetricTile label="Energia" value={format(d.energy)} unit="/5" detail="Autovalutazione" icon={BatteryCharging}/>
-  <MetricTile label="Stress" value={format(d.stress)} unit="/5" detail="Autovalutazione" icon={Waves}/>
-  <MetricTile label="Battito a riposo" value={format(d.health?.restingBpm)} unit="bpm" detail={d.health?.restingBpm===undefined?'Nessun dato':source} icon={HeartPulse}/>
-  <MetricTile label="HRV" value={format(d.health?.hrvMs,1)} unit="ms" detail={d.health?.hrvMs===undefined?'Nessun dato':source} icon={Activity}/>
- </div>
- <section className="pz-card"><div className="pz-heading"><h2>Sonno · dettaglio</h2><Moon size={18}/></div><p className="pz-sub">Fasi notturne disponibili dall’importazione Apple Salute</p><div className="pz-stage-grid">{([{label:'REM',value:d.health?.remMinutes,color:'#b8b2ef'},{label:'Leggero',value:d.health?.coreMinutes,color:'#8eddd1'},{label:'Profondo',value:d.health?.deepMinutes,color:'#8b83c7'}]).map(s=><div key={s.label}><span>{s.label}</span><strong>{duration(s.value)}</strong><div className="pz-stage-track"><span style={{background:s.color,width:s.value!==undefined&&d.sleep?Math.min(100,s.value/d.sleep*100)+'%':'0%'}}/></div></div>)}</div><p className="pz-sub">Fasi mancanti o in conflitto non stimate. Non rappresentano un punteggio di qualità.</p></section>
- <section className="pz-card"><div className="pz-heading"><h2>Monitor salute</h2><HeartPulse size={18}/></div><div className="pz-baselines">
- <Baseline days={days} date={date} metric="restingBpm" label="Battito a riposo" unit="bpm"/>
- <Baseline days={days} date={date} metric="hrvMs" label="Variabilità cardiaca" unit="ms"/>
- <Baseline days={days} date={date} metric="nightMinutes" label="Sonno notturno" unit="min"/>
- </div><div className="pz-two" style={{marginTop:12}}><MetricTile label="Respirazione" value={format(d.health?.respiratoryRate,1)} unit="resp/min" detail={d.health?.respiratoryRate===undefined?'Nessun dato':source} icon={Waves}/><MetricTile label="SpO₂" value={format(d.health?.oxygenPercent,1)} unit="%" detail={d.health?.oxygenPercent===undefined?'Nessun dato':source} icon={HeartPulse}/></div><button type="button" className="pz-action" onClick={()=>setTab('profilo')}>Fonti e sincronizzazione</button></section>
- <section className="pz-card"><div className="pz-heading"><h2>Allenamento e alimentazione</h2><Dumbbell size={18}/></div><div className="pz-two">
- <MetricTile label="Ultimi 7 giorni" value={String(strength.sets)} unit="serie" detail={strength.days+' giorni registrati'} icon={Dumbbell}/>
- <MetricTile label="Volume registrato" value={format(strength.volume)} unit="kg" detail="Carico × ripetizioni, 7 giorni" icon={Activity}/>
- <MetricTile label="Pasti del diario" value={format(d.calories)} unit="kcal" detail="Solo pasti Gym & Food consumati" icon={Utensils}/>
- <MetricTile label="Passi manuali" value={format(d.diary?.steps)} detail="Dal diario Gym & Food" icon={Activity}/>
- </div><div className="pz-links"><button className="pz-action" type="button" onClick={()=>setTab('allenamento')}>Allenamento</button><button className="pz-action" type="button" onClick={()=>setTab('alimentazione')}>Alimentazione</button></div></section>
- <PulzAdvanced state={state} date={date} days={days}/>
- <PulzCoach key={date} state={state} date={date} days={days}/>
- <Timeline state={state} date={date} days={days}/>
+ {!tracking.hidden.includes('advanced')&&<nav className="pz-quick-nav" aria-label="Sezioni dashboard PULZ">{[['pulz-sleep-goals','Sonno'],['pulz-recovery','Recupero'],['pulz-fitness','Fitness'],['pulz-energy','Energia'],...(!tracking.hidden.includes('coach')?[['pulz-coach','Coach']]:[])].map(([id,label])=><button type="button" className="pz-action" key={id} onClick={()=>document.getElementById(id)?.scrollIntoView({block:'start',behavior:'smooth'})}>{label}</button>)}</nav>}
+ {order.map(k=><Fragment key={k}>{cards[k]}</Fragment>)}
  <Modal open={journal} title="Diario personale PULZ" onClose={()=>setJournal(false)}><WellbeingPanel date={date}/></Modal>
  <Modal open={details!==null} title={details==='sleep'?'Sonno notturno':details==='recovery'?'Indice comparativo di recupero':'Attività e sforzo'} onClose={()=>setDetails(null)}>
  {details==='sleep'?<><p>Durata registrata: {duration(d.sleep)}. Le fasi disponibili sono nella scheda Sonno. PULZ non calcola un punteggio di qualità fisiologico senza dati sufficienti.</p><button className="btn btn-primary" type="button" onClick={()=>{setDetails(null);setTab('progressi')}}>Vedi storico</button></>:<><p>{details==='recovery'?'Indice sperimentale: '+(indices.comparison??'dati insufficienti')+'. Non è un punteggio fisiologico.':'Obiettivo esercizio: '+(activity===null?'dati insufficienti':activity+'%')+'. Lo sforzo percepito si registra qui sotto.'}</p><WellbeingPanel date={date}/></>}

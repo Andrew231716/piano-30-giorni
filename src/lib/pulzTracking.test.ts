@@ -1,0 +1,4 @@
+import {expect,it} from 'vitest'
+import {emptyTracking,normalizedOrder,updateTrackingDay,validTracking,validPressure} from './pulzTracking'
+it('conserva l’ordine e aggiunge le nuove schede mancanti',()=>{const t=emptyTracking();t.order=['timeline'];expect(normalizedOrder(t)[0]).toBe('timeline');expect(normalizedOrder(t)).toHaveLength(8);expect(validTracking(t)).toBe(true)})
+it('distingue no da dato mancante e conserva le misure',()=>{let t=emptyTracking();t.habits=[{id:'a',name:'Test'}];t=updateTrackingDay(t,'2026-12-05',{habits:{a:false}});t=updateTrackingDay(t,'2026-12-05',{pressure:{systolic:120,diastolic:80}});expect(t.days[0].habits.a).toBe(false);expect(validTracking(t)).toBe(true);expect(validPressure({systolic:80,diastolic:120})).toBe(false);expect(validTracking({...t,hidden:['fake']})).toBe(false)})
