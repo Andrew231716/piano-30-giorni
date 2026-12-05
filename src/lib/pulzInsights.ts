@@ -1,3 +1,4 @@
+import { wellbeingHistory } from './wellbeing'
 import type { AppState } from '../types'
 import type { HealthDay } from './appleHealth/history'
 import { addDays } from './dates'
@@ -27,10 +28,10 @@ export function strengthSummary(state: AppState,date: string,length=7) {
 }
 export function dailySnapshot(state:AppState,days:HealthDay[],date:string) {
   const health=days.find(d=>d.date===date)
-  const journal=state.program.wellbeingByDate[date]??state.cycleArchives.map(c=>c.program?.wellbeingByDate[date]).filter(Boolean).at(-1)
+  const journal=wellbeingHistory(state)[date]
   const diary=state.gymFoodDiary?.find(d=>d.date===date)
   const sets=(state.gymLog??[]).filter(s=>s.date===date)
-  const sessions=state.program.workoutSessions.filter(s=>s.date===date)
+  const sessions=[...state.cycleArchives.flatMap(c=>c.program?.workoutSessions??[]),...state.program.workoutSessions].filter(s=>s.date===date)
   return {health,journal,diary,sets,sessions,
     sleep:health?.nightMinutes,
     recovery:journal?.recovery,

@@ -46,6 +46,7 @@ export function latestWeightKg(
 export function isFreshEmptyCycle(state: AppState, today: string = todayIso()): boolean {
   if (state.profile.startDate !== today) return false
   if (state.dailyLogs.length > 0) return false
+  if (Object.keys(state.program?.wellbeingByDate??{}).length || Object.keys(state.program?.mealOverridesByDate??{}).length || Object.keys(state.program?.mealsCompletedByDate??{}).length || state.program?.workoutSessions.length) return false
   if (state.waistEntries.length > 0) return false
   if (state.weightEntries.length > 1) return false
   if (state.weightEntries.length === 1) {

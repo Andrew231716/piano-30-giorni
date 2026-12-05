@@ -15,3 +15,11 @@ it('richiede almeno sette misure antecedenti per la baseline',()=>{
  expect(personalBaseline(rows.slice(0,6),date,'hrvMs').value).toBeNull()
  expect(personalBaseline([...rows,{date,hrvMs:200,sources:['test']}],date,'hrvMs')).toEqual({value:43,count:7})
 })
+
+it('recupera le note e le valutazioni archiviate nel diario storico',()=>{
+ const date='2026-12-04'
+ const state=createDefaultState()
+ const archive={id:'a',archivedAt:'2026-12-05',profile:state.profile,weightEntries:[],waistEntries:[],dailyLogs:[],program:{...state.program,wellbeingByDate:{[date]:{date,energy:4,recovery:3,notes:'Nota archivio'}}}}
+ const historical={...state,cycleArchives:[archive]}
+ expect(dailySnapshot(historical,[],date).journal).toMatchObject({energy:4,recovery:3,notes:'Nota archivio'})
+})

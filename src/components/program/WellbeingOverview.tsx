@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { BatteryCharging, BookOpen, Leaf, Moon, PenLine } from 'lucide-react'
 import { useAppState } from '../../context/AppStateContext'
 import { addDays, formatItalianDate } from '../../lib/dates'
-import { WELLBEING_METRICS, journalInsight, nightDuration, SCORE_KEYS, type WellbeingMetric } from '../../lib/wellbeing'
+import { WELLBEING_METRICS, journalInsight, nightDuration, wellbeingHistory, SCORE_KEYS, type WellbeingMetric } from '../../lib/wellbeing'
 import { Modal } from '../Modal'
 import { WellbeingPanel } from './WellbeingPanel'
 
@@ -15,7 +15,7 @@ const highlights = [
 export function WellbeingOverview({ date }: { date: string }) {
   const { state, setTab } = useAppState()
   const [editing, setEditing] = useState(false)
-  const entry = state.program?.wellbeingByDate[date]
+  const entry = wellbeingHistory(state)[date]
   return (
     <section className="panel wellness-overview">
       <div className="wellness-title">
@@ -36,7 +36,7 @@ export function WellbeingOverview({ date }: { date: string }) {
       </div>
       <p className="muted tiny">Valutazioni personali di oggi{nightDuration(entry) && ` · Tempo a letto: ${nightDuration(entry)}`}</p>
       <div className="journal-insight">
-        <p>{journalInsight(date, state.program?.wellbeingByDate ?? {})}</p>
+        <p>{journalInsight(date, wellbeingHistory(state))}</p>
         <button type="button" className="journal-action" onClick={() => setTab('progressi')}>Vedi andamento</button>
       </div>
       <Modal open={editing} title="Diario del giorno" onClose={() => setEditing(false)}>
@@ -50,7 +50,7 @@ export function WellbeingTrends({ date }: { date: string }) {
   const { state } = useAppState()
   const [metric, setMetric] = useState<WellbeingMetric>('energy')
   const [days, setDays] = useState(7)
-  const entries = useMemo(() => Object.assign({}, ...state.cycleArchives.map(cycle => cycle.program?.wellbeingByDate ?? {}), state.program?.wellbeingByDate) as typeof state.program.wellbeingByDate, [state.cycleArchives, state.program])
+  const entries = useMemo(() => wellbeingHistory(state), [state])
   const points = Array.from({ length: days }, (_, i) => {
     const day = addDays(date, i + 1 - days)
     return { day, score: entries[day]?.[metric] }

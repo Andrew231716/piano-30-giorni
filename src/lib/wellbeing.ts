@@ -1,5 +1,5 @@
 import { addDays } from './dates'
-import type { WellbeingEntry } from '../types'
+import type { AppState, WellbeingEntry } from '../types'
 
 /** Validazione input benessere (UI + stato + import). */
 
@@ -76,4 +76,16 @@ export function journalInsight(date: string, entries: Record<string, WellbeingEn
     return `${WELLBEING_METRICS[key]} oggi: ${current}/5. Nella settimana precedente la tua media era ${formatted}/5 su ${history.length} giorni registrati.`
   }
   return 'Ritrovi le tue valutazioni in Progressi, dove puoi confrontarle giorno per giorno.'
+}
+
+/** Current edits take precedence over archived records. */
+export function wellbeingHistory(state: Pick<AppState,'cycleArchives'|'program'|'dailyLogs'>): Record<string,WellbeingEntry> {
+ const result:Record<string,WellbeingEntry>={}
+ for(const archive of state.cycleArchives){
+  Object.assign(result,archive.program?.wellbeingByDate??{})
+  for(const log of archive.dailyLogs)if(log.notes?.trim())result[log.date]={...result[log.date],date:log.date,notes:log.notes}
+ }
+ Object.assign(result,state.program?.wellbeingByDate??{})
+ for(const log of state.dailyLogs)if(log.notes?.trim())result[log.date]={...result[log.date],date:log.date,notes:log.notes}
+ return result
 }

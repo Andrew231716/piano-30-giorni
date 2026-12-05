@@ -1,6 +1,6 @@
 import { mergeCloudDays, readKeyName, syncEvent, watchCloudDays } from '../lib/appleHealth/cloud'
 import { isPulzIPhone, nativeHealth } from '../lib/appleHealth/native'
-import { SCORE_KEYS, isClockTime, isValidWellbeingScore } from '../lib/wellbeing'
+import { SCORE_KEYS, isClockTime, isValidWellbeingScore, wellbeingHistory } from '../lib/wellbeing'
 import {
   createContext,
   useCallback,
@@ -1246,7 +1246,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const setWellbeing = useCallback((date: string, patch: Partial<WellbeingEntry>) => {
     setState((prev) => {
       const program = prev.program ?? createEmptyProgramState()
-      const current = program.wellbeingByDate[date] ?? { date }
+      const current = wellbeingHistory(prev)[date] ?? { date }
       const next: WellbeingEntry = { ...current, date }
 
       for (const key of SCORE_KEYS) {

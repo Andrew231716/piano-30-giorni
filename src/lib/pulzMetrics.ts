@@ -1,3 +1,4 @@
+import { wellbeingHistory } from './wellbeing'
 import type { AppState } from '../types'
 import type { HealthDay } from './appleHealth/history'
 import { addDays } from './dates'
@@ -30,7 +31,7 @@ export function correlation(pairs:[number,number][]){
 }
 export function journalCorrelations(state:AppState,days:HealthDay[],date:string){
  const from=addDays(date,-89)
- const journal=Object.assign({},...state.cycleArchives.map(c=>c.program?.wellbeingByDate??{}),state.program.wellbeingByDate) as typeof state.program.wellbeingByDate
+ const journal=wellbeingHistory(state)
  const sleepEnergy:[number,number][]=[],sleepRecovery:[number,number][]=[],stepsStress:[number,number][]=[]
  for(const d of days){
   if(d.date<from||d.date>date)continue
@@ -71,7 +72,7 @@ export function dailyIndices(days:HealthDay[],date:string,goal:number){
 }
 export function subjectiveTrainingLoad(state:AppState,days:HealthDay[],date:string){
  const past=addDays(date,-6)
- const journal=Object.assign({},...state.cycleArchives.map(c=>c.program?.wellbeingByDate??{}),state.program.wellbeingByDate) as typeof state.program.wellbeingByDate
+ const journal=wellbeingHistory(state)
  return Array.from({length:7},(_,i)=>{
  const day=addDays(past,i)
  const effort=journal[day]?.exertion

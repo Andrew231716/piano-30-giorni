@@ -1,10 +1,12 @@
+import { useId } from 'react'
 import { getProgramDay } from '../../lib/calculations'
 import { useAppState } from '../../context/AppStateContext'
-import { NOTE_MAX_LENGTH, SCORE_KEYS, WELLBEING_METRICS, nightDuration } from '../../lib/wellbeing'
+import { NOTE_MAX_LENGTH, SCORE_KEYS, WELLBEING_METRICS, nightDuration, wellbeingHistory } from '../../lib/wellbeing'
 
 export function WellbeingPanel({ date }: { date: string }) {
   const { state, setWellbeing, getLogForDate, upsertLog } = useAppState()
-  const entry = state.program?.wellbeingByDate[date]
+  const entry = wellbeingHistory(state)[date]
+  const notesId=useId()
   const duration = nightDuration(entry)
   const inCycle = getProgramDay(state.profile.startDate, date).kind === 'active'
   const note = inCycle ? getLogForDate(date).notes : entry?.notes
@@ -38,8 +40,8 @@ export function WellbeingPanel({ date }: { date: string }) {
         {duration && <p className="tiny muted">Tempo a letto · {duration}</p>}
       </fieldset>
       <div className="field">
-        <label htmlFor="journal-notes">Note del giorno</label>
-        <textarea id="journal-notes" maxLength={NOTE_MAX_LENGTH} value={note ?? ''}
+        <label htmlFor={notesId}>Note del giorno</label>
+        <textarea id={notesId} maxLength={NOTE_MAX_LENGTH} value={note ?? ''}
           onChange={event => {
             const notes = event.target.value
             if (inCycle) upsertLog(date, { notes })

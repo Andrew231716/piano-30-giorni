@@ -1,3 +1,4 @@
+import { wellbeingHistory } from '../../lib/wellbeing'
 import {useState} from 'react'
 import {Activity,CalendarDays,HeartPulse,Moon,Dumbbell,FlaskConical} from 'lucide-react'
 import {useAppState} from '../../context/AppStateContext'
@@ -13,7 +14,7 @@ const duration=(m:number|null|undefined)=>m==null?'—':Math.floor(m/60)+' h '+M
 const percent=(n:number|null)=>n===null?'—':(n>0?'+':'')+n+'%'
 const number=(n:number|undefined,dec=0)=>n===undefined?'—':n.toLocaleString('it-IT',{maximumFractionDigits:dec})
 function Bar({label,value,detail}:{label:string;value:number|null;detail:string}){
- return <div className="pz-advanced-bar"><div><b>{label}</b><strong>{value===null?'—':value+'%'}</strong></div><progress max={100} value={value??0} aria-label={label}/><small>{detail}</small></div>
+ return <div className="pz-advanced-bar"><div><b>{label}</b><strong>{value===null?'—':value+'%'}</strong></div>{value===null?<div className="pz-empty-progress" aria-label={label+': dato non disponibile'}/>:<progress max={100} value={value} aria-label={label}/>}<small>{detail}</small></div>
 }
 export function PulzAdvanced({state,days,date}:{state:AppState;days:HealthDay[];date:string}){
  const prefs=state.pulzPreferences??defaults
@@ -24,7 +25,8 @@ export function PulzAdvanced({state,days,date}:{state:AppState;days:HealthDay[];
  const correlations=journalCorrelations(state,days,date)
  const indices=dailyIndices(days,date,prefs.sleepGoalMinutes)
  const load=subjectiveTrainingLoad(state,days,date)
- const energy=Array.from({length:7},(_,i)=>{const day=addDays(date,i-6);return {date:day,value:state.program.wellbeingByDate[day]?.energy}})
+ const entries=wellbeingHistory(state)
+ const energy=Array.from({length:7},(_,i)=>{const day=addDays(date,i-6);return {date:day,value:entries[day]?.energy}})
  const zone=state.gymFoodDiary?.find(d=>d.date===date)?.heartZoneMinutes
  return <>
  <section className="pz-card" id="pulz-sleep-goals"><div className="pz-heading"><h2>Obiettivi e bilancio sonno</h2><Moon size={18}/></div>

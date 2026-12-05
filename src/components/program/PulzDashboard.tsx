@@ -18,7 +18,7 @@ function Ring({label,value,max,display,color,source,onClick}:{label:string;value
  const progress=value===undefined?0:Math.min(1,Math.max(0,value/max))
  return <button type="button" className="pz-ring" onClick={onClick} aria-label={label+' '+display}>
    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" className="pz-ring-track"/>
-   <circle cx="50" cy="50" r="42" className="pz-ring-arc" stroke={color} pathLength="100" strokeDasharray={progress*100+' 100'} transform="rotate(-90 50 50)"/></svg>
+   {progress>0&&<circle cx="50" cy="50" r="42" className="pz-ring-arc" stroke={color} pathLength="100" strokeDasharray={progress*100+' 100'} transform="rotate(-90 50 50)"/>}</svg>
    <span className="pz-ring-center"><strong>{display}</strong><small>{label}</small></span><span className="pz-ring-source">{source}</span>
  </button>
 }
@@ -69,15 +69,15 @@ export function PulzDashboard() {
  <div className="pz-two">
   <MetricTile label="Energia" value={format(d.energy)} unit="/5" detail="Autovalutazione" icon={BatteryCharging}/>
   <MetricTile label="Stress" value={format(d.stress)} unit="/5" detail="Autovalutazione" icon={Waves}/>
-  <MetricTile label="Battito a riposo" value={format(d.health?.restingBpm)} unit="bpm" detail={source} icon={HeartPulse}/>
-  <MetricTile label="HRV" value={format(d.health?.hrvMs,1)} unit="ms" detail={source} icon={Activity}/>
+  <MetricTile label="Battito a riposo" value={format(d.health?.restingBpm)} unit="bpm" detail={d.health?.restingBpm===undefined?'Nessun dato':source} icon={HeartPulse}/>
+  <MetricTile label="HRV" value={format(d.health?.hrvMs,1)} unit="ms" detail={d.health?.hrvMs===undefined?'Nessun dato':source} icon={Activity}/>
  </div>
  <section className="pz-card"><div className="pz-heading"><h2>Sonno · dettaglio</h2><Moon size={18}/></div><p className="pz-sub">Fasi notturne disponibili dall’importazione Apple Salute</p><div className="pz-stage-grid">{([{label:'REM',value:d.health?.remMinutes,color:'#a6a0fa'},{label:'Leggero',value:d.health?.coreMinutes,color:'#90c5ff'},{label:'Profondo',value:d.health?.deepMinutes,color:'#7068ca'}]).map(s=><div key={s.label}><span>{s.label}</span><strong>{duration(s.value)}</strong><div className="pz-stage-track"><span style={{background:s.color,width:s.value!==undefined&&d.sleep?Math.min(100,s.value/d.sleep*100)+'%':'0%'}}/></div></div>)}</div><p className="pz-sub">Fasi mancanti o in conflitto non stimate. Non rappresentano un punteggio di qualità.</p></section>
  <section className="pz-card"><div className="pz-heading"><h2>Monitor salute</h2><HeartPulse size={18}/></div><div className="pz-baselines">
  <Baseline days={days} date={date} metric="restingBpm" label="Battito a riposo" unit="bpm"/>
  <Baseline days={days} date={date} metric="hrvMs" label="Variabilità cardiaca" unit="ms"/>
  <Baseline days={days} date={date} metric="nightMinutes" label="Sonno notturno" unit="min"/>
- </div><div className="pz-two" style={{marginTop:12}}><MetricTile label="Respirazione" value={format(d.health?.respiratoryRate,1)} unit="resp/min" detail={source} icon={Waves}/><MetricTile label="SpO₂" value={format(d.health?.oxygenPercent,1)} unit="%" detail={source} icon={HeartPulse}/></div><button type="button" className="pz-action" onClick={()=>setTab('profilo')}>Fonti e sincronizzazione</button></section>
+ </div><div className="pz-two" style={{marginTop:12}}><MetricTile label="Respirazione" value={format(d.health?.respiratoryRate,1)} unit="resp/min" detail={d.health?.respiratoryRate===undefined?'Nessun dato':source} icon={Waves}/><MetricTile label="SpO₂" value={format(d.health?.oxygenPercent,1)} unit="%" detail={d.health?.oxygenPercent===undefined?'Nessun dato':source} icon={HeartPulse}/></div><button type="button" className="pz-action" onClick={()=>setTab('profilo')}>Fonti e sincronizzazione</button></section>
  <section className="pz-card"><div className="pz-heading"><h2>Allenamento e alimentazione</h2><Dumbbell size={18}/></div><div className="pz-two">
  <MetricTile label="Ultimi 7 giorni" value={String(strength.sets)} unit="serie" detail={strength.days+' giorni registrati'} icon={Dumbbell}/>
  <MetricTile label="Volume registrato" value={format(strength.volume)} unit="kg" detail="Carico × ripetizioni, 7 giorni" icon={Activity}/>
@@ -85,11 +85,11 @@ export function PulzDashboard() {
  <MetricTile label="Passi manuali" value={format(d.diary?.steps)} detail="Dal diario Gym & Food" icon={Activity}/>
  </div><div className="pz-links"><button className="pz-action" type="button" onClick={()=>setTab('allenamento')}>Allenamento</button><button className="pz-action" type="button" onClick={()=>setTab('alimentazione')}>Alimentazione</button></div></section>
  <PulzAdvanced state={state} date={date} days={days}/>
- <PulzCoach state={state} date={date} days={days}/>
+ <PulzCoach key={date} state={state} date={date} days={days}/>
  <Timeline state={state} date={date} days={days}/>
  <Modal open={journal} title="Diario personale PULZ" onClose={()=>setJournal(false)}><WellbeingPanel date={date}/></Modal>
  <Modal open={details!==null} title={details==='sleep'?'Sonno notturno':details==='recovery'?'Indice comparativo di recupero':'Attività e sforzo'} onClose={()=>setDetails(null)}>
- {details==='sleep'?<><p>Durata registrata: {duration(d.sleep)}. Le fasi disponibili sono nella scheda Sonno. PULZ non calcola un punteggio di qualità fisiologico senza dati sufficienti.</p><button className="btn btn-primary" type="button" onClick={()=>{setDetails(null);setTab('progressi')}}>Vedi storico</button></>:<><p>{details==='recovery'?'Indice sperimentale: '+(indices.comparison??'dati insufficienti')+'. Non è un punteggio fisiologico.':'Obiettivo esercizio: '+(activity??'dati insufficienti')+'%. Lo sforzo percepito si registra qui sotto.'}</p><WellbeingPanel date={date}/></>}
+ {details==='sleep'?<><p>Durata registrata: {duration(d.sleep)}. Le fasi disponibili sono nella scheda Sonno. PULZ non calcola un punteggio di qualità fisiologico senza dati sufficienti.</p><button className="btn btn-primary" type="button" onClick={()=>{setDetails(null);setTab('progressi')}}>Vedi storico</button></>:<><p>{details==='recovery'?'Indice sperimentale: '+(indices.comparison??'dati insufficienti')+'. Non è un punteggio fisiologico.':'Obiettivo esercizio: '+(activity===null?'dati insufficienti':activity+'%')+'. Lo sforzo percepito si registra qui sotto.'}</p><WellbeingPanel date={date}/></>}
  </Modal>
  </div>
 }
@@ -105,7 +105,7 @@ export function PulzHealthTrends(){
  return <section className="pz-card"><div className="pz-heading"><h2>Tendenze salute</h2><Activity size={18}/></div>
  <div className="pz-controls"><select aria-label="Metrica salute" value={metric} onChange={e=>setMetric(e.target.value as HealthMetric)}>{Object.entries(labels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select aria-label="Intervallo salute" value={period} onChange={e=>setPeriod(Number(e.target.value))}>{[7,30,90].map(n=><option key={n} value={n}>{n} giorni</option>)}</select></div>
  <p className="pz-sub">Media delle {points.filter(p=>p.value!==undefined).length} misure disponibili</p><strong className="pz-big">{average===null?'—':format(average,1)}</strong>
- <div className="pz-chart" aria-hidden="true">{points.map(p=><div key={p.date} className={p.value===undefined?'pz-missing':''}><span style={{height:p.value===undefined?'0%':Math.max(2,p.value/max*100)+'%'}}/></div>)}</div>
+ <div className="pz-chart" aria-hidden="true">{points.map(p=><div key={p.date} className={p.value===undefined?'pz-missing':''}><span style={{height:p.value===undefined?'0%':(p.value===0?0:Math.max(2,p.value/max*100))+'%'}}/></div>)}</div>
  <div className="pz-axis"><span>{formatItalianDate(points[0].date)}</span><span>{formatItalianDate(points.at(-1)!.date)}</span></div>
  <details><summary>Misure per giorno</summary><ul className="pz-data-list">{points.filter(p=>p.value!==undefined).reverse().map(p=><li key={p.date}><span>{formatItalianDate(p.date)}</span><b>{format(p.value,1)}</b></li>)}</ul></details>
  </section>
