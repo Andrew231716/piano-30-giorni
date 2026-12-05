@@ -102,7 +102,8 @@ export function HealthImport() {
 
   return <>{isPulzIPhone && <NativeHealthControl />}<section className="panel">
     <h2>Importa da Apple Salute</h2>
-    <p className="lede">Su iPhone apri Salute, tocca la foto del profilo e scegli «Esporta tutti i dati sanitari». Seleziona lo ZIP oppure il file XML estratto. La lettura avviene sul dispositivo.</p>
+    <p className="lede">Su iPhone apri Salute, tocca la foto del profilo e scegli «Esporta tutti i dati sanitari». Salva lo ZIP in File, poi selezionalo qui. Puoi scegliere anche il file XML estratto. La lettura avviene sul dispositivo.</p>
+    {!isPulzIPhone && <p className="muted">Per aggiornare lo storico, importa una nuova esportazione. La web app legge solo il file che scegli.</p>}
     <div className="field"><label htmlFor="apple-export">Esportazione Apple Salute</label>
       <input id="apple-export" type="file" accept=".zip,.xml" disabled={busy}
         onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) read(file) }} />
