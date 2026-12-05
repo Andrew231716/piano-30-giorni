@@ -1,9 +1,11 @@
+import { gymFoodMeals } from '../content/gymFoodMeals'
 import { describe, expect, it } from 'vitest'
 import { KNOWN_MEAL_IDS } from '../content/mealIds'
 import { MEDIA_REGISTRY, registeredRecipeIds, resolveMediaSrc } from './media'
 
 /** Ricette senza fotografia affidabile dopo audit Sprint 2.1 → MediaImage fallback. */
 const FALLBACK_RECIPE_IDS = [
+  ...gymFoodMeals.map(meal => meal.id),
   'lu-farro-pollo',
   'dn-tacchino-quinoa',
   'as-cioccolato-yogurt',

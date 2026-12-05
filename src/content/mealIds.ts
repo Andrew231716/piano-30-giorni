@@ -32,6 +32,17 @@ export const KNOWN_MEAL_IDS: ReadonlySet<string> = new Set([
   'dn-uova-verdure',
   'dn-salmone-insalata',
   'dn-weekend-gelato',
+  'gf-soy-breakfast',
+  'gf-soy-snack',
+  'gf-quick-chickpeas',
+  'gf-quick-tofu',
+  'gf-breakfast',
+  'gf-snack',
+  'gf-chicken-bowl',
+  'gf-chickpea-pasta',
+  'gf-merenda',
+  'gf-fish',
+  'gf-tofu-rice',
 ])
 
 export function isKnownMealId(id: string): boolean {

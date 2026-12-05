@@ -1,5 +1,7 @@
 import type { MealRecipe } from './programTypes'
 
+import { gymFoodMeals } from './gymFoodMeals'
+
 export const MEAL_LIBRARY: MealRecipe[] = [
   {
     "id": "bf-yogurt-avena",
@@ -1109,7 +1111,8 @@ export const MEAL_LIBRARY: MealRecipe[] = [
     ],
     "weekendFriendly": true,
     "includesSweet": true
-  }
+  },
+  ...gymFoodMeals,
 ]
 
 export const MEAL_BY_ID: Record<string, MealRecipe> = Object.fromEntries(

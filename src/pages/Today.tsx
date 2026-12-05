@@ -1,3 +1,4 @@
+import { GymFoodHub } from '../components/program/GymFood'
 import { HealthSummary } from '../components/program/AppleHealth'
 import { useState } from 'react'
 import { Ruler, Scale, Dumbbell, Utensils, ArrowUpRight } from 'lucide-react'
@@ -117,6 +118,7 @@ export function Today() {
 
       <WellbeingOverview date={today} />
       <HealthSummary />
+      <GymFoodHub />
       {dayNumber !== null && (
         <div className="daily-links">
           <button type="button" onClick={() => setTab('alimentazione')}>

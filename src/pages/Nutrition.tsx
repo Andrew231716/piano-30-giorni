@@ -1,3 +1,4 @@
+import { GymFoodRecipes } from '../components/program/GymFood'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { DayMealsPanel } from '../components/program/DayMealsPanel'
 import { FoodLibraryPanel } from '../components/program/FoodLibraryPanel'
@@ -291,6 +292,7 @@ export function Nutrition() {
           id={tabDef('Ricette').panelId}
           aria-labelledby={tabDef('Ricette').id}
         >
+          <GymFoodRecipes />
           <RecipeLibraryPanel />
         </div>
       )}

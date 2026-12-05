@@ -13,8 +13,8 @@ import { dayMacroTotals } from './programNutrition'
 import { MEAL_PLAN_30 } from './mealPlan30'
 
 describe('validazione nutrizionale', () => {
-  it('valida tutte le 32 ricette', () => {
-    expect(MEAL_LIBRARY).toHaveLength(32)
+  it('valida tutte le 43 ricette', () => {
+    expect(MEAL_LIBRARY).toHaveLength(43)
     expect(validateMealLibrary()).toEqual([])
     expect([...KNOWN_MEAL_IDS].sort()).toEqual(
       MEAL_LIBRARY.map((m) => m.id).sort(),

@@ -1,3 +1,4 @@
+import { GymFoodImport } from '../components/program/GymFood'
 import { HealthImport } from '../components/program/AppleHealth'
 import { useRef, useState } from 'react'
 import { SafetyBanner } from '../components/SafetyBanner'
@@ -96,6 +97,7 @@ export function Profile() {
         ) : null}
       </header>
       <HealthImport />
+      <GymFoodImport />
 
       <section className="panel">
         <h2>Dati personali</h2>
