@@ -1,3 +1,8 @@
+import { validPulzPreferences, validLabRecords } from './pulzPersonal'
+import { validGymFoodDiary } from './gymFoodDiary'
+import { validGymLog } from './gymLog'
+import { validHealthHistory } from './appleHealth/history'
+import { isClockTime } from './wellbeing'
 import { isKnownMealId } from '../content/mealIds'
 import type {
   AppState,
@@ -651,11 +656,25 @@ function parseStrictWellbeingMap(
     if (entry.date !== date) {
       return 'Il backup contiene date di benessere incoerenti rispetto alla chiave.'
     }
+    for (const key of ['bedtime', 'wakeTime'] as const) {
+      if (entry[key] !== undefined && !isClockTime(entry[key])) {
+        return 'Il backup contiene un orario del sonno non valido.'
+      }
+    }
     if (entry.energy !== undefined && !isValidWellbeingScore(entry.energy)) {
       return 'Il backup contiene un valore di energia non valido (ammessi interi da 1 a 5).'
     }
     if (entry.sleep !== undefined && !isValidWellbeingScore(entry.sleep)) {
       return 'Il backup contiene un valore di sonno non valido (ammessi interi da 1 a 5).'
+    }
+    if (entry.stress !== undefined && !isValidWellbeingScore(entry.stress)) {
+      return 'Il backup contiene un valore di stress non valido (ammessi interi da 1 a 5).'
+    }
+    if (entry.recovery !== undefined && !isValidWellbeingScore(entry.recovery)) {
+      return 'Il backup contiene un valore di recupero non valido (ammessi interi da 1 a 5).'
+    }
+    if (entry.exertion !== undefined && !isValidWellbeingScore(entry.exertion)) {
+      return 'Il backup contiene un valore di sforzo non valido (ammessi interi da 1 a 5).'
     }
     if (entry.notes !== undefined) {
       if (!isString(entry.notes) || entry.notes.length > NOTE_MAX_LENGTH) {
@@ -664,7 +683,12 @@ function parseStrictWellbeingMap(
     }
     out[date] = {
       date: entry.date,
+      bedtime: isClockTime(entry.bedtime) ? entry.bedtime : undefined,
+      wakeTime: isClockTime(entry.wakeTime) ? entry.wakeTime : undefined,
       energy: entry.energy as number | undefined,
+      stress: entry.stress as number | undefined,
+      recovery: entry.recovery as number | undefined,
+      exertion: entry.exertion as number | undefined,
       sleep: entry.sleep as number | undefined,
       notes: isString(entry.notes) ? entry.notes : undefined,
     }
@@ -825,9 +849,21 @@ export function parseBackupStrict(raw: unknown): ImportResult {
     }
   }
 
+  if (raw.pulzPreferences !== undefined && !validPulzPreferences(raw.pulzPreferences)) return fail('Preferenze PULZ non valide.')
+  if (raw.pulzLabRecords !== undefined && !validLabRecords(raw.pulzLabRecords)) return fail('Archivio esami non valido.')
+  if (raw.gymFoodDiary !== undefined && !validGymFoodDiary(raw.gymFoodDiary)) return fail('Diario Gym & Food non valido.')
+  if (raw.gymLog !== undefined && !validGymLog(raw.gymLog)) return fail('Il registro macchine nel backup non è valido.')
+  if (raw.healthHistory !== undefined && !validHealthHistory(raw.healthHistory)) {
+    return fail('Lo storico Apple Salute nel backup non è valido.')
+  }
   return {
     ok: true,
     state: {
+      ...(validPulzPreferences(raw.pulzPreferences) ? { pulzPreferences:raw.pulzPreferences } : {}),
+      ...(validLabRecords(raw.pulzLabRecords) ? { pulzLabRecords:raw.pulzLabRecords } : {}),
+      ...(validGymFoodDiary(raw.gymFoodDiary) ? { gymFoodDiary: raw.gymFoodDiary } : {}),
+      ...(raw.gymLog ? { gymLog: raw.gymLog } : {}),
+      ...(raw.healthHistory ? { healthHistory: raw.healthHistory.sort((a,b) => b.date.localeCompare(a.date)) } : {}),
       profile,
       weightEntries,
       waistEntries,

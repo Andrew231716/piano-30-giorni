@@ -21,7 +21,7 @@ const TABS: { id: TabId; label: string; icon: typeof SunMedium }[] = [
 ]
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { tab, setTab, setSelectedPlanDay } = useAppState()
+  const { state, tab, setTab, setSelectedPlanDay } = useAppState()
 
   const go = (id: TabId) => {
     // Flush autosave programmi prima di smontare Allenamento.
@@ -37,11 +37,11 @@ export function Layout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="app-shell with-nav">
+    <div className="app-shell with-nav" data-pulz-theme={state.pulzPreferences?.theme ?? 'sport'}>
       <aside className="side-nav" aria-label="Navigazione principale">
         <div className="brand pw-brand-mark">
-          <strong>Piano 30 Giorni</strong>
-          <span>Premium Wellness</span>
+          <strong>PULZ</strong>
+          <span>Allenamento e recupero</span>
         </div>
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
@@ -65,11 +65,12 @@ export function Layout({ children }: { children: ReactNode }) {
             key={id}
             type="button"
             className={tab === id ? 'active' : ''}
+            aria-label={label}
             aria-current={tab === id ? 'page' : undefined}
             onClick={() => go(id)}
           >
             <Icon size={20} aria-hidden="true" />
-            {label}
+            {id === 'alimentazione' ? 'Pasti' : id === 'allenamento' ? 'Attività' : label}
           </button>
         ))}
       </nav>

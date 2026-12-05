@@ -1,3 +1,7 @@
+import { PulzHealthTrends } from '../components/program/PulzDashboard'
+import { GymFoodHistory } from '../components/program/GymFood'
+import { HealthHistory } from '../components/program/AppleHealth'
+import { WellbeingTrends } from '../components/program/WellbeingOverview'
 import { Suspense, lazy, useMemo, useState } from 'react'
 import { Modal } from '../components/Modal'
 import { NewCycleConfirmButton } from '../components/NewCycleConfirmButton'
@@ -113,6 +117,9 @@ export function Progress() {
         ))}
       </div>
 
+      {tab === 'grafici' && <PulzHealthTrends />}
+      {tab === 'grafici' && <WellbeingTrends date={todayIso()} />}
+      {tab === 'grafici' && <><HealthHistory /><GymFoodHistory /></>}
       {tab === 'grafici' && (
         <Suspense fallback={<PageLoading label="Caricamento grafici…" />}>
           <ProgressCharts

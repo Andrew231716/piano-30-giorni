@@ -147,6 +147,11 @@ export type WellbeingEntry = {
   date: string
   energy?: number
   sleep?: number
+  stress?: number
+  exertion?: number
+  bedtime?: string
+  wakeTime?: string
+  recovery?: number
   notes?: string
 }
 
@@ -161,6 +166,11 @@ export type ProgramState = {
 }
 
 export type AppState = {
+  pulzPreferences?: import('./lib/pulzPersonal').PulzPreferences
+  pulzLabRecords?: import('./lib/pulzPersonal').LabRecord[]
+  gymFoodDiary?: import('./lib/gymFoodDiary').GymFoodDay[]
+  gymLog?: import('./lib/gymLog').GymSet[]
+  healthHistory?: import('./lib/appleHealth/history').HealthDay[]
   profile: UserProfile
   weightEntries: WeightEntry[]
   waistEntries: WaistEntry[]

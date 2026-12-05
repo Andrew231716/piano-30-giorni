@@ -133,6 +133,18 @@ describe('import V3 rigoroso — program', () => {
     expect(result.ok).toBe(true)
   })
 
+  it('conserva i nuovi campi del diario nel backup e rifiuta orari non validi', () => {
+    const state = baseV3()
+    const date = state.profile.startDate
+    const entry = { date, stress: 4, exertion: 2, recovery: 3, bedtime: '23:40', wakeTime: '07:10' }
+    state.program.wellbeingByDate[date] = entry
+    const imported = importBackupJson(exportStateJson(state))
+    expect(imported.ok).toBe(true)
+    if (imported.ok) expect(imported.state.program.wellbeingByDate[date]).toMatchObject(entry)
+    entry.bedtime = '26:05'
+    expect(importBackupJson(exportStateJson(state)).ok).toBe(false)
+  })
+
   it('rifiuta date non valide in program', () => {
     const state = baseV3()
     const payload = JSON.parse(exportStateJson(state)) as {

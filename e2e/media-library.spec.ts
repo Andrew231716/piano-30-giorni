@@ -137,7 +137,7 @@ test.describe('Sprint 4 — Media Library', () => {
 
     page.once('dialog', (dialog) => dialog.accept())
     await page.getByRole('button', { name: 'Importa backup' }).click()
-    await page.locator('input[type="file"][accept*="json"]').setInputFiles(exportPath)
+    await page.getByLabel('File di backup JSON', { exact: true }).setInputFiles(exportPath)
     await expect(page.getByText(/Backup importato correttamente/)).toBeVisible({
       timeout: 20_000,
     })

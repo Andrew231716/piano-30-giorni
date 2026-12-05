@@ -259,7 +259,7 @@ test.describe('Sprint 3.2 — verifica finale pre-merge', () => {
     await goToTab(page, 'Profilo')
     page.once('dialog', (dialog) => dialog.accept())
     await page.getByRole('button', { name: 'Importa backup' }).click()
-    await page.locator('input[type="file"]').setInputFiles(exportPath)
+    await page.getByLabel('File di backup JSON').setInputFiles(exportPath)
     await expect(
       page.getByText('Backup importato correttamente.'),
     ).toBeVisible()
@@ -296,7 +296,7 @@ test.describe('Sprint 3.2 — verifica finale pre-merge', () => {
     const beforeFoods = (before?.userFoodLibrary as unknown[] | undefined) ?? []
     await page.getByRole('button', { name: 'Importa backup' }).click()
     await page
-      .locator('input[type="file"]')
+      .getByLabel('File di backup JSON')
       .setInputFiles(path.join(fixtures, 'invalid-backup.json'))
     await expect(page.getByText(/non sono stati modificati/)).toBeVisible()
     const afterBad = await readStorage(page)

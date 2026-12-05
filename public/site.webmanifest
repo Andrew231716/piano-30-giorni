@@ -1,11 +1,11 @@
 {
-  "name": "Piano 30 Giorni",
-  "short_name": "Piano 30",
-  "description": "Percorso personale di abitudini, alimentazione e monitoraggio",
+  "name": "PULZ",
+  "short_name": "PULZ",
+  "description": "Allenamento, sonno e recupero",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B3D3A",
-  "theme_color": "#0B3D3A",
+  "background_color": "#102b29",
+  "theme_color": "#102b29",
   "icons": [
     {
       "src": "/icon-192.png",

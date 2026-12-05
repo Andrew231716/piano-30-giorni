@@ -30,7 +30,7 @@ test.describe('E. Backup', () => {
 
     page.once('dialog', (dialog) => dialog.accept())
     await page.getByRole('button', { name: 'Importa backup' }).click()
-    await page.locator('input[type="file"]').setInputFiles(exportPath)
+    await page.getByLabel('File di backup JSON').setInputFiles(exportPath)
     await expect(page.getByText('Backup importato correttamente.')).toBeVisible()
 
     const afterValid = await readStorage(page)
@@ -38,7 +38,7 @@ test.describe('E. Backup', () => {
 
     await page.getByRole('button', { name: 'Importa backup' }).click()
     await page
-      .locator('input[type="file"]')
+      .getByLabel('File di backup JSON')
       .setInputFiles(path.join(fixtures, 'invalid-backup.json'))
     await expect(page.getByText(/non è un JSON valido/)).toBeVisible()
     await expect(page.getByText(/non sono stati modificati/)).toBeVisible()
@@ -66,7 +66,7 @@ test.describe('F. Reset', () => {
     page.once('dialog', (dialog) => dialog.accept())
     await page.getByRole('button', { name: 'Cancella tutti i dati' }).click()
 
-    await expect(page.getByRole('heading', { name: 'Piano 30 Giorni' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'PULZ' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Inizia' })).toBeVisible()
 
     const cleared = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)

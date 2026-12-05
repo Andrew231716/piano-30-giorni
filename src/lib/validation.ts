@@ -1,3 +1,8 @@
+import { validPulzPreferences, validLabRecords } from './pulzPersonal'
+import { validGymFoodDiary } from './gymFoodDiary'
+import { validGymLog } from './gymLog'
+import { validHealthHistory } from './appleHealth/history'
+import { isClockTime } from './wellbeing'
 import type {
   AppState,
   CycleArchive,
@@ -286,7 +291,12 @@ function parseWellbeing(raw: unknown): Record<string, WellbeingEntry> {
     if (!isObject(entry)) continue
     out[date] = {
       date: isString(entry.date) ? entry.date : date,
+      bedtime: isClockTime(entry.bedtime) ? entry.bedtime : undefined,
+      wakeTime: isClockTime(entry.wakeTime) ? entry.wakeTime : undefined,
       energy: isValidWellbeingScore(entry.energy) ? entry.energy : undefined,
+      stress: isValidWellbeingScore(entry.stress) ? entry.stress : undefined,
+      recovery: isValidWellbeingScore(entry.recovery) ? entry.recovery : undefined,
+      exertion: isValidWellbeingScore(entry.exertion) ? entry.exertion : undefined,
       sleep: isValidWellbeingScore(entry.sleep) ? entry.sleep : undefined,
       notes:
         isString(entry.notes) && entry.notes.length <= NOTE_MAX_LENGTH
@@ -350,7 +360,13 @@ export function parseAppState(raw: unknown, fallback: AppState): AppState | null
       customPrograms: raw.customPrograms,
     }
     // Migrazione deterministica idempotente → schema 4 (librerie vuote se assenti).
-    return migrateStateToSchema4(base)
+    const state = migrateStateToSchema4(base)
+    if (validPulzPreferences(raw.pulzPreferences)) state.pulzPreferences = raw.pulzPreferences
+    if (validLabRecords(raw.pulzLabRecords)) state.pulzLabRecords = raw.pulzLabRecords
+    if (validGymFoodDiary(raw.gymFoodDiary)) state.gymFoodDiary = raw.gymFoodDiary
+    if (validGymLog(raw.gymLog)) state.gymLog = raw.gymLog
+    if (validHealthHistory(raw.healthHistory)) state.healthHistory = raw.healthHistory.sort((a,b) => b.date.localeCompare(a.date))
+    return state
   } catch {
     return null
   }

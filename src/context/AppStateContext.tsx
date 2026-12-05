@@ -1,3 +1,6 @@
+import { mergeCloudDays, readKeyName, syncEvent, watchCloudDays } from '../lib/appleHealth/cloud'
+import { isPulzIPhone, nativeHealth } from '../lib/appleHealth/native'
+import { SCORE_KEYS, isClockTime, isValidWellbeingScore } from '../lib/wellbeing'
 import {
   createContext,
   useCallback,
@@ -250,6 +253,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     saveState(state)
   }, [state])
 
+  useEffect(() => {
+    if (isPulzIPhone) return
+    return watchCloudDays(days => {
+      if (days.length) setState(prev => ({ ...prev, healthHistory: mergeCloudDays(prev.healthHistory, days) }))
+    })
+  }, [])
+
   /** Ripresa import media interrotto (reload / crash a metà). */
   useEffect(() => {
     let cancelled = false
@@ -453,6 +463,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const resetAll = useCallback(() => {
+    if (isPulzIPhone) void nativeHealth.disconnect().catch(() => {})
+    localStorage.removeItem(readKeyName)
+    window.dispatchEvent(new Event(syncEvent))
     clearState()
     void wipeMediaLibrary().catch(() => {
       /* IndexedDB assente: ignora */
@@ -1236,33 +1249,19 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const current = program.wellbeingByDate[date] ?? { date }
       const next: WellbeingEntry = { ...current, date }
 
-      if ('energy' in patch) {
-        if (patch.energy === undefined) {
-          delete next.energy
-        } else if (
-          typeof patch.energy === 'number' &&
-          Number.isInteger(patch.energy) &&
-          patch.energy >= 1 &&
-          patch.energy <= 5
-        ) {
-          next.energy = patch.energy
-        } else {
-          return prev
-        }
+      for (const key of SCORE_KEYS) {
+        if (!(key in patch)) continue
+        const score = patch[key]
+        if (score === undefined) delete next[key]
+        else if (isValidWellbeingScore(score)) next[key] = score
+        else return prev
       }
-      if ('sleep' in patch) {
-        if (patch.sleep === undefined) {
-          delete next.sleep
-        } else if (
-          typeof patch.sleep === 'number' &&
-          Number.isInteger(patch.sleep) &&
-          patch.sleep >= 1 &&
-          patch.sleep <= 5
-        ) {
-          next.sleep = patch.sleep
-        } else {
-          return prev
-        }
+      for (const key of ['bedtime', 'wakeTime'] as const) {
+        if (!(key in patch)) continue
+        const value = patch[key]
+        if (value === undefined) delete next[key]
+        else if (isClockTime(value)) next[key] = value
+        else return prev
       }
       if ('notes' in patch) {
         if (patch.notes === undefined) delete next.notes

@@ -227,7 +227,7 @@ export function completedCycleState(): SeedState {
 
 export async function completeOnboarding(page: Page) {
   await openApp(page, null)
-  await expect(page.getByRole('heading', { name: 'Piano 30 Giorni' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'PULZ' })).toBeVisible()
   await page.getByRole('button', { name: 'Inizia' }).click()
   await page.getByLabel('Età').fill('28')
   await page.getByLabel('Altezza (cm)').fill('178')
