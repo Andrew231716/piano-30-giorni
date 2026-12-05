@@ -65,21 +65,23 @@ export function PulzDashboard() {
   <MetricTile label="Battito a riposo" value={format(d.health?.restingBpm)} unit="bpm" detail={source} icon={HeartPulse}/>
   <MetricTile label="HRV" value={format(d.health?.hrvMs,1)} unit="ms" detail={source} icon={Activity}/>
  </div>
+ <section className="pz-card"><div className="pz-heading"><h2>Sonno · dettaglio</h2><Moon size={18}/></div><p className="pz-sub">Fasi notturne disponibili dall’importazione Apple Salute</p><div className="pz-stage-grid">{([{label:'REM',value:d.health?.remMinutes,color:'#a6a0fa'},{label:'Leggero',value:d.health?.coreMinutes,color:'#90c5ff'},{label:'Profondo',value:d.health?.deepMinutes,color:'#7068ca'}]).map(s=><div key={s.label}><span>{s.label}</span><strong>{duration(s.value)}</strong><div className="pz-stage-track"><span style={{background:s.color,width:s.value!==undefined&&d.sleep?Math.min(100,s.value/d.sleep*100)+'%':'0%'}}/></div></div>)}</div><p className="pz-sub">Fasi mancanti o in conflitto non stimate. Non rappresentano un punteggio di qualità.</p></section>
  <section className="pz-card"><div className="pz-heading"><h2>Monitor salute</h2><HeartPulse size={18}/></div><div className="pz-baselines">
  <Baseline days={days} date={date} metric="restingBpm" label="Battito a riposo" unit="bpm"/>
  <Baseline days={days} date={date} metric="hrvMs" label="Variabilità cardiaca" unit="ms"/>
  <Baseline days={days} date={date} metric="nightMinutes" label="Sonno notturno" unit="min"/>
- </div><button type="button" className="pz-action" onClick={()=>setTab('profilo')}>Fonti e sincronizzazione</button></section>
+ </div><div className="pz-two" style={{marginTop:12}}><MetricTile label="Respirazione" value={format(d.health?.respiratoryRate,1)} unit="resp/min" detail={source} icon={Waves}/><MetricTile label="SpO₂" value={format(d.health?.oxygenPercent,1)} unit="%" detail={source} icon={HeartPulse}/></div><button type="button" className="pz-action" onClick={()=>setTab('profilo')}>Fonti e sincronizzazione</button></section>
  <section className="pz-card"><div className="pz-heading"><h2>Allenamento e alimentazione</h2><Dumbbell size={18}/></div><div className="pz-two">
  <MetricTile label="Ultimi 7 giorni" value={String(strength.sets)} unit="serie" detail={strength.days+' giorni registrati'} icon={Dumbbell}/>
  <MetricTile label="Volume registrato" value={format(strength.volume)} unit="kg" detail="Carico × ripetizioni, 7 giorni" icon={Activity}/>
  <MetricTile label="Pasti del diario" value={format(d.calories)} unit="kcal" detail="Solo pasti Gym & Food consumati" icon={Utensils}/>
  <MetricTile label="Passi manuali" value={format(d.diary?.steps)} detail="Dal diario Gym & Food" icon={Activity}/>
  </div><div className="pz-links"><button className="pz-action" type="button" onClick={()=>setTab('allenamento')}>Allenamento</button><button className="pz-action" type="button" onClick={()=>setTab('alimentazione')}>Alimentazione</button></div></section>
+ <PulzCoach state={state} date={date} days={days}/>
  <Timeline state={state} date={date} days={days}/>
  <Modal open={journal} title="Diario personale PULZ" onClose={()=>setJournal(false)}><WellbeingPanel date={date}/></Modal>
  <Modal open={details!==null} title={details==='sleep'?'Sonno notturno':details==='recovery'?'Recupero percepito':'Sforzo percepito'} onClose={()=>setDetails(null)}>
- {details==='sleep'?<><p>Durata registrata: {duration(d.sleep)}. Le fasi del sonno e il punteggio di qualità richiedono dati ulteriori.</p><button className="btn btn-primary" type="button" onClick={()=>{setDetails(null);setTab('progressi')}}>Vedi storico</button></>:<><p>Valutazione personale su scala da 1 a 5. Non è un punteggio fisiologico.</p><WellbeingPanel date={date}/></>}
+ {details==='sleep'?<><p>Durata registrata: {duration(d.sleep)}. Le fasi disponibili sono nella scheda Sonno. PULZ non calcola un punteggio di qualità fisiologico senza dati sufficienti.</p><button className="btn btn-primary" type="button" onClick={()=>{setDetails(null);setTab('progressi')}}>Vedi storico</button></>:<><p>Valutazione personale su scala da 1 a 5. Non è un punteggio fisiologico.</p><WellbeingPanel date={date}/></>}
  </Modal>
  </div>
 }
@@ -99,4 +101,18 @@ export function PulzHealthTrends(){
  <div className="pz-axis"><span>{formatItalianDate(points[0].date)}</span><span>{formatItalianDate(points.at(-1)!.date)}</span></div>
  <details><summary>Misure per giorno</summary><ul className="pz-data-list">{points.filter(p=>p.value!==undefined).reverse().map(p=><li key={p.date}><span>{formatItalianDate(p.date)}</span><b>{format(p.value,1)}</b></li>)}</ul></details>
  </section>
+}
+
+function PulzCoach({state,date,days}:{state:AppState;date:string;days:HealthDay[]}){
+ const [topic,setTopic]=useState<'sleep'|'recovery'|'strength'|'food'>('sleep')
+ const d=dailySnapshot(state,days,date)
+ const strength=strengthSummary(state,date)
+ const baseline=personalBaseline(days,date,'nightMinutes')
+ const messages={
+  sleep:d.sleep===undefined?'Nessun dato notturno per questa data. Importa Apple Salute o consulta il diario.':'Sonno registrato: '+duration(d.sleep)+'. '+(baseline.value===null?'Riferimento personale non ancora disponibile.':'Media precedente su '+baseline.count+' notti: '+duration(baseline.value)+'.'),
+  recovery:'Recupero percepito: '+(d.recovery===undefined?'non registrato':d.recovery+'/5')+'. HRV: '+format(d.health?.hrvMs,1)+' ms. Questi dati non determinano da soli l’idoneità all’allenamento.',
+  strength:'Nella settimana: '+strength.days+' giorni con serie, '+strength.sets+' serie, '+format(strength.volume)+' kg di volume registrato. Il volume non equivale a carico cardiovascolare.',
+  food:d.calories===undefined?'Nessun pasto consumato registrato nel diario Gym & Food.':'Diario Gym & Food: '+format(d.calories)+' kcal registrate. Il totale non comprende i pasti segnati nel percorso 30 giorni.'
+ }
+ return <section className="pz-card"><div className="pz-heading"><h2>PULZ Coach</h2><Activity size={18}/></div><p className="pz-sub">Analisi locale · gratuita · basata sui dati disponibili</p><div className="pz-topic-list">{([['sleep','Come ho dormito?'],['recovery','Come sto recuperando?'],['strength','Come procede la palestra?'],['food','Cosa ho registrato oggi?']] as const).map(([id,label])=><button type="button" className="pz-action" key={id} aria-pressed={topic===id} onClick={()=>setTopic(id)}>{label}</button>)}</div><p className="pz-coach-answer" aria-live="polite">{messages[topic]}</p><p className="pz-sub">Risposte predefinite calcolate localmente, non un modello AI né indicazioni cliniche.</p></section>
 }

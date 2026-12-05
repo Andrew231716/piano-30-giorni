@@ -2,6 +2,8 @@ import { SaxesParser } from 'saxes'
 import { Unzip, UnzipInflate } from 'fflate'
 import type { HealthDay } from './history'
 
+type Stage = 'remMinutes' | 'coreMinutes' | 'deepMinutes'
+type Interval = [number, number]
 type Sample = { at: number; value: number }
 type Bucket = {
   night: [number, number][]
@@ -10,6 +12,9 @@ type Bucket = {
   sources: Set<string>
   pulse?: Sample
   hrv?: Sample
+  respiratory?: Sample
+  oxygen?: Sample
+  stages: Record<Stage, Interval[]>
 }
 const appleDate = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) ([+-]\d\d)(\d\d)$/
 function timestamp(raw: string) {
@@ -27,6 +32,20 @@ function sleepMinutes(intervals: [number, number][]) {
   return Math.round(total / 60000)
 }
 
+function sleepStageTotals(stages: Record<Stage,Interval[]>): Partial<Record<Stage,number>> {
+  const keys = Object.keys(stages) as Stage[]
+  // Do not assign a phase when overlapping sources disagree. Total asleep remains available.
+  const sorted = keys.flatMap(stage=>stages[stage].map(([start,end])=>({stage,start,end}))).sort((a,b)=>a.start-b.start)
+  const latest:Partial<Record<Stage,number>>={}
+  for (const interval of sorted) {
+    if (keys.some(key=>key!==interval.stage&&(latest[key]??-Infinity)>interval.start)) return {}
+    latest[interval.stage]=Math.max(latest[interval.stage]??-Infinity,interval.end)
+  }
+  const result:Partial<Record<Stage,number>>={}
+  for (const key of keys) if(stages[key].length) result[key]=sleepMinutes(stages[key])
+  return result
+}
+
 export function healthXmlReader(allowEmpty = false) {
   const days = new Map<string, Bucket>()
   const parser = new SaxesParser()
@@ -34,7 +53,7 @@ export function healthXmlReader(allowEmpty = false) {
   const bucket = (date: string, source: string) => {
     let day = days.get(date)
     if (!day) {
-      day = { night: [], sleep: [], workouts: new Set(), sources: new Set() }
+      day = { night: [], sleep: [], workouts: new Set(), sources: new Set(), stages: {remMinutes:[],coreMinutes:[],deepMinutes:[]} }
       days.set(date, day)
     }
     day.sources.add(source || 'Apple Salute')
@@ -59,6 +78,12 @@ export function healthXmlReader(allowEmpty = false) {
       const offsetMinutes = Number(a.startDate.slice(-4, -2)) * 60 + Number(a.startDate.slice(-2))
       const offset = offsetMinutes * (a.startDate.at(-5) === '-' ? -1 : 1) * 60000
       if (end - start > 7 * 86400000) return
+      const stage = a.value.endsWith('REM') ? 'remMinutes' : a.value.endsWith('Core') ? 'coreMinutes' : a.value.endsWith('Deep') ? 'deepMinutes' : null
+      function addNight(key: string, from: number, to: number) {
+        const d = bucket(key,a.sourceName)
+        d.night.push([from,to])
+        if (stage) d.stages[stage].push([from,to])
+      }
       let cursor = start
       while (cursor < end) {
         const local = new Date(cursor + offset)
@@ -68,18 +93,22 @@ export function healthXmlReader(allowEmpty = false) {
         bucket(key, a.sourceName).sleep.push([cursor, until])
         const noon = midnight - 12 * 3600000
         const evening = midnight - 6 * 3600000
-        if (cursor < noon) bucket(key, a.sourceName).night.push([cursor, Math.min(noon, until)])
+        if (cursor < noon) addNight(key,cursor,Math.min(noon,until))
         if (until > evening) {
           const nextDate = new Date(midnight + offset).toISOString().slice(0, 10)
-          bucket(nextDate, a.sourceName).night.push([Math.max(cursor, evening), until])
+          addNight(nextDate,Math.max(cursor,evening),until)
         }
         cursor = until
       }
     } else {
       const field = a.type === 'HKQuantityTypeIdentifierRestingHeartRate' && a.unit === 'count/min' ? 'pulse'
-        : a.type === 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN' && a.unit === 'ms' ? 'hrv' : null
-      const value = Number(a.value)
-      if (!field || !Number.isFinite(value) || value <= 0) return
+        : a.type === 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN' && a.unit === 'ms' ? 'hrv'
+        : a.type === 'HKQuantityTypeIdentifierRespiratoryRate' && a.unit === 'count/min' ? 'respiratory'
+        : a.type === 'HKQuantityTypeIdentifierOxygenSaturation' && a.unit === '%' ? 'oxygen' : null
+      const rawValue = Number(a.value)
+      // HealthKit XML stores oxygen saturation as a fraction with unit %. Accept explicit percentages too.
+      const value = field === 'oxygen' && rawValue <= 1 ? rawValue * 100 : rawValue
+      if (!field || !Number.isFinite(value) || value <= 0 || (field === 'oxygen' && value > 100)) return
       const day = bucket(date, a.sourceName)
       if (!day[field] || start >= day[field].at) day[field] = { at: start, value }
     }
@@ -93,6 +122,7 @@ export function healthXmlReader(allowEmpty = false) {
         nightMinutes: d.night.length ? sleepMinutes(d.night) : undefined,
         sleepMinutes: d.sleep.length ? sleepMinutes(d.sleep) : undefined,
         restingBpm: d.pulse?.value, hrvMs: d.hrv?.value, workouts: d.workouts.size || undefined,
+        ...sleepStageTotals(d.stages), respiratoryRate:d.respiratory?.value, oxygenPercent:d.oxygen?.value,
       }))
       if (!rows.length && !allowEmpty) throw Error('Il file non contiene misure compatibili.')
       return rows

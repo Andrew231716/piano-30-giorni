@@ -18,6 +18,11 @@ function Measurements({ day }: { day: HealthDay }) {
     ['Battito a riposo', day.restingBpm == null ? null : Math.round(day.restingBpm) + ' bpm'],
     ['Variabilità cardiaca', day.hrvMs == null ? null : Math.round(day.hrvMs) + ' ms'],
     ['Allenamenti', day.workouts],
+    ['Sonno REM', duration(day.remMinutes)],
+    ['Sonno leggero', duration(day.coreMinutes)],
+    ['Sonno profondo', duration(day.deepMinutes)],
+    ['Frequenza respiratoria', day.respiratoryRate == null ? null : day.respiratoryRate.toFixed(1) + ' resp/min'],
+    ['Saturazione ossigeno', day.oxygenPercent == null ? null : day.oxygenPercent.toFixed(1) + '%'],
   ]
   return <>
     <dl className="pulz-measures">{values.map(([label, value]) => value != null && (
@@ -91,7 +96,11 @@ export function HealthImport() {
 
   function confirm() {
     const byDate = new Map((state.healthHistory ?? []).map(day => [day.date, day]))
-    for (const day of preview) byDate.set(day.date, day)
+    for (const day of preview) {
+      const existing = byDate.get(day.date)
+      const defined = Object.fromEntries(Object.entries(day).filter(([,value])=>value!==undefined))
+      byDate.set(day.date, { ...existing, ...defined, date:day.date, sources:[...new Set([...(existing?.sources??[]),...day.sources])] })
+    }
     const next = { ...state, healthHistory: [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date)) }
     try {
       saveState(next)

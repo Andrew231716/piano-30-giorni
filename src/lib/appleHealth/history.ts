@@ -5,6 +5,11 @@ export type HealthDay = {
   restingBpm?: number
   hrvMs?: number
   workouts?: number
+  remMinutes?: number
+  coreMinutes?: number
+  deepMinutes?: number
+  respiratoryRate?: number
+  oxygenPercent?: number
   sources: string[]
 }
 
@@ -17,9 +22,10 @@ export function validHealthHistory(value: unknown): value is HealthDay[] {
     const timestamp = Date.parse(day.date)
     if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== day.date) return false
     dates.add(day.date)
-    const keys = ['nightMinutes', 'sleepMinutes', 'restingBpm', 'hrvMs', 'workouts'] as const
+    const keys = ['nightMinutes', 'sleepMinutes', 'restingBpm', 'hrvMs', 'workouts', 'remMinutes', 'coreMinutes', 'deepMinutes', 'respiratoryRate', 'oxygenPercent'] as const
     return Array.isArray(day.sources) && day.sources.every((s: unknown) => typeof s === 'string') &&
       keys.some(k => day[k] !== undefined) &&
-      keys.every(k => day[k] === undefined || (Number.isFinite(day[k]) && day[k] >= 0))
+      keys.every(k => day[k] === undefined || (Number.isFinite(day[k]) && day[k] >= 0)) &&
+      (day.oxygenPercent === undefined || day.oxygenPercent <= 100)
   })
 }

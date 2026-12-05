@@ -39,3 +39,21 @@ describe('Apple Salute', () => {
     expect(importBackupJson(JSON.stringify({ ...state, healthHistory: [{}] })).ok).toBe(false)
   })
 })
+
+it('importa fasi notturne e saturazione senza contare due volte i campioni',()=>{
+  const reader=healthXmlReader()
+  const oxygen='<Record type="HKQuantityTypeIdentifierOxygenSaturation" sourceName="Watch" startDate="2026-01-02 08:00:00 +0100" endDate="2026-01-02 08:00:00 +0100" value="0.97" unit="%"/>'
+  reader.write('<HealthData>'+night+night+oxygen+'</HealthData>')
+  const row=reader.finish()[0]
+  expect(row.coreMinutes).toBe(480)
+  expect(row.oxygenPercent).toBe(97)
+  expect(row.remMinutes).toBeUndefined()
+})
+it('non assegna le fasi se fonti con classificazioni diverse si sovrappongono',()=>{
+  const reader=healthXmlReader()
+  reader.write('<HealthData>'+night+night.replace('AsleepCore','AsleepREM')+'</HealthData>')
+  const row=reader.finish()[0]
+  expect(row.nightMinutes).toBe(480)
+  expect(row.coreMinutes).toBeUndefined()
+  expect(row.remMinutes).toBeUndefined()
+})

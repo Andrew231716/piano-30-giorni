@@ -47,3 +47,14 @@
 .pz-card summary{cursor:pointer;padding:9px 0}
 .pz-card button:focus-visible,.pz-ring:focus-visible{outline:2px solid #9dbdfd;outline-offset:3px}
 @media(min-width:650px){.pz-rings{gap:20px}.pz-ring-center strong{font-size:1.45rem}.pz-ring-center small{font-size:.9rem}}
+
+.pz-stage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.pz-stage-grid>div{background:#202a38;border-radius:12px;padding:9px;display:grid;gap:6px;min-width:0}
+.pz-stage-grid>div>span{font-size:.75rem;color:#cbd6e6}
+.pz-stage-grid strong{font-size:.88rem;white-space:nowrap}
+.pz-stage-track{height:5px;border-radius:8px;overflow:hidden;background:#3a475a}
+.pz-stage-track span{display:block;height:100%;border-radius:8px}
+.pz-topic-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pz-topic-list button{margin-top:5px}
+.pz-topic-list button[aria-pressed=true]{border-color:#9ebbf8;background:#324763}
+.pz-coach-answer{background:#202b3b;border-radius:13px;padding:12px;margin:12px 0;font-size:.88rem}
