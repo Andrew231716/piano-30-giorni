@@ -1,3 +1,4 @@
+import { ShortcutHealth } from './ShortcutHealth'
 import { useHealthDays, NativeHealthControl } from './NativeHealth'
 import { isPulzIPhone } from '../../lib/appleHealth/native'
 import { useEffect, useRef, useState } from 'react'
@@ -100,10 +101,10 @@ export function HealthImport() {
     } catch { setMessage('Spazio insufficiente per salvare lo storico su questo dispositivo.') }
   }
 
-  return <>{isPulzIPhone && <NativeHealthControl />}<section className="panel">
+  return <>{isPulzIPhone ? <NativeHealthControl /> : <ShortcutHealth />}<section className="panel">
     <h2>Importa da Apple Salute</h2>
     <p className="lede">Su iPhone apri Salute, tocca la foto del profilo e scegli «Esporta tutti i dati sanitari». Salva lo ZIP in File, poi selezionalo qui. Puoi scegliere anche il file XML estratto. La lettura avviene sul dispositivo.</p>
-    {!isPulzIPhone && <p className="muted">Per aggiornare lo storico, importa una nuova esportazione. La web app legge solo il file che scegli.</p>}
+    {!isPulzIPhone && <p className="muted">Per aggiornare lo storico, importa una nuova esportazione. In alternativa puoi collegare Comandi Rapidi.</p>}
     <div className="field"><label htmlFor="apple-export">Esportazione Apple Salute</label>
       <input id="apple-export" type="file" accept=".zip,.xml" disabled={busy}
         onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) read(file) }} />

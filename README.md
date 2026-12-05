@@ -24,7 +24,7 @@ npm run dev
 
 ## Privacy
 
-Tutti i dati restano sul dispositivo. Nessun account, backend o analytics. Export/import JSON e cancellazione disponibili nel Profilo.
+Il diario è locale. Il collegamento facoltativo con Comandi Rapidi conserva nel progetto Supabase privato i riepiloghi inviati dal telefono. Le due chiavi personali sono separate nel Vault. Export/import JSON e cancellazione disponibili nel Profilo.
 
 ## Nota
 

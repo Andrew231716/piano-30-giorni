@@ -1,3 +1,4 @@
+import { mergeCloudDays, readKeyName, syncEvent, watchCloudDays } from '../lib/appleHealth/cloud'
 import { isPulzIPhone, nativeHealth } from '../lib/appleHealth/native'
 import { SCORE_KEYS, isClockTime, isValidWellbeingScore } from '../lib/wellbeing'
 import {
@@ -252,6 +253,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     saveState(state)
   }, [state])
 
+  useEffect(() => {
+    if (isPulzIPhone) return
+    return watchCloudDays(days => {
+      if (days.length) setState(prev => ({ ...prev, healthHistory: mergeCloudDays(prev.healthHistory, days) }))
+    })
+  }, [])
+
   /** Ripresa import media interrotto (reload / crash a metà). */
   useEffect(() => {
     let cancelled = false
@@ -456,6 +464,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const resetAll = useCallback(() => {
     if (isPulzIPhone) void nativeHealth.disconnect().catch(() => {})
+    localStorage.removeItem(readKeyName)
+    window.dispatchEvent(new Event(syncEvent))
     clearState()
     void wipeMediaLibrary().catch(() => {
       /* IndexedDB assente: ignora */
