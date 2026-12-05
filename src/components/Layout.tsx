@@ -57,7 +57,13 @@ export function Layout({ children }: { children: ReactNode }) {
         ))}
       </aside>
 
-      <div className="main-panel fade-in">{children}</div>
+      <div className="main-panel fade-in">
+        {tab !== 'oggi' && <div className="pulz-mobile-masthead">
+          <PulzLogo className="pulz-mobile-logo" />
+          <span>{TABS.find(item => item.id === tab)?.label}</span>
+        </div>}
+        {children}
+      </div>
 
       <nav className="bottom-nav" aria-label="Navigazione principale">
         {TABS.map(({ id, label, icon: Icon }) => (

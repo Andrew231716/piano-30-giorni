@@ -4,8 +4,8 @@
   "description": "Il tuo ritmo tra allenamento, nutrizione e benessere",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#061226",
-  "theme_color": "#061226",
+  "background_color": "#082c29",
+  "theme_color": "#082c29",
   "icons": [
     {
       "src": "/icon-192.png",

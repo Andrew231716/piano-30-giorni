@@ -1006,8 +1006,8 @@ body{background:#edf1f5}
 .app-shell .daily-cover{background:#151c27;color:#f5f7fb}
 .app-shell .daily-cover .pw-progress__label{color:#e1e9f2}
 
-/* Official PULZ artwork: a light surface keeps the dark wordmark and its tagline legible in all themes. */
-.pulz-wordmark{display:block;width:100%;height:auto;max-width:100%;object-fit:contain;background:#f8fbff;border:1px solid #dfeaf7;border-radius:12px;padding:3px}
+/* PULZ wordmark is composited directly on the surface, never in a white box. */
+.pulz-wordmark{display:block;width:100%;height:auto;max-width:100%;object-fit:contain;background:transparent;border:0;border-radius:0;padding:0}
 .side-nav .pulz-sidebar-logo{width:100%;max-width:200px;border-radius:10px}
 .daily-cover .pulz-today-logo{width:clamp(170px,55vw,260px);margin-bottom:14px}
 .hero-visual h1.pulz-onboarding-brand{width:min(100%,520px);max-width:100%;margin:0;line-height:1}
@@ -1031,3 +1031,152 @@ body{background:#edf1f5}
 [data-pulz-theme=dark] .check-item.on{background:#203d34}
 [data-pulz-theme=dark] .btn-danger{color:#8e2d25}
 [data-pulz-theme=dark] .bottom-nav button.active{background:#243e55}
+
+/* ===== PULZ identity system · Forest / Aqua / Ivory =====
+   Shared tokens cover the full app, including old Gym & Food modules.
+   Keep light theme distinct; status messages always use a readable pair. */
+:root{
+ --pulz-brand-aqua:#65cdbb;--pulz-brand-sage:#c3df99;--pulz-brand-ivory:#f6f7ea;
+ --pulz-deep:#082c29;--pulz-surface:#103b34;--pulz-edge:#365c50;
+ --pulz-gradient:linear-gradient(110deg,#83d8c5,#d6e99f);
+}
+body{background:#092723}
+.app-shell[data-pulz-theme]{
+ --radius:22px;--radius-sm:15px;--radius-xs:10px;
+ --shadow-sm:0 6px 20px #021b1514;--shadow:0 10px 32px #021b1529;
+ --shadow-lift:0 12px 36px #021b1538;
+ background:radial-gradient(ellipse at 100% 0%,#1e594b55,transparent 35%),var(--ivory);
+ color:var(--ink);
+}
+.app-shell[data-pulz-theme=sport],.app-shell[data-pulz-theme=dark]{
+ --ivory:#092c29;--ivory-deep:#0b322e;--card:#143c34;--mist:#1c4b40;
+ --ink:#f3f6eb;--ink-soft:#d3e6dc;--muted:#bad3c9;
+ --forest:#bce6a0;--forest-deep:#d6edbe;--sage:#79caba;--sage-text:#a7dfca;--sage-soft:#365b4b;
+ --teal-mid:#90e0cd;--line:#386054;--line-strong:#598777;
+ --ok:#b6e5bb;--partial:#ffe2a1;--danger:#ffb6a8;--info:#b9eadf;
+ --sun:#e5cc83;--coral:#e39a83;
+ --pz-surface:#123b34;--pz-inner:#1c4c40;--pz-edge:#416b5b;
+ --pz-text:#f3f6eb;--pz-muted:#bfd9ce;--pz-accent:#a5e0c3;
+ color-scheme:dark;
+}
+.app-shell[data-pulz-theme=dark]{
+ --ivory:#061b1b;--ivory-deep:#0a2322;--card:#102b29;--mist:#173b35;--line:#31534b;--line-strong:#50766a;
+ --pz-surface:#102d2a;--pz-inner:#163d34;--pz-edge:#34584e;
+}
+.app-shell[data-pulz-theme=light]{
+ --ivory:#eef5ed;--ivory-deep:#e5efe4;--card:#fcfdf9;--mist:#e1eee4;
+ --ink:#19392d;--ink-soft:#315447;--muted:#4e6a5e;
+ --forest:#205e45;--forest-deep:#154b38;--sage:#80b8a2;--sage-text:#376a53;
+ --line:#c8dcd0;--line-strong:#96b9a7;--teal-mid:#27654e;
+ --pz-surface:#fcfdf9;--pz-inner:#e6f0e7;--pz-edge:#c5dace;--pz-text:#19392d;--pz-muted:#456357;--pz-accent:#34765b;
+ color-scheme:light;
+}
+.app-shell .side-nav{
+ background:radial-gradient(ellipse at 30% 0%,#226454 0%,transparent 42%),linear-gradient(165deg,#0e3932,#071f20);
+ color:#e7f2e9;border-color:#416356;
+}
+.app-shell .side-nav .brand{padding:8px 0 20px}
+.side-nav .pulz-sidebar-logo{max-width:210px;border-radius:0}
+.app-shell .side-nav button.active,.app-shell .side-nav button:hover{
+ background:linear-gradient(100deg,#438b714d,#8fbf6b1a);color:#e1f4c0;box-shadow:inset 2px 0 #b8df9b;
+}
+.app-shell .bottom-nav{
+ background:#10352fed;border-top:1px solid #42695b;color:#e3f3e8;
+ box-shadow:0 -8px 28px #021b1540;backdrop-filter:blur(16px);
+}
+.app-shell .bottom-nav button{color:#c3d9d0}
+.app-shell .bottom-nav button.active{
+ color:#d5eea8;background:linear-gradient(145deg,#34745c,#194d3e);
+ box-shadow:inset 0 0 0 1px #89be8d57,0 2px 8px #09241e60;
+}
+.app-shell[data-pulz-theme=dark] .bottom-nav{background:#0b2423!important;border-color:#31534b!important}
+.app-shell[data-pulz-theme=dark] .bottom-nav button.active{color:#d5eea8!important;background:#204f3e}
+.app-shell[data-pulz-theme=light] .bottom-nav{background:#f8fcf8f2;border-color:#bed6c8}
+.app-shell[data-pulz-theme=light] .bottom-nav button{color:#3f6554}
+.app-shell[data-pulz-theme=light] .bottom-nav button.active{color:#194c36;background:#d8ead8;box-shadow:inset 0 0 0 1px #b1ceba}
+.pulz-mobile-masthead{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ margin-bottom:16px;padding:8px 14px;border:1px solid #3f6959;border-radius:18px;
+ background:radial-gradient(ellipse at 20% 5%,#235c4c,#0d322e 70%);color:#e1eecf;
+}
+.pulz-mobile-logo{width:clamp(112px,35vw,160px);max-width:58%;border:0}
+.pulz-mobile-masthead>span{font-size:.77rem;letter-spacing:.07em;text-transform:uppercase;overflow-wrap:anywhere;min-width:0;text-align:right}
+@media(min-width:900px){.pulz-mobile-masthead{display:none}}
+.app-shell .daily-cover,.hero-visual{
+ color:#f6f7ea;
+ background:radial-gradient(ellipse at 9% 0%,#367b6466,transparent 58%),linear-gradient(110deg,#082d28f5 15%,#0f3f35e8 58%,#183f32ad),url('/media/decor/training-hero.webp') center 43%/cover;
+ border:1px solid #4d7864;box-shadow:0 12px 32px #051c1b38;overflow:hidden;
+}
+.app-shell .daily-cover{padding:clamp(18px,5vw,36px);position:relative}
+.app-shell .daily-cover::after{
+ content:'';position:absolute;inset:auto -12% -28% 22%;height:50%;
+ border-top:1px solid #a9deb26b;border-radius:50%;transform:rotate(-12deg);
+ background:radial-gradient(ellipse at 50% 0%,#86c6a824,transparent 70%);pointer-events:none;
+}
+.daily-cover>*{position:relative;z-index:1}
+.daily-cover .pulz-today-logo{width:clamp(220px,70vw,370px);max-width:100%;margin:0 0 8px;border-radius:0;filter:drop-shadow(0 5px 12px #041e1a55)}
+.daily-cover .pulz-hero-tagline{font-size:.79rem;color:#d4e8cf;letter-spacing:.01em;margin-bottom:16px}
+.daily-cover h1{font-size:clamp(1.7rem,5.5vw,2.7rem);font-weight:750}
+.app-shell .daily-cover .pw-progress__label,.daily-cover p{color:#e0eee2}
+.daily-cover .pw-progress__track{background:#42685b}
+.daily-cover .pw-progress__fill{background:var(--pulz-gradient)}
+.hero-visual h1.pulz-onboarding-brand{width:min(100%,520px)}
+.hero-visual .pulz-wordmark{padding:0;border-radius:0;position:relative;z-index:1;filter:drop-shadow(0 4px 14px #06251e66)}
+.pulz-about .pulz-wordmark{background:transparent;border:0;border-radius:0;max-width:100%;filter:drop-shadow(0 4px 8px #092c2926)}
+/* Ivory typography needs a deep backdrop even in the optional light theme. */
+[data-pulz-theme=light] .pulz-about .pulz-wordmark{background:radial-gradient(ellipse at 30% 0%,#28634f,#0e3730);padding:12px;border-radius:18px}
+.pulz-tagline{color:var(--sage-text)}
+.app-shell .panel,.app-shell .pw-card{
+ border-color:var(--line);box-shadow:var(--shadow-sm);
+}
+.app-shell :is(header.panel,header.pw-card,.pw-training-hero){
+ background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--sage) 18%,transparent),transparent 58%),linear-gradient(145deg,var(--card),var(--ivory-deep));
+ border-color:var(--line-strong);
+}
+.app-shell .panel h2,.app-shell .pw-card h2{letter-spacing:-.02em}
+.app-shell :is(.btn-primary,.pw-section-tab.is-active,.pw-stepper__btn.is-active,.food-smart-assist__tab.active,.day-picker-cell.active){
+ background:var(--pulz-gradient);border-color:#9fcda2;color:#163d2c!important;font-weight:700;
+}
+.app-shell[data-pulz-theme=light] :is(.btn-primary,.pw-section-tab.is-active,.pw-stepper__btn.is-active,.food-smart-assist__tab.active,.day-picker-cell.active){background:#205e45;color:#fff!important;border-color:#205e45}
+.app-shell :is(.btn-secondary,.journal-action,.btn-ghost){border:1px solid var(--line);background:var(--mist);color:var(--ink)}
+.app-shell .pw-progress__fill{background:linear-gradient(90deg,#4fb8a7,#b8db8e)}
+.app-shell[data-pulz-theme=light] .pw-progress__fill{background:linear-gradient(90deg,#276c50,#6fa783)}
+.app-shell :is(.tabs-inline,.pw-section-tabs){scrollbar-color:var(--sage) transparent}
+.app-shell :is(.tabs-inline button.active,.journal-scale button[aria-pressed=true],.trend-controls button[aria-pressed=true]){background:var(--forest);color:var(--ivory);border-color:var(--forest)}
+.app-shell :is(input:not([type=checkbox]):not([type=radio]),select,textarea){accent-color:#86c7ac;border-color:var(--line-strong)}
+.app-shell :is(.banner.info){background:var(--mist);color:var(--ink);border-color:var(--line-strong)}
+.app-shell[data-pulz-theme=sport] :is(.pw-badge--ok,.pw-complete,.day-cell.completed,.status-pill.completed,.pw-meal-card.is-done,.check-item.on,.pw-exercise-card.is-done),
+.app-shell[data-pulz-theme=dark] :is(.pw-badge--ok,.pw-complete,.day-cell.completed,.status-pill.completed,.pw-meal-card.is-done,.check-item.on,.pw-exercise-card.is-done){background:#204b38;color:#dbf3cf;border-color:#5b9473}
+.app-shell[data-pulz-theme=sport] :is(.pw-badge--partial,.day-cell.partial,.status-pill.partial),
+.app-shell[data-pulz-theme=dark] :is(.pw-badge--partial,.day-cell.partial,.status-pill.partial){background:#514329;color:#ffe1a0;border-color:#9d8653}
+.app-shell[data-pulz-theme=sport] :is(.pw-badge--danger,.btn-danger),
+.app-shell[data-pulz-theme=dark] :is(.pw-badge--danger,.btn-danger){background:#512e2c;color:#ffd2c9;border-color:#94625c}
+.app-shell[data-pulz-theme=sport] .reading-sleep,.app-shell[data-pulz-theme=dark] .reading-sleep{background:#333c52;color:#e4e0ff}
+.app-shell[data-pulz-theme=sport] .reading-recovery,.app-shell[data-pulz-theme=dark] .reading-recovery{background:#254f3d;color:#d3f0b5}
+.app-shell[data-pulz-theme=sport] .reading-energy,.app-shell[data-pulz-theme=dark] .reading-energy{background:#4b442a;color:#ffe4a3}
+.app-shell .pz-card,.app-shell .pz-metric{
+ color:var(--pz-text);background:linear-gradient(155deg,var(--pz-inner),var(--pz-surface) 70%);border-color:var(--pz-edge);
+ box-shadow:0 6px 20px #061b181a;
+}
+.app-shell .pz-overview{
+ background:radial-gradient(ellipse at 70% 0%,color-mix(in srgb,var(--sage) 20%,transparent),transparent 65%),var(--pz-surface);
+}
+.app-shell .pz-card .pz-metric,.app-shell .pz-stage-grid>div,.app-shell .pz-coach-answer{background:var(--pz-inner);color:var(--pz-text);border-color:var(--pz-edge)}
+.app-shell :is(.pz-sub,.pz-ring-source,.pz-ring-center small,.pz-metric-label,.pz-metric strong small,.pz-baseline small,.pz-timeline small,.pz-stage-grid>div>span,.pz-card .pz-metric>small,.pz-advanced-bar small,.pz-kicker,.pz-week-chart small,.pz-axis,.pz-data-list li){color:var(--pz-muted)}
+.app-shell :is(.pz-metric-label svg,.pz-timeline svg,.pz-heading>svg){color:var(--pz-accent)}
+.app-shell .pz-ring{color:var(--pz-text)}
+.app-shell .pz-ring-track{stroke:var(--pz-edge)}
+.app-shell .pz-ring-arc{filter:drop-shadow(0 0 3px #8cd8b34d);stroke-width:7.5}
+.app-shell .pz-baseline,.app-shell .pz-timeline>div{border-color:var(--pz-edge)}
+.app-shell :is(.pz-action,.pz-date-nav button,.pz-controls select,.pz-card input){background:var(--pz-inner);border-color:var(--pz-edge);color:var(--pz-text)}
+.app-shell .pz-action[aria-pressed=true],.app-shell .pz-overview>.pz-action{background:var(--pulz-gradient);color:#163d2c;border-color:#99ca9b}
+.app-shell[data-pulz-theme=light] .pz-overview>.pz-action{background:#205e45;color:#fff}
+.app-shell .pz-chat-user{background:#28634e;color:#f5f8ee}
+.app-shell .pz-chart>div,.app-shell .pz-week-chart>div,.app-shell .pz-stage-track{background:var(--pz-edge)}
+.app-shell .pz-chart .pz-missing{background:transparent}
+.app-shell .pz-chart>div span,.app-shell .pz-week-chart>div>span{background:var(--pulz-gradient)}
+.app-shell .pz-advanced-bar progress{accent-color:#86caa0}
+.app-shell .pz-card[id]{scroll-margin-top:14px}
+.app-shell .modal{background:var(--card);color:var(--ink);border:1px solid var(--line-strong)}
+@media(max-width:360px){.daily-cover .pulz-today-logo{width:min(100%,230px)}.pulz-mobile-masthead{padding:6px 10px}.pulz-mobile-masthead>span{font-size:.65rem}}
+@media(prefers-reduced-motion:reduce){.app-shell .pz-ring-arc{transition:none}.hero-visual::after{animation:none}}

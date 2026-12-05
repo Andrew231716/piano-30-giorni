@@ -1,4 +1,4 @@
-import { PulzLogo } from '../components/PulzBrand'
+import { PulzLogo, PULZ_TAGLINE } from '../components/PulzBrand'
 import { PulzDashboard } from '../components/program/PulzDashboard'
 import { GymFoodHub } from '../components/program/GymFood'
 import { HealthSummary } from '../components/program/AppleHealth'
@@ -111,6 +111,7 @@ export function Today() {
     <div className="stack">
       <header className="daily-cover">
         <PulzLogo className="pulz-today-logo" />
+        <p className="pulz-hero-tagline">{PULZ_TAGLINE}</p>
         <p>{formatItalianDateLong(today)}</p>
         <h1>{program.kind === 'active' ? `Giorno ${program.dayNumber} di 30`
           : program.kind === 'before' ? 'Ancora non iniziato' : 'Ciclo completato'}</h1>

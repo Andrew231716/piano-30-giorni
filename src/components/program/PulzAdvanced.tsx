@@ -80,7 +80,7 @@ export function PulzPersonalSettings(){
   try{const next={...state,...patch};saveState(next);applyImportedState(next);setMessage('Salvato su questo dispositivo.');return true}catch{setMessage('Salvataggio non riuscito.');return false}
  }
  return <section className="panel"><h2>Personalizzazione PULZ</h2><form onSubmit={e=>{e.preventDefault();if(validPulzPreferences(prefs))persist({pulzPreferences:prefs});else setMessage('Controlla gli obiettivi.')}}>
- <label className="field">Tema grafico<select value={prefs.theme} onChange={e=>setPrefs({...prefs,theme:e.target.value as PulzPreferences['theme']})}><option value="sport">Sport · dashboard scura</option><option value="light">Chiaro</option><option value="dark">Scuro</option></select></label>
+ <label className="field">Tema grafico<select value={prefs.theme} onChange={e=>setPrefs({...prefs,theme:e.target.value as PulzPreferences['theme']})}><option value="sport">Sport · verde e turchese</option><option value="light">Chiaro</option><option value="dark">Scuro</option></select></label>
  <label className="field">Obiettivo sonno (minuti)<input type="number" min="240" max="720" required value={prefs.sleepGoalMinutes} onChange={e=>setPrefs({...prefs,sleepGoalMinutes:Number(e.target.value)})}/></label>
  <label className="field">Obiettivo passi<input type="number" min="100" max="100000" required value={prefs.stepGoal} onChange={e=>setPrefs({...prefs,stepGoal:Number(e.target.value)})}/></label>
  <label className="field">Obiettivo esercizio (minuti)<input type="number" min="5" max="240" required value={prefs.exerciseGoalMinutes} onChange={e=>setPrefs({...prefs,exerciseGoalMinutes:Number(e.target.value)})}/></label>

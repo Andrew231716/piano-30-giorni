@@ -58,9 +58,9 @@ export function PulzDashboard() {
    <button type="button" aria-label="Giorno precedente" onClick={()=>setDate(addDays(date,-1))}><ArrowLeft size={18}/></button><button type="button" aria-label="Torna a oggi" onClick={()=>setDate(todayIso())}>Oggi</button><button type="button" aria-label="Giorno successivo" disabled={date>=todayIso()} onClick={()=>setDate(addDays(date,1))}><ArrowRight size={18}/></button></div></div>
    <p className="pz-sub">{formatItalianDateLong(date)}</p>
    <div className="pz-rings">
-   <Ring label="Attività" value={activity??undefined} max={100} display={activity===null?'—':activity+'%'} source="Obiettivo esercizio" color="#f4ad62" onClick={()=>setDetails('strain')}/>
-   <Ring label="Recupero" value={indices.comparison??undefined} max={100} display={indices.comparison===null?'—':indices.comparison+'%'} source="Indice sperimentale" color="#6ee7a4" onClick={()=>setDetails('recovery')}/>
-   <Ring label="Sonno" value={indices.sleep??undefined} max={100} display={indices.sleep===null?'—':indices.sleep+'%'} source="Durata su obiettivo" color="#90a5fa" onClick={()=>setDetails('sleep')}/>
+   <Ring label="Attività" value={activity??undefined} max={100} display={activity===null?'—':activity+'%'} source="Obiettivo esercizio" color="#d9e89a" onClick={()=>setDetails('strain')}/>
+   <Ring label="Recupero" value={indices.comparison??undefined} max={100} display={indices.comparison===null?'—':indices.comparison+'%'} source="Indice sperimentale" color="#65dfba" onClick={()=>setDetails('recovery')}/>
+   <Ring label="Sonno" value={indices.sleep??undefined} max={100} display={indices.sleep===null?'—':indices.sleep+'%'} source="Durata su obiettivo" color="#b6bcf0" onClick={()=>setDetails('sleep')}/>
    </div>
    <p className="pz-sub">Attività e sonno mostrano il raggiungimento degli obiettivi; recupero è un indice comparativo sperimentale non clinico. Le valutazioni percepite restano nel diario.</p>
    <button type="button" className="pz-action" onClick={()=>setJournal(true)}>Compila diario del giorno</button>
@@ -72,7 +72,7 @@ export function PulzDashboard() {
   <MetricTile label="Battito a riposo" value={format(d.health?.restingBpm)} unit="bpm" detail={d.health?.restingBpm===undefined?'Nessun dato':source} icon={HeartPulse}/>
   <MetricTile label="HRV" value={format(d.health?.hrvMs,1)} unit="ms" detail={d.health?.hrvMs===undefined?'Nessun dato':source} icon={Activity}/>
  </div>
- <section className="pz-card"><div className="pz-heading"><h2>Sonno · dettaglio</h2><Moon size={18}/></div><p className="pz-sub">Fasi notturne disponibili dall’importazione Apple Salute</p><div className="pz-stage-grid">{([{label:'REM',value:d.health?.remMinutes,color:'#a6a0fa'},{label:'Leggero',value:d.health?.coreMinutes,color:'#90c5ff'},{label:'Profondo',value:d.health?.deepMinutes,color:'#7068ca'}]).map(s=><div key={s.label}><span>{s.label}</span><strong>{duration(s.value)}</strong><div className="pz-stage-track"><span style={{background:s.color,width:s.value!==undefined&&d.sleep?Math.min(100,s.value/d.sleep*100)+'%':'0%'}}/></div></div>)}</div><p className="pz-sub">Fasi mancanti o in conflitto non stimate. Non rappresentano un punteggio di qualità.</p></section>
+ <section className="pz-card"><div className="pz-heading"><h2>Sonno · dettaglio</h2><Moon size={18}/></div><p className="pz-sub">Fasi notturne disponibili dall’importazione Apple Salute</p><div className="pz-stage-grid">{([{label:'REM',value:d.health?.remMinutes,color:'#b8b2ef'},{label:'Leggero',value:d.health?.coreMinutes,color:'#8eddd1'},{label:'Profondo',value:d.health?.deepMinutes,color:'#8b83c7'}]).map(s=><div key={s.label}><span>{s.label}</span><strong>{duration(s.value)}</strong><div className="pz-stage-track"><span style={{background:s.color,width:s.value!==undefined&&d.sleep?Math.min(100,s.value/d.sleep*100)+'%':'0%'}}/></div></div>)}</div><p className="pz-sub">Fasi mancanti o in conflitto non stimate. Non rappresentano un punteggio di qualità.</p></section>
  <section className="pz-card"><div className="pz-heading"><h2>Monitor salute</h2><HeartPulse size={18}/></div><div className="pz-baselines">
  <Baseline days={days} date={date} metric="restingBpm" label="Battito a riposo" unit="bpm"/>
  <Baseline days={days} date={date} metric="hrvMs" label="Variabilità cardiaca" unit="ms"/>
